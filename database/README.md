@@ -1,5 +1,7 @@
 # Database của XD Manager
 
+> Các SQL dưới đây là baseline demo cho 7 schema cũ, chưa phải mô hình cuối. Khung backend hiện có thêm Customer và Payment, chưa có kết nối DB thật. Khi triển khai persistence, có thể tạo thư mục migration tại `backend/services/<service>/src/database/migrations/`; xem `docs/05-thiet-ke-du-lieu.md`, `docs/08-khuyen-mai-chat-tra-hang-danh-gia.md` và `docs/11-huong-dan-phat-trien-nhom.md`.
+
 Bộ DDL dùng MySQL 8.4 và InnoDB. Mỗi dịch vụ sở hữu một schema riêng. Có thể tạo cả bảy schema trên cùng một MySQL server khi phát triển. API Gateway định tuyến HTTP nên không cần schema riêng.
 
 | File | Schema | Dữ liệu thuộc dịch vụ |

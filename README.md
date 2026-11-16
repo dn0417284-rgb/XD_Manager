@@ -1,6 +1,12 @@
 # XD Manager
 
-Bản khởi tạo hệ thống quản lý và bán vật liệu xây dựng. Hai ứng dụng Angular gọi API Gateway NestJS qua đường dẫn `/api`. Gateway điều phối các yêu cầu HTTP tới bảy dịch vụ NestJS chạy độc lập.
+## Bộ khung làm việc nhóm
+
+Đã bổ sung đủ 9 dịch vụ nghiệp vụ và Gateway, lệnh chạy/build riêng, cấu hình mẫu và thư mục module cho nhóm 5 người. Xem [hướng dẫn clone, phân công và phát triển](docs/11-huong-dan-phat-trien-nhom.md). Customer/Payment mới chỉ có health; các thư mục mẫu chưa phải chức năng đã triển khai. Phần bản khởi tạo dưới đây mô tả các API demo cũ.
+
+Bộ thiết kế trước triển khai, đã cập nhật phạm vi bán online, VNPAY/GHN, bốn vai trò, khuyến mãi, chat, trả hàng trong 5 ngày và đánh giá sản phẩm: [đọc từ hồ sơ triển khai](docs/README.md). Các tài liệu này mô tả thiết kế đích; phần bên dưới mô tả bản khởi tạo hiện có.
+
+Bản khởi tạo hệ thống quản lý và bán vật liệu xây dựng. Hai ứng dụng Angular gọi API Gateway NestJS qua đường dẫn `/api`. Backend gồm Gateway và chín dịch vụ NestJS chạy độc lập; Customer/Payment hiện chỉ có health.
 
 ## Chạy trên máy phát triển
 
@@ -76,15 +82,18 @@ backend/services/sales-service/src/
 
 Frontend quản trị đặt lớp gọi Gateway tại `frontend/admin-portal/src/app/core/services/resource-api.service.ts`. Component bảng trong `shared/` gọi lớp này để tải dữ liệu theo endpoint của từng trang.
 
-Trong `backend/api-gateway/src/`, `routing/gateway.controller.ts` khai báo các tuyến chuyển tiếp đang chạy. Bốn thư mục còn lại đang dành chỗ cho các phần sau.
+Trong `backend/api-gateway/src/`, `routing/gateway.controller.ts` khai báo các tuyến chuyển tiếp đang chạy. Ba thư mục còn lại đang dành chỗ cho các phần sau.
 
 | Thư mục | Mục đích dự kiến |
 | --- | --- |
 | `auth/` | Guard xác thực và kiểm tra quyền truy cập ở Gateway. |
 | `clients/` | HTTP client dành riêng cho từng dịch vụ khi cần gom logic gọi API nội bộ. Hiện Gateway dùng helper trong `backend/shared/service-http.ts`. |
-| `config/` | Cấu hình cổng và địa chỉ dịch vụ nội bộ. Hiện địa chỉ được đọc từ biến môi trường hoặc giá trị mặc định trong helper dùng chung. |
 | `webhooks/` | Điểm nhận sự kiện từ đối tác, chẳng hạn thông báo thanh toán hoặc cập nhật vận chuyển. |
 
 ## Phạm vi bản khởi tạo
 
 Backend lắng nghe trên loopback để chạy thử cục bộ. Danh mục, tồn kho, vai trò và đối tác dùng dữ liệu mẫu. Giỏ hàng nằm trong bộ nhớ của ứng dụng Angular. Đơn hàng nằm trong bộ nhớ của Sales và mất khi dịch vụ khởi động lại. Luồng đặt hàng dừng ở trạng thái tiếp nhận. Các thư mục nghiệp vụ còn trống dành cho phần mở rộng như đăng nhập, phân quyền, giữ tồn kho, thanh toán và xử lý giao nhận. Bản chạy thử chưa tích hợp MySQL.
+
+## Cây thư mục hiện tại
+
+Xem [cây thư mục và bảng giải thích](docs/12-cau-truc-thu-muc.md). Các thư mục ghi “khung” chỉ có tài liệu, chưa có chức năng chạy.
