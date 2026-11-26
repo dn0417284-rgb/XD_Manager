@@ -1,16 +1,21 @@
 # API Gateway
 
-Cổng mặc định: 3000.
+Default port: `3000`.
 
-Từ thư mục gốc:
+From repository root:
 
 ```powershell
 Copy-Item backend/api-gateway/.env.example backend/api-gateway/.env
+# Configure IDENTITY_URL, CUSTOMER_URL and GATEWAY_ASSERTION_SECRET.
 npm run dev:gateway
 ```
 
-Build riêng: `npm run build:gateway`. Chạy bản đã build: `npm run start:gateway`. Health: GET http://127.0.0.1:3000/health (liveness, chưa kiểm tra DB).
+Build: `npm run build:gateway`. Health: `GET http://127.0.0.1:3000/health` (liveness only).
 
-Gateway chỉ định tuyến và kiểm tra truy cập; Sales điều phối đơn.
+## HTTP
 
-Chỉ các module có controller đã đăng ký mới có API hoạt động. Không coi các README module là tính năng đã hoàn tất. Hướng dẫn chung: docs/11-huong-dan-phat-trien-nhom.md.
+Only declared routes are forwarded. Protected routes call Identity introspection (JWT + DB session) and sign a short-lived `GATEWAY_ASSERTION_SECRET` assertion for downstream services. `/internal/v1/*` is never exposed through the HTTP catch-all.
+
+## Chat realtime
+
+Socket.IO namespace: `/chat`; Engine.IO path: `/socket.io`. The Angular dev proxy forwards `/socket.io/**` with WebSocket upgrades. Client sends the in-memory access token in `auth.accessToken` during connection. Gateway authorizes through Identity, assigns CUSTOMER to their own conversation room and OWNER to the shared inbox, and does not accept client room-join commands. It publishes `message.created` only after Customer REST confirms the database write. Active sessions are rechecked every 30 seconds; revoked/expired sessions are disconnected. REST history remains the recovery source.

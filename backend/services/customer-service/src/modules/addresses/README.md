@@ -1,5 +1,5 @@
-# Module addresses
+# Addresses module
 
-Dịch vụ sở hữu: customer. Phụ trách: Người 1.
+CRUD for the authenticated customer's addresses only: `GET/POST /v1/customers/me/addresses`, `PATCH/DELETE /v1/customers/me/addresses/:id`.
 
-Triển khai controller, service, module; DTO, entities và repositories theo nhu cầu. Đăng ký module vào AppModule khi có implementation. Thư mục mẫu không đồng nghĩa API đã được triển khai. Xem docs/02, docs/05, docs/06 và docs/08 cho nghiệp vụ, quyền, dữ liệu và hợp đồng.
+Addresses are soft-deleted. At most one active default is enforced transactionally and by a unique generated database key. Deleting the default leaves no default; phone is preserved as entered. See `docs/06-hop-dong-api.md` for fields and limits.

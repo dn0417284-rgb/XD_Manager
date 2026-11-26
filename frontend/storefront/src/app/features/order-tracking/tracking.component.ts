@@ -7,24 +7,22 @@ import { Order } from '../../../../../shared/api';
 @Component({
   imports: [CurrencyPipe],
   template: `
-    <h1>Tra cứu đơn hàng</h1>
-    <form (submit)="$event.preventDefault(); lookup(code.value)">
-      <label for="code">Mã đơn hàng</label>
-      <p><input #code id="code" type="text" [value]="initialCode" required></p>
-      <button type="submit" [disabled]="busy()">Tra cứu</button>
-    </form>
-    @if (busy()) { <p>Đang tra cứu…</p> }
-    @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+    <div class="tracking-page">
+      <section class="page-heading tracking-page-heading"><h1>Tra cứu đơn hàng</h1><p>Nhập mã đơn để xem thông tin đơn hàng.</p></section>
+      <form class="surface tracking-form" (submit)="$event.preventDefault(); lookup(code.value)">
+        <label for="code">Mã đơn hàng</label>
+        <div class="tracking-controls">
+          <div class="tracking-input-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input #code id="code" type="text" [value]="initialCode" required></div>
+          <button type="submit" [disabled]="busy()">{{ busy() ? 'Đang tra cứu…' : 'Tra cứu đơn' }} <span aria-hidden="true">→</span></button>
+        </div>
+      </form>
+    @if (busy()) { <p class="notice" role="status">Đang tra cứu đơn hàng…</p> }
+    @if (error()) { <p class="notice notice-error" role="alert">{{ error() }}</p> }
     @if (order(); as result) {
-      <article class="card">
-        <h2>Đã tiếp nhận</h2>
-        <p>Mã đơn hàng <strong>{{ result.id }}</strong></p>
-        <ul>
-          @for (item of result.items; track item.productId) {
-            <li>{{ item.name }} × {{ item.quantity }}</li>
-          }
-        </ul>
-        <p>Tổng tiền <strong>{{ result.total | currency:'VND' }}</strong></p>
+      <article class="card tracking-result">
+        <div class="tracking-result-heading"><div><p class="product-code">MÃ ĐƠN</p><h2>{{ result.id }}</h2></div><span class="status-label status-label-active">Đã tiếp nhận</span></div>
+        <ul>@for (item of result.items; track item.productId) { <li><span>{{ item.name }} × {{ item.quantity }}</span><span>{{ item.unitPrice * item.quantity | currency:'VND' }}</span></li> }</ul>
+        <p class="tracking-total">Tổng tiền <strong>{{ result.total | currency:'VND' }}</strong></p>
       </article>
     }
   `,

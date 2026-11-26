@@ -8,15 +8,21 @@ import { CartService } from '../../core/cart.service';
 @Component({
   imports: [CurrencyPipe, RouterLink],
   template: `
-    <h1>Xác nhận đơn hàng</h1>
+    <section class="page-heading"><h1>Xác nhận đơn hàng</h1><p>Kiểm tra giỏ hàng trước khi gửi đơn.</p></section>
     @if (cart.count()) {
-      <p>{{ cart.count() }} đơn vị hàng · Tạm tính {{ cart.total() | currency:'VND' }}</p>
-      <p>Hệ thống sẽ dùng giá trong danh mục tại thời điểm đặt đơn.</p>
-      <button type="button" [disabled]="busy()" (click)="submit()">{{ busy() ? 'Đang gửi…' : 'Đặt hàng' }}</button>
+      <section class="surface checkout-panel">
+        <div class="checkout-items">
+          @for (item of cart.items(); track item.product.id) {
+            <div class="checkout-item"><div><strong>{{ item.product.name }}</strong><p>{{ item.quantity }} {{ item.product.unit }} × {{ item.product.price | currency:'VND' }}</p></div><strong>{{ item.product.price * item.quantity | currency:'VND' }}</strong></div>
+          }
+        </div>
+        <div class="checkout-total"><div><span>{{ cart.count() }} đơn vị hàng</span><strong>Tạm tính <span>{{ cart.total() | currency:'VND' }}</span></strong></div><p>Hệ thống sẽ dùng giá trong danh mục tại thời điểm đặt đơn.</p></div>
+        <div class="checkout-actions"><a class="button button-secondary" routerLink="/cart">Quay lại giỏ hàng</a><button type="button" [disabled]="busy()" (click)="submit()">{{ busy() ? 'Đang gửi…' : 'Đặt hàng' }}</button></div>
+      </section>
     } @else {
-      <p>Giỏ hàng đang trống. <a routerLink="/">Xem sản phẩm</a></p>
+      <section class="empty-state store-checkout-empty"><h2>Giỏ hàng đang trống</h2><p>Thêm sản phẩm trước khi xác nhận đơn.</p><a routerLink="/" class="button">Xem sản phẩm</a></section>
     }
-    @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+    @if (error()) { <p class="notice notice-error" role="alert">{{ error() }}</p> }
   `,
 })
 export class CheckoutComponent {

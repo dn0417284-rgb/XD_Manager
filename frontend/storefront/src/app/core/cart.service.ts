@@ -8,12 +8,13 @@ export class CartService {
   readonly count = computed(() => this.items().reduce((sum, item) => sum + item.quantity, 0));
   readonly total = computed(() => this.items().reduce((sum, item) => sum + item.product.price * item.quantity, 0));
 
-  add(product: Product) {
+  add(product: Product, quantity = 1) {
+    if (!Number.isInteger(quantity) || quantity < 1) return;
     const entry = this.items().find(item => item.product.id === product.id);
     if (entry) {
-      this.setQuantity(product.id, Math.min(entry.quantity + 1, 1000));
+      this.setQuantity(product.id, Math.min(entry.quantity + quantity, 1000));
     } else {
-      this.entries.update(items => [...items, { product, quantity: 1 }]);
+      this.entries.update(items => [...items, { product, quantity: Math.min(quantity, 1000) }]);
     }
   }
 
