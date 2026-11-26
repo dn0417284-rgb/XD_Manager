@@ -1,5 +1,9 @@
 # XD Manager
 
+## Payment Service cho đồ án
+
+Payment đã có API MoMo mock/sandbox, COD, tài khoản nhận hoàn, OWNER duyệt hoàn ngân hàng giả lập và đối soát. Có controller/DTO/service/repository/entity theo module, dùng MySQL + TypeORM và migration riêng. Chưa nối JWT Identity hoặc tự động gọi từ Sales/Shipping. Xem [hướng dẫn chạy và hợp đồng API](backend/services/payment-service/README.md); chạy `npm run migrate:payment` trước khi khởi động và `npm run test:payment` để kiểm tra. Các ghi chú scaffold cũ bên dưới về Payment chỉ có health đã được thay thế bởi phần triển khai này; Customer vẫn là scaffold.
+
 ## Bộ khung làm việc nhóm
 
 Đã bổ sung đủ 9 dịch vụ nghiệp vụ và Gateway, lệnh chạy/build riêng, cấu hình mẫu và thư mục module cho nhóm 5 người. Xem [hướng dẫn clone, phân công và phát triển](docs/11-huong-dan-phat-trien-nhom.md). Customer/Payment mới chỉ có health; các thư mục mẫu chưa phải chức năng đã triển khai. Phần bản khởi tạo dưới đây mô tả các API demo cũ.

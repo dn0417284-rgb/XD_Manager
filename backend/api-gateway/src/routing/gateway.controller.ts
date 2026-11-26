@@ -9,8 +9,21 @@ import {
 } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { serviceFetch, serviceOrigin } from "../../../shared/service-http";
-// gồm các API mà frontend gọi
+
 const routes = [
+  // Payment public API only. Internal commands stay on port 3009.
+  {
+    method: "GET",
+    path: /^\/(payments(?:\/[0-9a-f-]{36})?|refund-accounts|refunds|payment-reconciliation)$/,
+    service: "payment",
+    port: 3009,
+  },
+  {
+    method: "POST",
+    path: /^\/(payments\/[0-9a-f-]{36}\/attempts|payment-attempts\/[0-9a-f-]{36}\/(query|simulate)|refund-accounts|refunds\/[0-9a-f-]{36}\/(decision|execute)|cod-settlements|webhooks\/momo)$/,
+    service: "payment",
+    port: 3009,
+  },
   // Catalog-service
   {
     method: "GET",
@@ -71,16 +84,30 @@ export class GatewayController {
     }
 
     const target = new URL(path, serviceOrigin(route.service, route.port));
-    const upstream = await serviceFetch(target, {
-      method: request.method,
-      headers: { "content-type": "application/json" },
-      body:
-        request.method === "POST"
-          ? JSON.stringify(request.body ?? {})
-          : undefined,
-    });
+    target.search = new URL(request.originalUrl, "http://gateway.local").search;
+    const upstream = await serviceFetch(
+      target,
+      {
+        method: request.method,
+        headers: {
+          "content-type": "application/json",
+          ...(route.service === "payment" && request.headers.authorization
+            ? { authorization: request.headers.authorization }
+            : {}),
+        },
+        body:
+          request.method === "POST"
+            ? JSON.stringify(request.body ?? {})
+            : undefined,
+      },
+      route.service === "payment" ? 40_000 : 5000,
+    );
 
     const contentType = upstream.headers.get("content-type");
+    if (upstream.status === 204) {
+      response.status(204).end();
+      return;
+    }
     if (!contentType?.includes("application/json")) {
       throw new BadGatewayException("Phản hồi nội bộ không hợp lệ.");
     }

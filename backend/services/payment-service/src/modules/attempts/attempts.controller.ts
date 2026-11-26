@@ -1,0 +1,18 @@
+import { Body, Controller, HttpCode, Param, Post, Req, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
+import { PaymentAuthGuard, type PaymentRequest } from '../../payment.auth';
+import { AttemptsService } from './attempts.service';
+import { CreateAttemptDto } from './dto/create-attempt.dto';
+import { SimulatePaymentDto } from './dto/simulate-payment.dto';
+@Controller()
+@UsePipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }))
+export class AttemptsController {
+  constructor(private readonly service: AttemptsService) {}
+  @Post('payments/:id/attempts') @UseGuards(PaymentAuthGuard)
+  create(@Param('id') id: string, @Body() dto: CreateAttemptDto, @Req() req: PaymentRequest) { return this.service.create(id, dto, req.actor); }
+  @Post('payment-attempts/:id/query') @UseGuards(PaymentAuthGuard)
+  query(@Param('id') id: string, @Req() req: PaymentRequest) { return this.service.query(id, req.actor); }
+  @Post('payment-attempts/:id/simulate') @UseGuards(PaymentAuthGuard)
+  simulate(@Param('id') id: string, @Body() dto: SimulatePaymentDto, @Req() req: PaymentRequest) { return this.service.simulate(id, dto, req.actor); }
+  @Post('webhooks/momo') @HttpCode(204)
+  ipn(@Body() input: unknown) { return this.service.ipn(input); }
+}
