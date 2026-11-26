@@ -14,7 +14,7 @@ const routes = [
   // Catalog-service
   {
     method: "GET",
-    path: /^\/(products|categories)$/,
+    path: /^\/(products(?:\/[^/]+)?|categories)$/,
     service: "catalog",
     port: 3002,
   },
