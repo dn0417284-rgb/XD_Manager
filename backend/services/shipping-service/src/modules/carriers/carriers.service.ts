@@ -6,8 +6,8 @@ export class CarriersService {
   list(): Carrier[] {
     return [
       {
-        "id": "LOCAL",
-        "name": "Đội xe nội bộ"
+        "id": "GHN",
+        "name": "Giao Hàng Nhanh"
       }
     ];
   }

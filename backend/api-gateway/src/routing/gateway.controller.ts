@@ -29,6 +29,7 @@ const routes = [
   },
   { method: "POST", path: /^\/orders$/, service: "sales", port: 3004 },
   // Shipping-service
+  { method: "GET", path: /^\/shipments\/tracking\/[A-Za-z0-9_-]{1,64}$/, service: "shipping", port: 3005 },
   {
     method: "GET",
     path: /^\/(carriers|shipments)$/,
@@ -73,12 +74,13 @@ export class GatewayController {
     const target = new URL(path, serviceOrigin(route.service, route.port));
     const upstream = await serviceFetch(target, {
       method: request.method,
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json",
+        ...(route.service === "shipping" && request.headers.authorization ? { authorization: request.headers.authorization } : {}) },
       body:
         request.method === "POST"
           ? JSON.stringify(request.body ?? {})
           : undefined,
-    });
+    }, route.service === "shipping" ? 15_000 : 5000);
 
     const contentType = upstream.headers.get("content-type");
     if (!contentType?.includes("application/json")) {
