@@ -49,6 +49,8 @@ const routes: RouteDefinition[] = [
   { method: 'GET', path: /^\/(carriers|shipments)$/, service: 'shipping', port: 3005 },
   { method: 'GET', path: /^\/(suppliers|receipts)$/, service: 'supply', port: 3006 },
   { method: 'GET', path: /^\/sales-reports$/, service: 'reporting', port: 3007 },
+  { method: 'GET', path: /^\/(payments(?:\/[0-9a-f-]{36})?|refund-accounts|refunds|payment-reconciliation)$/, service: 'payment', port: 3009 },
+  { method: 'POST', path: /^\/(payments\/[0-9a-f-]{36}\/attempts|payment-attempts\/[0-9a-f-]{36}\/(query|simulate)|refund-accounts|refunds\/[0-9a-f-]{36}\/(decision|execute)|cod-settlements|webhooks\/momo)$/, service: 'payment', port: 3009 },
 ];
 
 const forwardedHeaders = ['authorization', 'cookie', 'content-type', 'accept', 'idempotency-key', 'if-match', 'x-request-id'];
@@ -175,6 +177,8 @@ export class GatewayController {
       };
     } catch {
       throw new BadGatewayException('Phản hồi xác thực nội bộ không hợp lệ.');
+
     }
   }
 }
+
