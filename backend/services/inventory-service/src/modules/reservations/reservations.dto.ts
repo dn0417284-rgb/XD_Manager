@@ -11,6 +11,7 @@ import {
   Matches,
   MaxLength,
   Min,
+  MinLength,
   ValidateNested,
 } from 'class-validator';
 import {
@@ -28,7 +29,10 @@ import {
 // --- Request DTO -----------------------------------------------------------
 
 export class ReserveLineDto {
-  @IsUUID()
+  /** Mã sản phẩm: chấp nhận mã hàng có sẵn (XM-HT40...) hoặc UUID. */
+  @IsString()
+  @MinLength(1)
+  @MaxLength(100)
   productId!: string;
 
   @ToDecimalString()

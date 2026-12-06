@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
+import { internalAuthHeaders } from '../../../../../shared/internal-auth';
 import { serviceFetch, serviceOrigin } from '../../../../../shared/service-http';
 import { ReceiptEntity } from '../../modules/receipts/receipts.entity';
 import { OutboxMessageEntity } from '../entities/outbox-message.entity';
@@ -105,7 +106,7 @@ export class OutboxDispatcherService implements OnApplicationBootstrap, OnApplic
       const target = new URL(message.targetPath, origin);
       const response = await serviceFetch(target, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', ...internalAuthHeaders() },
         body: JSON.stringify(message.payload ?? {}),
       });
       if (!response.ok) {
