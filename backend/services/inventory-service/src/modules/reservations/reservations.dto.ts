@@ -25,10 +25,12 @@ import {
   type ReservationStatus,
 } from './reservations.entity';
 
-// --- Request DTO -----------------------------------------------------------
+
 
 export class ReserveLineDto {
-  @IsUUID()
+  @IsString()
+  @MaxLength(32)
+  @Matches(/^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/)
   productId!: string;
 
   @ToDecimalString()
@@ -37,7 +39,7 @@ export class ReserveLineDto {
   quantity!: string;
 }
 
-/** Lệnh giữ hàng nội bộ: operationId là khóa chống trùng (Sales retry không giữ kép). */
+
 export class ReserveDto {
   @IsOptional()
   @IsString()
@@ -86,7 +88,7 @@ export class ListReservationsQueryDto {
   orderId?: string;
 }
 
-// --- Response DTO ----------------------------------------------------------
+
 
 export interface ReservationItemDto {
   readonly productId: string;

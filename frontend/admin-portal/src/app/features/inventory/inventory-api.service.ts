@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService, type ListResult, type QueryParams } from '../../core/services/api.service';
 
-// --- Kiểu dữ liệu Inventory -------------------------------------------------
+
 
 export interface StockBalance {
   readonly productId: string;
@@ -131,7 +131,7 @@ export interface ApplyCountResult {
 
 const BASE = '/api/v1/inventory';
 
-/** Lớp gọi API phân hệ Inventory: tồn kho, biến động, kiểm kê. */
+
 @Injectable({ providedIn: 'root' })
 export class InventoryApiService {
   private readonly api = inject(ApiService);

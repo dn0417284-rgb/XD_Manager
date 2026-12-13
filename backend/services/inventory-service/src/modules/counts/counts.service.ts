@@ -27,13 +27,13 @@ import {
   StockCountItemEntity,
 } from './counts.entity';
 
-/** Thời hạn khóa mềm kiểm kê; gia hạn mỗi lần cập nhật/gửi duyệt. */
+
 const LOCK_LEASE_MS = 24 * 60 * 60 * 1000;
 
-/**
- * Quy trình kiểm kê: DRAFT → COUNTED (submit) → APPROVED (OWNER duyệt) → APPLIED (tạo operation).
- * Trong lúc kiểm kê, sản phẩm bị khóa mềm (inventory_locks) để chặn giữ/nhập/xuất.
- */
+
+
+
+
 @Injectable()
 export class CountsService {
   constructor(
@@ -54,7 +54,7 @@ export class CountsService {
     if (query.status) {
       builder.andWhere('count.status = :status', { status: query.status });
     }
-    // Tìm kiếm từ khóa tự nhiên: khớp gần đúng mã phiếu, mã định danh hoặc ghi chú.
+
     const term = query.q?.trim();
     if (term) {
       builder.andWhere('(count.code LIKE :term OR count.id LIKE :term OR count.note LIKE :term)', {
@@ -75,7 +75,7 @@ export class CountsService {
     return this.buildDto(this.dataSource.manager, count);
   }
 
-  /** Mở phiếu kiểm kê DRAFT; snapshot system_qty và khóa mềm các sản phẩm. */
+
   async create(dto: CreateCountDto, actor: ActorContext): Promise<CountDto> {
     const lines = this.normalizeLines(dto.lines);
     const code = dto.code?.trim() || this.generateCode();
@@ -156,7 +156,7 @@ export class CountsService {
     });
   }
 
-  /** Cập nhật số đếm ở DRAFT; gia hạn khóa mềm. */
+
   async update(id: string, dto: UpdateCountDto, actor: ActorContext): Promise<CountDto> {
     const lines = this.normalizeLines(dto.lines);
     const now = new Date();
@@ -231,7 +231,7 @@ export class CountsService {
     });
   }
 
-  /** Gửi duyệt: DRAFT → COUNTED; yêu cầu mọi dòng đã có số đếm. */
+
   async submit(id: string, dto: CountActionDto, actor: ActorContext): Promise<CountDto> {
     const now = new Date();
     return this.dataSource.transaction(async (manager) => {
@@ -286,7 +286,7 @@ export class CountsService {
     });
   }
 
-  /** Duyệt kiểm kê: COUNTED → APPROVED. Chỉ OWNER (kiểm tra ở controller). */
+
   async approve(id: string, dto: CountActionDto, actor: ActorContext): Promise<CountDto> {
     const now = new Date();
     return this.dataSource.transaction(async (manager) => {
@@ -334,10 +334,10 @@ export class CountsService {
     });
   }
 
-  /**
-   * Áp dụng kiểm kê: APPROVED → APPLIED, ghi operation ADJUSTMENT + stock_movements,
-   * điều chỉnh on_hand về số đếm. Idempotent: lặp lại không điều chỉnh kép.
-   */
+
+
+
+
   async apply(id: string, dto: CountActionDto, actor: ActorContext): Promise<ApplyCountResultDto> {
     const current = await this.loadCount(id);
     if (current.status === 'APPLIED' && current.operationId) {
@@ -487,7 +487,7 @@ export class CountsService {
     });
   }
 
-  /** Hủy phiếu kiểm kê chưa áp dụng; giải phóng khóa mềm. */
+
   async cancel(id: string, dto: CountActionDto, actor: ActorContext): Promise<CountDto> {
     const now = new Date();
     return this.dataSource.transaction(async (manager) => {
@@ -532,7 +532,7 @@ export class CountsService {
     });
   }
 
-  // --- helpers -------------------------------------------------------------
+
 
   private async loadCount(id: string): Promise<StockCountEntity> {
     const entity = await this.counts.findOne({ where: { id } });
@@ -580,7 +580,7 @@ export class CountsService {
     };
   }
 
-  /** Khóa mềm sản phẩm kiểm kê; chặn nếu phiếu khác đang giữ khóa còn hiệu lực. */
+
   private async acquireLocks(
     manager: EntityManager,
     countId: string,

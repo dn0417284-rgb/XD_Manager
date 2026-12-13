@@ -1,6 +1,6 @@
 import type { Payment } from '../entities/payment.entity';
 
-// Explicit API fields keep persistence-only properties out of the response.
+
 export class PaymentResponseDto {
   id!: string;
   orderId!: string;

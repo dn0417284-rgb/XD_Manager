@@ -13,6 +13,7 @@ import {
 import { requireRole, RoleCodes } from '../../common/access';
 import { itemResponse, type ItemResponse, type ListResponse } from '../../common/api-response';
 import { CurrentActor, type ActorContext } from '../../common/current-actor.decorator';
+import { InventoryGatewayGuard } from '../../common/gateway-auth.guard';
 import { InternalSecretGuard } from '../../common/internal-secret.guard';
 import {
   ListReservationsQueryDto,
@@ -21,12 +22,12 @@ import {
 } from './reservations.dto';
 import { ReservationsService } from './reservations.service';
 
-const READ_ROLES = [RoleCodes.ADMIN, RoleCodes.OWNER, RoleCodes.WAREHOUSE];
+const READ_ROLES = [RoleCodes.OWNER, RoleCodes.WAREHOUSE];
 
-/**
- * API nội bộ cho các dịch vụ khác (Sales) giữ/xuất/giải phóng hàng.
- * Chỉ dịch vụ nội bộ hợp lệ mới gọi được (x-internal-secret khi đã cấu hình).
- */
+
+
+
+
 @Controller('internal/v1')
 @UseGuards(InternalSecretGuard)
 export class InternalReservationsController {
@@ -55,8 +56,9 @@ export class InternalReservationsController {
   }
 }
 
-/** API người dùng: tra cứu reservation phục vụ vận hành kho. */
+
 @Controller('api/v1/inventory/reservations')
+@UseGuards(InventoryGatewayGuard)
 export class InventoryReservationsController {
   constructor(private readonly service: ReservationsService) {}
 

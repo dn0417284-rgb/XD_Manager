@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { InfrastructureModule } from '../../infrastructure/infrastructure.module';
+import { InventoryGatewayGuard } from '../../common/gateway-auth.guard';
 import {
   InternalOperationsController,
   LegacyStockController,
@@ -15,7 +16,7 @@ import { StockService } from './stock.service';
     InfrastructureModule,
   ],
   controllers: [StockController, LegacyStockController, InternalOperationsController],
-  providers: [StockService],
-  exports: [StockService],
+  providers: [StockService, InventoryGatewayGuard],
+  exports: [StockService, InventoryGatewayGuard],
 })
 export class StockModule {}

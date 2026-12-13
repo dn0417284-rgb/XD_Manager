@@ -9,10 +9,12 @@ import {
   Patch,
   Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import { requireRole, RoleCodes } from '../../common/access';
 import { itemResponse, type ItemResponse, type ListResponse } from '../../common/api-response';
 import { CurrentActor, type ActorContext } from '../../common/current-actor.decorator';
+import { InventoryGatewayGuard } from '../../common/gateway-auth.guard';
 import {
   CountActionDto,
   CreateCountDto,
@@ -23,12 +25,13 @@ import {
 } from './counts.dto';
 import { CountsService } from './counts.service';
 
-const COUNT_ROLES = [RoleCodes.ADMIN, RoleCodes.OWNER, RoleCodes.WAREHOUSE];
-/** Duyệt/áp dụng kiểm kê chỉ OWNER. */
+const COUNT_ROLES = [RoleCodes.OWNER, RoleCodes.WAREHOUSE];
+
 const APPROVER_ROLES = [RoleCodes.OWNER];
 
-/** API kiểm kê theo /api/v1/inventory/counts (docs/06-hop-dong-api.md). */
+
 @Controller('api/v1/inventory/counts')
+@UseGuards(InventoryGatewayGuard)
 export class CountsController {
   constructor(private readonly service: CountsService) {}
 

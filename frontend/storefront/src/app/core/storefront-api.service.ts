@@ -1,0 +1,74 @@
+import { HttpClient } from "@angular/common/http";
+import { Injectable, inject } from "@angular/core";
+import { Order, Product, Shipment } from "../../../../shared/api";
+import { CustomerApi, CustomerAddress } from "../../../../shared/customer-api";
+
+@Injectable({ providedIn: "root" })
+export class StorefrontApiService {
+  private readonly http = inject(HttpClient);
+  private readonly customer = inject(CustomerApi);
+
+  products() {
+    return this.http.get<Product[]>("/api/products");
+  }
+
+  product(id: string) {
+    return this.http.get<Product>("/api/products/" + encodeURIComponent(id));
+  }
+
+  cart() {
+    return this.http.get<{ items: { product: Product; quantity: number }[]; count: number; total: number }>('/api/cart');
+  }
+
+  setCartItem(productId: string, quantity: number) {
+    return this.http.put<{ success: boolean; productId: string; quantity: number }>(`/api/cart/items/${encodeURIComponent(productId)}`, { quantity });
+  }
+
+  removeCartItem(productId: string) {
+    return this.http.delete<{ success: boolean }>(`/api/cart/items/${encodeURIComponent(productId)}`);
+  }
+
+  clearCart() {
+    return this.http.delete<{ success: boolean }>('/api/cart');
+  }
+
+  addresses() {
+    return this.customer.getAddresses();
+  }
+
+  createAddress(input: { recipient: string; phone: string; addressText: string; isDefault: boolean }) {
+    return this.customer.createAddress(input);
+  }
+
+  createOrder(items: { productId: string; quantity: number }[], addressId: string, paymentMethod: 'MOMO' | 'COD') {
+    return this.http.post<Order>("/api/orders", { items, addressId, paymentMethod });
+  }
+
+  order(id: string) {
+    return this.http.get<Order>("/api/orders/" + encodeURIComponent(id));
+  }
+
+  myOrders() {
+    return this.http.get<Order[]>('/api/orders/me');
+  }
+
+  cancelOrder(id: string) {
+    return this.http.post<Order>(`/api/orders/${encodeURIComponent(id)}/cancel`, {});
+  }
+
+  shipmentByOrder(id: string) {
+    return this.http.get<Shipment>(`/api/shipments/by-order/${encodeURIComponent(id)}`);
+  }
+
+  shipmentByTrackingCode(code: string) {
+    return this.http.get<Shipment>(`/api/shipments/by-tracking/${encodeURIComponent(code)}`);
+  }
+
+  payment(id: string) {
+    return this.http.get<{
+      status: 'PENDING' | 'PAID' | 'EXPIRED' | 'CANCELLED';
+      method: 'MOMO' | 'COD';
+      attempts?: { status: string; payUrl?: string | null }[];
+    }>(`/api/orders/${encodeURIComponent(id)}/payment`);
+  }
+}

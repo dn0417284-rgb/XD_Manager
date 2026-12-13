@@ -1,0 +1,23 @@
+
+    <div class="order-flow-head"><a routerLink="/">← Tiếp tục mua hàng</a><p>ĐƠN HÀNG CỦA BẠN</p><h1>Giỏ hàng</h1><span>Kiểm tra vật liệu và số lượng trước khi xác nhận.</span><div class="order-flow-steps"><span class="is-current"><i>1</i>Giỏ hàng</span><b></b><span><i>2</i>Xác nhận</span><b></b><span><i>3</i>Hoàn tất</span></div></div>
+    @if (cart.syncing()) { <p class="cart-sync-notice" role="status">Đang tải giỏ hàng của tài khoản…</p> }
+    @if (cart.syncError()) { <p class="cart-sync-warning" role="status">{{ cart.syncError() }}</p> }
+    @if (!cart.syncing() && cart.count()) {
+      <section class="surface cart-surface">
+        <div class="cart-lines">
+            @for (item of cart.items(); track item.product.id) {
+              <article class="cart-line">
+                <div class="cart-line-art"><app-material-artwork [kind]="item.product.kind ?? 'cement'" [decorative]="true" /></div><div class="cart-line-product"><strong>{{ item.product.name }}</strong><small>{{ item.product.id }} · {{ item.product.price | currency:'VND' }} / {{ item.product.unit }}</small></div>
+                <label class="cart-quantity">Số lượng<input #quantity type="number" min="1" max="1000" [attr.aria-label]="'Số lượng ' + item.product.name"
+                           [value]="item.quantity" (change)="updateQuantity(item.product.id, quantity, item.quantity)"></label>
+                <div class="cart-line-subtotal"><small>Thành tiền</small><strong>{{ item.product.price * item.quantity | currency:'VND' }}</strong></div>
+                <button class="button-quiet" type="button" (click)="cart.remove(item.product.id)" [attr.aria-label]="'Xóa ' + item.product.name">Xóa</button>
+              </article>
+            }
+        </div>
+        <aside class="cart-summary"><div><span>{{ cart.count() }} sản phẩm</span><strong>Tạm tính <b>{{ cart.total() | currency:'VND' }}</b></strong><small>Phí vận chuyển chưa bao gồm trong tổng tiền.</small></div><a class="button" routerLink="/checkout">Tiếp tục đặt hàng <span aria-hidden="true">→</span></a></aside>
+      </section>
+    } @else if (!cart.syncing()) {
+      <section class="empty-state store-cart-empty"><span class="order-empty-icon" aria-hidden="true">＋</span><h2>Giỏ hàng đang trống</h2><p>Chọn vật liệu cần dùng cho công trình, sản phẩm sẽ xuất hiện tại đây.</p><a class="button" routerLink="/">Khám phá vật liệu</a></section>
+    }
+

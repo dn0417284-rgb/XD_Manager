@@ -78,7 +78,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const router = inject(Router);
   const isAuthBootstrap = /\/api\/v1\/auth\/(login|register|refresh)$/.test(request.url);
   const token = auth.accessToken();
-  const authorized = !isAuthBootstrap && token && request.url.startsWith('/api/v1')
+  const authorized = !isAuthBootstrap && token && request.url.startsWith('/api')
     ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
     : request;
   return next(authorized).pipe(catchError((error: unknown) => {
@@ -125,7 +125,7 @@ export const adminPortalGuard: CanActivateFn = () => {
   return router.createUrlTree(['/login'], { queryParams: { accessDenied: 'true' } });
 };
 
-// Keep a single place for user-readable errors from the API's standard envelopes.
+
 export function apiErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof HttpErrorResponse) {
     const payload = error.error as { error?: { message?: unknown }; message?: unknown } | null;

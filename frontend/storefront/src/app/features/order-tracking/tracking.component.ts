@@ -1,57 +1,103 @@
-import { CurrencyPipe } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
-import { Order } from '../../../../../shared/api';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Order, Shipment, ShipmentStatus } from '../../../../../shared/api';
+import { apiErrorMessage } from '../../../../../shared/auth-state';
+import { StorefrontApiService } from '../../core/storefront-api.service';
 
 @Component({
-  imports: [CurrencyPipe],
-  template: `
-    <div class="tracking-page">
-      <section class="page-heading tracking-page-heading"><h1>Tra cứu đơn hàng</h1><p>Nhập mã đơn để xem thông tin đơn hàng.</p></section>
-      <form class="surface tracking-form" (submit)="$event.preventDefault(); lookup(code.value)">
-        <label for="code">Mã đơn hàng</label>
-        <div class="tracking-controls">
-          <div class="tracking-input-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input #code id="code" type="text" [value]="initialCode" required></div>
-          <button type="submit" [disabled]="busy()">{{ busy() ? 'Đang tra cứu…' : 'Tra cứu đơn' }} <span aria-hidden="true">→</span></button>
-        </div>
-      </form>
-    @if (busy()) { <p class="notice" role="status">Đang tra cứu đơn hàng…</p> }
-    @if (error()) { <p class="notice notice-error" role="alert">{{ error() }}</p> }
-    @if (order(); as result) {
-      <article class="card tracking-result">
-        <div class="tracking-result-heading"><div><p class="product-code">MÃ ĐƠN</p><h2>{{ result.id }}</h2></div><span class="status-label status-label-active">Đã tiếp nhận</span></div>
-        <ul>@for (item of result.items; track item.productId) { <li><span>{{ item.name }} × {{ item.quantity }}</span><span>{{ item.unitPrice * item.quantity | currency:'VND' }}</span></li> }</ul>
-        <p class="tracking-total">Tổng tiền <strong>{{ result.total | currency:'VND' }}</strong></p>
-      </article>
-    }
-  `,
+  imports: [CurrencyPipe, DatePipe, RouterLink],
+  templateUrl: './tracking.component.html',
+  styleUrl: './tracking.component.css',
 })
 export class TrackingComponent {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(StorefrontApiService);
   readonly initialCode = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
   readonly order = signal<Order | null>(null);
+  readonly shipment = signal<Shipment | null>(null);
   readonly error = signal('');
+  readonly shipmentError = signal('');
+  readonly cancelError = signal('');
   readonly busy = signal(false);
+  readonly cancelling = signal(false);
+  readonly copied = signal(false);
 
   constructor() {
     if (this.initialCode) this.lookup(this.initialCode);
   }
 
+  statusLabel(status: Order['status']) {
+    return ({ PREPARING: 'Đang chuẩn bị', SHIPPING: 'Đang giao', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã hủy' } as const)[status];
+  }
+
+  statusClass(status: Order['status']) {
+    return status === 'CANCELLED' ? 'status-label status-label-cancelled' : status === 'COMPLETED' ? 'status-label status-label-complete' : 'status-label status-label-active';
+  }
+
+  shipmentStatusLabel(status: ShipmentStatus) {
+    return ({ READY_TO_PICK: 'Chờ lấy hàng', PICKED: 'Đã lấy hàng', DELIVERING: 'Đang giao', DELIVERED: 'Hoàn tất đơn' } as const)[status];
+  }
+
+  shipmentStatusClass(status: ShipmentStatus) {
+    return status === 'DELIVERED' ? 'status-label status-label-complete' : 'status-label status-label-active';
+  }
+
   lookup(code: string) {
     if (this.busy() || !code.trim()) return;
     this.order.set(null);
+    this.shipment.set(null);
+    this.shipmentError.set('');
     this.error.set('');
     this.busy.set(true);
-    this.http.get<Order>('/api/orders/' + encodeURIComponent(code.trim())).subscribe({
-      next: order => {
-        this.order.set(order);
-        this.busy.set(false);
+    this.api.order(code.trim()).subscribe({
+      next: order => this.loadShipment(order),
+      error: () => this.api.shipmentByTrackingCode(code.trim()).subscribe({
+        next: shipment => this.api.order(shipment.salesOrderId).subscribe({
+          next: order => { this.order.set(order); this.shipment.set(shipment); this.busy.set(false); },
+          error: error => { this.error.set(apiErrorMessage(error, 'Không tra cứu được đơn hàng.')); this.busy.set(false); },
+        }),
+        error: error => { this.error.set(apiErrorMessage(error, 'Không tìm thấy đơn hàng hoặc mã vận đơn trong tài khoản này.')); this.busy.set(false); },
+      }),
+    });
+  }
+
+  private loadShipment(order: Order) {
+    this.order.set(order);
+    this.cancelError.set('');
+    if (order.status === 'PREPARING' || order.status === 'CANCELLED') {
+      this.busy.set(false);
+      return;
+    }
+    if (order.shipment) this.shipment.set({ id: '', salesOrderId: order.id, ...order.shipment, createdAt: order.createdAt, updatedAt: order.createdAt });
+    this.api.shipmentByOrder(order.id).subscribe({
+      next: shipment => { this.shipment.set(shipment); this.busy.set(false); },
+      error: error => { this.shipmentError.set(apiErrorMessage(error, 'Chưa có thông tin vận chuyển cho đơn này.')); this.busy.set(false); },
+    });
+  }
+
+  cancelOrder(order: Order) {
+    if (this.cancelling() || order.status !== 'PREPARING') return;
+    this.cancelling.set(true);
+    this.cancelError.set('');
+    this.api.cancelOrder(order.id).subscribe({
+      next: updated => {
+        this.order.set(updated);
+        this.shipment.set(null);
+        this.shipmentError.set('');
+        this.cancelling.set(false);
       },
-      error: response => {
-        this.error.set(response.status === 404 ? 'Không tìm thấy đơn hàng.' : 'Không tra cứu được đơn hàng.');
-        this.busy.set(false);
+      error: error => {
+        this.cancelError.set(apiErrorMessage(error, 'Không hủy được đơn hàng.'));
+        this.cancelling.set(false);
       },
     });
+  }
+
+  refresh(order: Order) {
+    this.lookup(order.id);
+  }
+
+  async copyCode(code: string) {
+    try { await navigator.clipboard.writeText(code); this.copied.set(true); window.setTimeout(() => this.copied.set(false), 1800); } catch { this.error.set('Không sao chép được mã đơn trên thiết bị này.'); }
   }
 }

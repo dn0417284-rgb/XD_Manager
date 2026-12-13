@@ -14,6 +14,7 @@ import {
 import { requireRole, RoleCodes } from '../../common/access';
 import { itemResponse, type ItemResponse, type ListResponse } from '../../common/api-response';
 import { CurrentActor, type ActorContext } from '../../common/current-actor.decorator';
+import { InventoryGatewayGuard, InventoryRoles } from '../../common/gateway-auth.guard';
 import { InternalSecretGuard } from '../../common/internal-secret.guard';
 import {
   CreateOpeningDto,
@@ -28,11 +29,12 @@ import {
 import { StockService } from './stock.service';
 import { StockOperationEntity } from './stock.entity';
 
-const READ_ROLES = [RoleCodes.ADMIN, RoleCodes.OWNER, RoleCodes.WAREHOUSE];
-const WRITE_ROLES = [RoleCodes.ADMIN, RoleCodes.OWNER, RoleCodes.WAREHOUSE];
+const READ_ROLES = [RoleCodes.OWNER, RoleCodes.WAREHOUSE];
+const WRITE_ROLES = [RoleCodes.OWNER, RoleCodes.WAREHOUSE];
 
-/** API người dùng: số dư tồn, nhật ký biến động, tồn đầu kỳ. */
+
 @Controller('api/v1/inventory')
+@UseGuards(InventoryGatewayGuard)
 export class StockController {
   constructor(private readonly service: StockService) {}
 
@@ -54,7 +56,7 @@ export class StockController {
     return itemResponse(await this.service.getBalance(productId));
   }
 
-  /** Chính sách ngưỡng tồn tối thiểu (cảnh báo tồn thấp). */
+
   @Patch('balances/:productId/min-stock')
   async setMinStock(
     @Param('productId', new ParseUUIDPipe()) productId: string,
@@ -74,7 +76,7 @@ export class StockController {
     return this.service.listMovements(query);
   }
 
-  /** Tồn đầu kỳ: ghi OPENING movement và cộng on_hand (idempotent theo nội dung). */
+
   @Post('openings')
   @HttpCode(HttpStatus.OK)
   async createOpening(
@@ -86,8 +88,10 @@ export class StockController {
   }
 }
 
-/** Tương thích legacy admin-portal: GET /stock trả mảng tồn phẳng. */
+
 @Controller('stock')
+@UseGuards(InventoryGatewayGuard)
+@InventoryRoles(RoleCodes.OWNER, RoleCodes.WAREHOUSE)
 export class LegacyStockController {
   constructor(private readonly service: StockService) {}
 
@@ -97,7 +101,7 @@ export class LegacyStockController {
   }
 }
 
-/** API nội bộ: tra cứu trạng thái lệnh kho theo operationId. */
+
 @Controller('internal/v1/operations')
 @UseGuards(InternalSecretGuard)
 export class InternalOperationsController {

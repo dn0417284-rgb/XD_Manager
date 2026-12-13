@@ -17,7 +17,7 @@ import {
   StockCountItemEntity,
 } from '../modules/counts/counts.entity';
 
-/** Danh sách entity của schema xd_inventory (nghiệp vụ + hạ tầng). */
+
 export const inventoryEntities = [
   StockBalanceEntity,
   StockMovementEntity,
@@ -36,10 +36,6 @@ export const inventoryEntities = [
 
 export const inventoryMigrations = [`${__dirname}/migrations/*{.ts,.js}`];
 
-/**
- * Tùy chọn kết nối dùng chung cho cả Nest (TypeOrmModule) và migration CLI.
- * `synchronize=false` — schema chỉ thay đổi qua migration.
- */
 export function buildDataSourceOptions(): DataSourceOptions {
   const url = process.env.DATABASE_URL;
   if (!url) {
@@ -55,7 +51,7 @@ export function buildDataSourceOptions(): DataSourceOptions {
     migrationsTableName: 'typeorm_migrations',
     synchronize: false,
     charset: 'utf8mb4',
-    // mysql2: ghi/đọc DATETIME theo UTC để nhất quán quy ước DATETIME(3) UTC.
+
     extra: { timezone: 'Z', connectionLimit: 10 },
   };
 }

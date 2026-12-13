@@ -11,6 +11,7 @@ import { AttemptsRepository } from '../attempts/attempts.repository';
 import { RefundsRepository } from '../refunds/refunds.repository';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { CancelPaymentDto } from './dto/cancel-payment.dto';
+import { accessiblePayment } from './payment-access';
 
 @Injectable()
 export class PaymentsService {
@@ -19,10 +20,7 @@ export class PaymentsService {
     private readonly journal: PaymentJournal) {}
 
   async accessible(m: EntityManager, id: string, actor: Actor): Promise<Payment> {
-    const payment = await this.repo.find(m, id);
-    if (!payment) throw new NotFoundException('Không tìm thấy thanh toán.');
-    if (actor.role === 'CUSTOMER' && payment.customerId !== actor.id) throw new ForbiddenException('Không sở hữu thanh toán.');
-    return payment;
+    return accessiblePayment(m, this.repo, id, actor);
   }
   list(actor: Actor) { return this.db.read(m => this.repo.list(m, actor.role === 'CUSTOMER' ? actor.id : undefined)); }
   detail(id: string, actor: Actor) {
@@ -56,6 +54,27 @@ export class PaymentsService {
       }
       return p;
     });
+  }
+  getByOrder(orderId: string) {
+    return this.db.read(async m => {
+      const payment = await this.repo.byOrder(m, orderId);
+      if (!payment) throw new NotFoundException('Không tìm thấy thanh toán cho đơn.');
+      return payment;
+    });
+  }
+  customerPayment(orderId: string, actor: Actor) {
+    requireRole(actor, 'CUSTOMER');
+    return this.db.read(async m => {
+      const payment = await this.repo.byOrder(m, orderId);
+      if (!payment) throw new NotFoundException('Không tìm thấy thanh toán cho đơn.');
+      await this.accessible(m, payment.id, actor);
+      const attempt = await this.attempts.byPayment(m, payment.id);
+      return { ...payment, attempt: attempt ? { id: attempt.id, status: attempt.status, payUrl: attempt.payUrl ?? null } : null };
+    });
+  }
+  cancelByOrder(orderId: string, dto: CancelPaymentDto, actor: Actor) {
+    requireRole(actor, 'INTERNAL');
+    return this.getByOrder(orderId).then(payment => this.close(payment.id, dto, actor));
   }
   expire() {
     return this.db.write(async m => {

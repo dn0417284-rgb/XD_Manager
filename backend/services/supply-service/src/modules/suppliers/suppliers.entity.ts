@@ -10,10 +10,10 @@ import {
 export const SUPPLIER_STATUSES = ['ACTIVE', 'INACTIVE'] as const;
 export type SupplierStatus = (typeof SUPPLIER_STATUSES)[number];
 
-/**
- * Nhà cung cấp. Khi ngừng hợp tác chỉ chuyển status sang INACTIVE,
- * không xóa vật lý để bảo toàn lịch sử (SUP01).
- */
+
+
+
+
 @Entity('suppliers')
 export class SupplierEntity {
   @PrimaryColumn({ name: 'id', type: 'char', length: 36 })
@@ -57,16 +57,16 @@ export class SupplierEntity {
   updatedAt!: Date;
 }
 
-/**
- * Ánh xạ nhà cung cấp với sản phẩm cung ứng.
- * product_id là mã ngoài (cross-schema) nên KHÔNG tạo khóa ngoại.
- */
+
+
+
+
 @Entity('supplier_products')
 export class SupplierProductEntity {
   @PrimaryColumn({ name: 'supplier_id', type: 'char', length: 36 })
   supplierId!: string;
 
-  @PrimaryColumn({ name: 'product_id', type: 'char', length: 36 })
+  @PrimaryColumn({ name: 'product_id', type: 'varchar', length: 32, collation: 'utf8mb4_0900_as_cs' })
   productId!: string;
 
   @Column({ name: 'supplier_sku', type: 'varchar', length: 100, nullable: true })

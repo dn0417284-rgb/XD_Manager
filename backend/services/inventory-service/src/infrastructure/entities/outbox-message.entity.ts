@@ -2,10 +2,10 @@ import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
 
 export type OutboxStatus = 'PENDING' | 'SENT' | 'FAILED';
 
-/**
- * Outbox ghi cùng transaction với dữ liệu nghiệp vụ; worker gửi HTTP nội bộ
- * (at-least-once). Consumer phải idempotent qua operationId/eventId.
- */
+
+
+
+
 @Entity('outbox_messages')
 @Index('idx_outbox_status_next_attempt', ['status', 'nextAttemptAt'])
 export class OutboxMessageEntity {

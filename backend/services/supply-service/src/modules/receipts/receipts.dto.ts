@@ -28,7 +28,7 @@ import {
   type ReceiptStatus,
 } from './receipts.entity';
 
-// --- Request DTO -----------------------------------------------------------
+
 
 export class ListReceiptsQueryDto {
   @IsOptional()
@@ -56,7 +56,7 @@ export class ListReceiptsQueryDto {
   @MaxLength(200)
   q?: string;
 
-  /** Lọc [from, to) theo thời gian tạo; ISO 8601 UTC. */
+
   @IsOptional()
   @IsISO8601()
   from?: string;
@@ -67,10 +67,11 @@ export class ListReceiptsQueryDto {
 }
 
 export class ReceiptItemInputDto {
-  /** Mã sản phẩm: chấp nhận mã hàng có sẵn (XM-HT40...) hoặc UUID. */
+
   @IsString()
   @MinLength(1)
-  @MaxLength(100)
+  @MaxLength(32)
+  @Matches(/^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/)
   productId!: string;
 
   @IsString()
@@ -88,7 +89,7 @@ export class ReceiptItemInputDto {
   @Matches(QUANTITY_PATTERN, { message: QUANTITY_MESSAGE })
   plannedQty!: string;
 
-  /** Thực nhận; mặc định bằng plannedQty nếu không truyền. */
+
   @IsOptional()
   @ToDecimalString()
   @IsString()
@@ -110,7 +111,7 @@ export class CreateReceiptDto {
   @IsUUID()
   supplierId!: string;
 
-  /** Bỏ trống để hệ thống sinh mã PN-*. */
+
   @IsOptional()
   @IsString()
   @MaxLength(50)
@@ -134,7 +135,7 @@ export class UpdateReceiptDto {
   @MaxLength(500)
   note?: string;
 
-  /** Thay toàn bộ dòng; chỉ áp dụng cho phiếu DRAFT. */
+
   @IsOptional()
   @IsArray()
   @ArrayMinSize(1)
@@ -165,7 +166,7 @@ export class ConfirmReceiptItemDto {
 }
 
 export class ConfirmReceiptDto {
-  /** Chốt thực nhận theo dòng; bỏ trống thì dùng acceptedQty đang lưu. */
+
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
@@ -192,7 +193,7 @@ export class CancelReceiptDto {
   expectedVersion?: number;
 }
 
-// --- Response DTO ----------------------------------------------------------
+
 
 export interface ReceiptItemDto {
   readonly id: string;

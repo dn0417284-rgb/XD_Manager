@@ -57,7 +57,7 @@ export class PaymentDatabase implements OnApplicationShutdown {
       useFactory: async () => {
         const source = createPaymentDataSource();
         await source.initialize();
-        // Migration is explicit in runtime. Test databases are isolated and migrated here.
+
         if (process.env.NODE_ENV === "test")
           await source.runMigrations({ transaction: "each" });
         const runner = source.createQueryRunner();

@@ -26,7 +26,7 @@ async function main() {
       console.log(`Payment migration completed: ${applied.length} migration(s) applied.`);
     }
   } catch (error) {
-    // Avoid printing connection URLs, credentials or driver query parameters.
+
     const code = typeof error.code === 'string' ? error.code : undefined;
     if (code) console.error(`MySQL operation failed (${code}). Check connection settings, schema and privileges in the Payment .env.`);
     else console.error('Payment database operation failed. Check configuration and migrations.');

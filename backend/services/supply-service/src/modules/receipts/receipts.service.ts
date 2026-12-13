@@ -32,7 +32,7 @@ const ROUTE_CANCEL = 'POST /api/v1/receipts/:id/cancel';
 export const RECEIPT_CONFIRMED_EVENT = 'RECEIPT_CONFIRMED';
 export const INVENTORY_APPLY_PATH = '/internal/v1/receipts/apply';
 
-/** Phiếu nhập: DRAFT → CONFIRMING (outbox cộng kho) → CONFIRMED, hoặc DRAFT → CANCELLED. */
+
 @Injectable()
 export class ReceiptsService {
   constructor(
@@ -56,7 +56,7 @@ export class ReceiptsService {
     if (query.supplierId) {
       builder.andWhere('receipt.supplierId = :supplierId', { supplierId: query.supplierId });
     }
-    // Tìm kiếm từ khóa tự nhiên: khớp gần đúng mã phiếu hoặc tên/mã nhà cung cấp.
+
     const term = query.q?.trim();
     if (term) {
       builder.andWhere(
@@ -186,10 +186,10 @@ export class ReceiptsService {
     return toReceiptDto(saved, this.sortItems(saved.items));
   }
 
-  /**
-   * Chốt snapshot thực nhận và ghi outbox cộng kho.
-   * operationId = receipt.id để inventory cộng kho đúng một lần (idempotent).
-   */
+
+
+
+
   async confirm(
     id: string,
     dto: ConfirmReceiptDto,
@@ -354,7 +354,7 @@ export class ReceiptsService {
     );
   }
 
-  // --- helpers -------------------------------------------------------------
+
 
   private confirmResult(receipt: ReceiptEntity): ConfirmReceiptResultDto {
     return {
@@ -458,7 +458,7 @@ export class ReceiptsService {
     };
   }
 
-  /** line_total = accepted_qty × unit_cost, ROUND_HALF_UP về đồng (VND). */
+
   private computeLineTotal(acceptedQty: string, unitCost: string): string {
     return new Decimal(acceptedQty)
       .times(new Decimal(unitCost))

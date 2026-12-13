@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Param, Post, Req, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
+import { Body, Controller, ForbiddenException, HttpCode, Param, Post, Req, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
 import { PaymentAuthGuard, type PaymentRequest } from '../../payment.auth';
 import { AttemptsService } from './attempts.service';
 import { CreateAttemptDto } from './dto/create-attempt.dto';
@@ -7,6 +7,11 @@ import { SimulatePaymentDto } from './dto/simulate-payment.dto';
 @UsePipes(new ValidationPipe({ transform: true, whitelist: true, forbidNonWhitelisted: true }))
 export class AttemptsController {
   constructor(private readonly service: AttemptsService) {}
+  @Post('payments/v1/by-order/:orderId/attempts') @UseGuards(PaymentAuthGuard)
+  createForCustomer(@Param('orderId') orderId: string, @Body() dto: CreateAttemptDto, @Req() req: PaymentRequest) {
+    if (req.actor.role !== 'CUSTOMER') throw new ForbiddenException();
+    return this.service.createForOrder(orderId, dto, req.actor);
+  }
   @Post('payments/:id/attempts') @UseGuards(PaymentAuthGuard)
   create(@Param('id') id: string, @Body() dto: CreateAttemptDto, @Req() req: PaymentRequest) { return this.service.create(id, dto, req.actor); }
   @Post('payment-attempts/:id/query') @UseGuards(PaymentAuthGuard)

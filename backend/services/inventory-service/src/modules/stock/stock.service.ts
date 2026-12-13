@@ -62,11 +62,11 @@ export interface OperationWriteResult {
   readonly existing?: StockOperationEntity;
 }
 
-/**
- * Năng lực kho dùng chung cho nhiều bên gọi (Sales, Supply, Shipping/Returns, kiểm kê).
- * Đây là nơi duy nhất cộng/trừ tồn và ghi ledger stock_movements; các module khác
- * tái sử dụng các helper này trong transaction của mình để tránh lặp logic.
- */
+
+
+
+
+
 @Injectable()
 export class StockService {
   constructor(
@@ -81,13 +81,13 @@ export class StockService {
     private readonly audit: AuditService,
   ) {}
 
-  // --- API người dùng ------------------------------------------------------
+
 
   async listBalances(query: ListBalancesQueryDto): Promise<ListResponse<StockBalanceDto>> {
     const { page, pageSize, skip } = normalizePagination(query.page, query.pageSize);
     const builder = this.balances.createQueryBuilder('balance');
 
-    // Tìm kiếm từ khóa tự nhiên: khớp gần đúng mã sản phẩm (LIKE %term%).
+
     const productTerm = query.productId?.trim();
     if (productTerm) {
       builder.andWhere('balance.productId LIKE :productTerm', { productTerm: `%${productTerm}%` });
@@ -115,7 +115,7 @@ export class StockService {
     return toBalanceDto(entity);
   }
 
-  /** Chính sách ngưỡng tồn tối thiểu: OWNER/WAREHOUSE đặt cảnh báo tồn thấp. */
+
   async setMinStock(productId: string, dto: SetMinStockDto, actor: ActorContext): Promise<StockBalanceDto> {
     const entity = await this.ensureBalanceRow(productId);
     if (dto.expectedVersion !== undefined && dto.expectedVersion !== entity.version) {
@@ -142,7 +142,7 @@ export class StockService {
     const { page, pageSize, skip } = normalizePagination(query.page, query.pageSize);
     const builder = this.movements.createQueryBuilder('movement');
 
-    // Tìm kiếm từ khóa tự nhiên: khớp gần đúng mã sản phẩm (LIKE %term%) hoặc ghi chú biến động.
+
     const productTerm = query.productId?.trim();
     if (productTerm) {
       builder.andWhere('(movement.productId LIKE :productTerm OR movement.note LIKE :productTerm)', {
@@ -174,10 +174,10 @@ export class StockService {
     return listResponse(rows.map(toMovementDto), { page, pageSize, total });
   }
 
-  /**
-   * Tồn đầu kỳ: ghi OPENING movement + cộng on_hand, KHÔNG chỉ UPDATE balance.
-   * Idempotent theo digest chuẩn hóa của danh sách dòng nên gửi lại không cộng kép.
-   */
+
+
+
+
   async createOpening(dto: CreateOpeningDto, actor: ActorContext): Promise<OpeningResultDto> {
     const normalized = this.normalizeOpeningLines(dto);
     const digest = this.digest(normalized.map((l) => `${l.productId}:${l.quantity}`));
@@ -270,7 +270,7 @@ export class StockService {
     });
   }
 
-  /** Tương thích legacy admin-portal: danh sách tồn phẳng. */
+
   async legacyList(): Promise<LegacyStockDto[]> {
     const rows = await this.balances.find({ order: { productId: 'ASC' } });
     return rows.map(toLegacyStockDto);
@@ -295,9 +295,9 @@ export class StockService {
       .findOne({ where: { sourceService, sourceId, operationType } });
   }
 
-  // --- Helper ledger tái sử dụng ------------------------------------------
 
-  /** Khóa số dư theo product_id đã sort để tránh deadlock giữa các giao dịch. */
+
+
   async lockBalances(
     manager: EntityManager,
     productIds: readonly string[],
@@ -316,7 +316,7 @@ export class StockService {
     return new Map(rows.map((row) => [row.productId, row]));
   }
 
-  /** Chặn giữ/nhập/xuất khi sản phẩm đang bị khóa kiểm kê còn hiệu lực. */
+
   async assertNoInventoryLock(
     manager: EntityManager,
     productIds: readonly string[],
@@ -343,7 +343,7 @@ export class StockService {
     }
   }
 
-  /** Cộng/trừ tồn theo delta; tạo dòng mới khi chưa có số dư (chỉ với delta >= 0). */
+
   async applyDeltas(manager: EntityManager, deltas: readonly BalanceDelta[], now: Date): Promise<void> {
     for (const delta of deltas) {
       const onHand = new Decimal(delta.onHandDelta);
@@ -387,7 +387,7 @@ export class StockService {
     }
   }
 
-  /** Ghi stock_operations với UNIQUE (source_service, source_id, operation_type). */
+
   async writeOperation(
     manager: EntityManager,
     input: OperationWriteInput,
@@ -441,7 +441,7 @@ export class StockService {
     );
   }
 
-  /** Phát sự kiện bất đồng bộ inventory.stock.updated sang Reporting (outbox). */
+
   async emitStockUpdated(
     manager: EntityManager,
     input: {
@@ -480,7 +480,7 @@ export class StockService {
     });
   }
 
-  // --- Helpers nội bộ ------------------------------------------------------
+
 
   private async ensureBalanceRow(productId: string): Promise<StockBalanceEntity> {
     const existing = await this.balances.findOne({ where: { productId } });
@@ -526,5 +526,5 @@ export class StockService {
   }
 }
 
-// Giữ tham chiếu isLowStock cho các module khác dùng chung chính sách tồn thấp.
+
 export { isLowStock };

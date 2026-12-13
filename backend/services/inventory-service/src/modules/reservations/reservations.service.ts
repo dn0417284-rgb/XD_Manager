@@ -18,10 +18,10 @@ import {
 } from './reservations.dto';
 import { ReservationEntity, ReservationItemEntity } from './reservations.entity';
 
-/**
- * Năng lực giữ/xuất/giải phóng hàng dùng chung cho Sales (giữ - xuất - hủy).
- * Tái sử dụng helper ledger của StockService để không lặp logic cộng/trừ tồn.
- */
+
+
+
+
 @Injectable()
 export class ReservationsService {
   constructor(
@@ -60,11 +60,11 @@ export class ReservationsService {
     return this.buildDto(this.dataSource.manager, reservation);
   }
 
-  /**
-   * Giữ hàng: sắp xếp product_id tăng dần, khóa số dư (FOR UPDATE), kiểm lock kiểm kê
-   * và on_hand - reserved >= requested cho mọi dòng; thiếu một dòng thì rollback toàn bộ.
-   * Idempotent theo operationId: gửi lại không giữ kép.
-   */
+
+
+
+
+
   async reserve(dto: ReserveDto, actor: ActorContext): Promise<ReservationDto> {
     const existing = await this.reservations.findOne({ where: { operationId: dto.operationId } });
     if (existing) {
@@ -177,7 +177,7 @@ export class ReservationsService {
     });
   }
 
-  /** Giải phóng hàng đang giữ; lặp lại trả cùng kết quả, không giải phóng reservation đã CONSUMED. */
+
   async release(reservationId: string, actor: ActorContext): Promise<ReservationDto> {
     const current = await this.loadReservation(reservationId);
     if (current.status === 'RELEASED') {
@@ -277,7 +277,7 @@ export class ReservationsService {
     });
   }
 
-  /** Chốt xuất kho: giảm on_hand và reserved cùng lượng, chuyển CONSUMED; lặp lại trả cùng kết quả. */
+
   async consume(reservationId: string, actor: ActorContext): Promise<ReservationDto> {
     const current = await this.loadReservation(reservationId);
     if (current.status === 'CONSUMED') {
@@ -382,7 +382,7 @@ export class ReservationsService {
     });
   }
 
-  // --- helpers -------------------------------------------------------------
+
 
   private async loadReservation(id: string): Promise<ReservationEntity> {
     const entity = await this.reservations.findOne({ where: { id } });

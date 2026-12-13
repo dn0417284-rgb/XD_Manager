@@ -1,0 +1,9 @@
+.toolbar > .field-inline, .filters > .field-inline { flex: 0 0 auto; }
+.filters > .field-inline input, .toolbar > .field-inline input { width: auto; min-width: 9.5rem; }
+.filters.filters-end { align-items: flex-end; gap: .75rem; }
+.filters.filters-end > input:not([type=checkbox]), .filters.filters-end > select, .filters.filters-end > .field-inline { flex: 1 1 0; min-width: 0; }
+.filters.filters-end > .field-inline input { width: 100%; min-width: 0; }
+.field-inline > span { display: block; margin-bottom: .28rem; font-weight: 600; color: var(--muted); }
+.field-inline { display: inline-flex; flex-direction: column; gap: .1rem; margin-bottom: 0; }
+
+:host { display: block; }

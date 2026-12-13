@@ -1,10 +1,10 @@
-import { Controller, Get, Module } from '@nestjs/common';
+import { Controller, Get, Module } from "@nestjs/common";
 
-@Controller('health')
+@Controller("health")
 class HealthController {
   @Get()
   health() {
-    return { service: process.env.SERVICE_NAME ?? 'backend', status: 'ok' };
+    return { service: process.env.SERVICE_NAME ?? "backend", status: "ok" };
   }
 }
 

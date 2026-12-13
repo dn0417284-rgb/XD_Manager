@@ -1,30 +1,24 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
+import { ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import { timingSafeEqual } from 'node:crypto';
 import type { Request } from 'express';
 import { INTERNAL_SECRET_HEADER } from '../../../../shared/internal-auth';
-import { BusinessException, ErrorCodes } from './api-error';
 
-/**
- * Chính sách biên cho /internal/v1: chỉ dịch vụ nội bộ hợp lệ mới được gọi.
- * Khi cấu hình INTERNAL_SHARED_SECRET thì bắt buộc header x-internal-secret khớp;
- * nếu chưa cấu hình (dev) thì bỏ qua để thuận tiện chạy cục bộ.
- */
+
+
+
+
 @Injectable()
 export class InternalSecretGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const secret = process.env.INTERNAL_SHARED_SECRET;
-    if (!secret) {
-      return true;
-    }
+    if (!secret || Buffer.byteLength(secret) < 32) throw new ServiceUnavailableException('INTERNAL_SHARED_SECRET chưa được cấu hình hợp lệ.');
     const request = context.switchToHttp().getRequest<Request>();
     const raw = request.headers[INTERNAL_SECRET_HEADER];
     const provided = Array.isArray(raw) ? raw[0] : raw;
-    if (provided !== secret) {
-      throw new BusinessException(
-        ErrorCodes.UNAUTHENTICATED,
-        'Yêu cầu nội bộ không hợp lệ.',
-        401,
-      );
-    }
+    const expectedBytes = Buffer.from(secret);
+    const providedBytes = Buffer.from(provided ?? '');
+    if (providedBytes.length !== expectedBytes.length || !timingSafeEqual(providedBytes, expectedBytes)) throw new UnauthorizedException('Yêu cầu nội bộ không hợp lệ.');
     return true;
   }
 }

@@ -25,13 +25,15 @@ import {
   type StockCountItemEntity,
 } from './counts.entity';
 
-// --- Request DTO -----------------------------------------------------------
+
 
 export class CountLineInputDto {
-  @IsUUID()
+  @IsString()
+  @MaxLength(32)
+  @Matches(/^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/)
   productId!: string;
 
-  /** Số đếm thực tế; có thể bỏ trống khi mở phiếu rồi cập nhật sau. */
+
   @IsOptional()
   @ToDecimalString()
   @IsString()
@@ -98,7 +100,7 @@ export class ListCountsQueryDto {
   @IsIn(COUNT_STATUSES)
   status?: CountStatus;
 
-  /** Tìm gần đúng theo mã phiếu, mã định danh hoặc ghi chú (LIKE %q%). */
+
   @IsOptional()
   @IsString()
   @MaxLength(200)
@@ -118,7 +120,7 @@ export class CountActionDto {
   expectedVersion?: number;
 }
 
-// --- Response DTO ----------------------------------------------------------
+
 
 export interface CountItemDto {
   readonly productId: string;

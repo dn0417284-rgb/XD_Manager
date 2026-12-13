@@ -1,0 +1,195 @@
+<section class="my-orders-page">
+  <header class="orders-hero">
+    <div class="hero-copy">
+      <a class="back-link" routerLink="/"
+        ><span aria-hidden="true">←</span> Tiếp tục mua sắm</a
+      >
+      <p class="eyebrow">TÀI KHOẢN CỦA BẠN</p>
+      <h1>Đơn hàng của tôi</h1>
+      <p class="hero-description">
+        Theo dõi hành trình đơn hàng và tìm nhanh mã vận đơn của bạn.
+      </p>
+    </div>
+    <div class="hero-actions">
+      <span class="hero-mark" aria-hidden="true">▤</span>
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="notice notice-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (loading()) {
+    <article class="empty-state loading-state" role="status">
+      <span class="loading-mark" aria-hidden="true">↻</span>
+      <strong>Đang tải đơn hàng</strong>
+      <span>Vui lòng đợi trong giây lát.</span>
+    </article>
+  } @else if (rows(); as orders) {
+    @if (orders.length) {
+      <section class="order-summary" aria-label="Tổng quan đơn hàng">
+        <article class="summary-card summary-total">
+          <span class="summary-icon" aria-hidden="true">▤</span>
+          <div>
+            <span>Tổng đơn hàng</span><strong>{{ summary().total }}</strong>
+          </div>
+        </article>
+        <article class="summary-card summary-preparing">
+          <span class="summary-icon" aria-hidden="true">◷</span>
+          <div>
+            <span>Đang chuẩn bị</span><strong>{{ summary().preparing }}</strong>
+          </div>
+        </article>
+        <article class="summary-card summary-shipping">
+          <span class="summary-icon" aria-hidden="true">➜</span>
+          <div>
+            <span>Đang giao</span><strong>{{ summary().shipping }}</strong>
+          </div>
+        </article>
+        <article class="summary-card summary-completed">
+          <span class="summary-icon" aria-hidden="true">✓</span>
+          <div>
+            <span>Hoàn tất</span><strong>{{ summary().completed }}</strong>
+          </div>
+        </article>
+      </section>
+
+      <div class="list-heading">
+        <div>
+          <p class="eyebrow">LỊCH SỬ MUA HÀNG</p>
+          <h2>Đơn hàng gần đây</h2>
+        </div>
+      </div>
+
+      <div class="orders-list">
+        @for (row of orders; track row.order.id) {
+          <article class="order-card">
+            <header class="order-card-heading">
+              <div class="order-title">
+                <span class="order-symbol" aria-hidden="true">▤</span>
+                <div class="order-code-block">
+                  <span class="field-label">MÃ ĐƠN HÀNG</span>
+                  <strong class="order-code">{{ row.order.id }}</strong>
+                </div>
+                <button
+                  type="button"
+                  class="copy-icon-button"
+                  aria-label="Sao chép mã đơn hàng"
+                  title="Sao chép mã đơn hàng"
+                  (click)="copyCode(row.order.id)"
+                >
+                  {{ copiedCode() === row.order.id ? "✓" : "⧉" }}
+                </button>
+              </div>
+              <span [class]="statusClass(row.order.status)"
+                ><i aria-hidden="true"></i
+                >{{ statusLabel(row.order.status) }}</span
+              >
+            </header>
+
+            @if (row.order.status === "CANCELLED") {
+              <div class="cancelled-note">
+                <span aria-hidden="true">!</span> Đơn hàng này đã được hủy.
+              </div>
+            } @else {
+              <div class="order-progress" aria-label="Tiến trình đơn hàng">
+                @for (
+                  step of progressSteps;
+                  track step.code;
+                  let index = $index
+                ) {
+                  <div
+                    class="progress-step"
+                    [class.is-done]="progressIndex(row.order.status) > index"
+                    [class.is-current]="
+                      progressIndex(row.order.status) === index
+                    "
+                  >
+                    <span class="progress-dot">{{
+                      progressIndex(row.order.status) > index ? "✓" : index + 1
+                    }}</span>
+                    <span>{{ step.label }}</span>
+                  </div>
+                }
+              </div>
+            }
+
+            <div class="order-meta">
+              <div class="meta-item">
+                <span class="meta-icon" aria-hidden="true">◷</span>
+                <div>
+                  <span class="field-label">NGÀY ĐẶT</span
+                  ><strong>{{
+                    row.order.createdAt | date: "dd/MM/yyyy · HH:mm"
+                  }}</strong>
+                </div>
+              </div>
+              <div class="meta-item total-meta">
+                <span class="meta-icon" aria-hidden="true">₫</span>
+                <div>
+                  <span class="field-label">TỔNG THANH TOÁN</span
+                  ><strong>{{ row.order.total | currency: "VND" }}</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="order-items">
+              <div class="items-heading">
+                <span>SẢN PHẨM</span
+                ><span>{{ row.order.items.length }} mặt hàng</span>
+              </div>
+              @for (item of row.order.items; track item.productId) {
+                <div class="order-item-row">
+                  <span class="item-name"
+                    >{{ item.name }} <small>× {{ item.quantity }}</small></span
+                  >
+                  <strong>{{
+                    item.unitPrice * item.quantity | currency: "VND"
+                  }}</strong>
+                </div>
+              }
+            </div>
+
+            @if (row.shipment; as shipment) {
+              <div class="tracking-code-block">
+                <div class="tracking-icon" aria-hidden="true">⌖</div>
+                <div class="tracking-details">
+                  <span class="field-label">MÃ VẬN ĐƠN</span
+                  ><strong>{{ shipment.trackingCode }}</strong>
+                </div>
+                <button
+                  type="button"
+                  class="copy-tracking-button"
+                  (click)="copyCode(shipment.trackingCode)"
+                >
+                  {{
+                    copiedCode() === shipment.trackingCode
+                      ? "Đã sao chép ✓"
+                      : "Sao chép mã"
+                  }}
+                </button>
+              </div>
+            } @else if (
+              row.order.status === "SHIPPING" ||
+              row.order.status === "COMPLETED"
+            ) {
+              <p class="shipment-pending">
+                Chưa tải được mã vận đơn. Hãy làm mới để thử lại.
+              </p>
+            }
+          </article>
+        }
+      </div>
+    } @else {
+      <article class="empty-state">
+        <span class="empty-icon" aria-hidden="true">▤</span>
+        <p class="eyebrow">CHƯA CÓ ĐƠN HÀNG</p>
+        <strong>Hành trình mua sắm bắt đầu từ đây</strong>
+        <span>Đơn hàng bạn đặt sẽ được lưu và hiển thị tại trang này.</span>
+        <a routerLink="/"
+          >Khám phá sản phẩm <span aria-hidden="true">→</span></a
+        >
+      </article>
+    }
+  }
+</section>

@@ -171,8 +171,8 @@ export class ConversationsService {
     const sequence = Number(sequenceValue);
     if (!Number.isSafeInteger(sequence) || sequence < 0 || sequence > Number(conversation.lastSequence)) throw new BadRequestException('sequence không hợp lệ.');
     const lastReadSequence = await this.dataSource.transaction(async (manager) => {
-      // Lock the existing parent row so two first-read requests cannot both insert
-      // the same per-user cursor before the unique key is visible to either one.
+
+
       const conversationRepo = manager.getRepository(ConversationEntity);
       const lockedConversation = await conversationRepo.findOne({ where: { id: conversationId }, lock: { mode: 'pessimistic_write' } });
       if (!lockedConversation) throw new NotFoundException('Không tìm thấy hội thoại.');

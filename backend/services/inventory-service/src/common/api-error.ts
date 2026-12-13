@@ -1,6 +1,6 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
 
-/** Mã lỗi nghiệp vụ kho dùng trong hợp đồng API (docs/06-hop-dong-api.md). */
+
 export const ErrorCodes = {
   VALIDATION_ERROR: 'VALIDATION_ERROR',
   NOT_FOUND: 'NOT_FOUND',
@@ -31,7 +31,7 @@ export interface BusinessErrorPayload {
   readonly retryable: boolean;
 }
 
-/** Lỗi nghiệp vụ có mã, thông điệp tiếng Việt và cờ retryable rõ ràng. */
+
 export class BusinessException extends HttpException {
   constructor(
     code: ErrorCode | string,

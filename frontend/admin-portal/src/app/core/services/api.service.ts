@@ -22,7 +22,7 @@ interface Envelope<T> {
   readonly requestId?: string;
 }
 
-/** Trích thông điệp lỗi tiếng Việt từ envelope { error: { message } } của backend. */
+
 export function apiErrorMessage(error: unknown, fallback = 'Thao tác thất bại, vui lòng thử lại.'): string {
   if (error instanceof HttpErrorResponse) {
     const body = error.error as { error?: { message?: unknown } } | null;
@@ -37,10 +37,10 @@ export function apiErrorMessage(error: unknown, fallback = 'Thao tác thất b�
   return fallback;
 }
 
-/**
- * Lớp gọi API dùng chung cho admin-portal: gắn header danh tính (x-actor-*),
- * bóc tách envelope { data, meta, requestId } và chuẩn hóa lỗi.
- */
+
+
+
+
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private readonly http = inject(HttpClient);
@@ -85,7 +85,7 @@ export class ApiService {
       .pipe(map((res) => res.data));
   }
 
-  /** GET trả về mảng thô (không bọc envelope), dùng cho endpoint danh mục legacy như /api/products. */
+
   getArray<T>(path: string, query?: QueryParams): Observable<T[]> {
     return this.http
       .get<unknown>(path, { headers: this.headers(), params: this.params(query) })

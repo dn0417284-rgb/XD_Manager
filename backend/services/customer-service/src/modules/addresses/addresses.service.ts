@@ -29,6 +29,21 @@ export class AddressesService {
     return { data: rows.map((row) => this.toDto(row)), meta: { page, pageSize, total } };
   }
 
+  async assertOwnedByUser(userId: string, addressId: string): Promise<boolean> {
+    const profile = await this.profiles.getByUserId(userId);
+    if (!profile) return false;
+    return !!await this.addresses.findOne({ where: { id: addressId, customerId: profile.id } });
+  }
+
+  async getOwnedAddressByUser(userId: string, addressId: string) {
+    const profile = await this.profiles.getByUserId(userId);
+    if (!profile) return null;
+    const address = await this.addresses.findOne({ where: { id: addressId, customerId: profile.id } });
+    if (!address) return null;
+    return { recipient: address.recipient, phone: address.phone, addressText: address.addressText,
+      providerAddressCodes: address.providerAddressCodes };
+  }
+
   async create(auth: CustomerAuthContext, input: CreateCustomerAddressDto) {
     this.validateInput(input, true);
     const profile = await this.profiles.getOrCreate(auth);

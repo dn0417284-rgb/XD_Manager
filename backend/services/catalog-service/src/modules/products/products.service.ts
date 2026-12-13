@@ -1,48 +1,91 @@
-
-import { Injectable, NotFoundException } from '@nestjs/common';
-import type { Product } from './products.entity';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import { CategoryEntity } from "../categories/categories.entity";
+import type { ProductInput } from "./products.dto";
+import { ProductEntity, toProduct, type Product } from "./products.entity";
 
 @Injectable()
 export class ProductsService {
-  private readonly products: Product[] = [
-    {
-      id: 'XM01',
-      name: 'Xi măng PCB40',
-      categoryId: 'cement',
-      unit: 'bao',
-      price: 95000,
-    },
-    {
-      id: 'TH01',
-      name: 'Thép cây D10',
-      categoryId: 'steel',
-      unit: 'cây',
-      price: 125000,
-    },
-    {
-      id: 'GA01',
-      name: 'Gạch xây 4 lỗ',
-      categoryId: 'brick',
-      unit: 'viên',
-      price: 1800,
-    },
-  ];
+  constructor(
+    @InjectRepository(ProductEntity)
+    private readonly products: Repository<ProductEntity>,
+    @InjectRepository(CategoryEntity)
+    private readonly categories: Repository<CategoryEntity>,
+  ) {}
 
-  list(): Product[] {
-    return this.products;
+  async list(): Promise<Product[]> {
+    const rows = await this.products.find({
+      relations: { categoryEntity: true },
+      order: { name: "ASC", id: "ASC" },
+    });
+    return rows.map(toProduct);
   }
 
-  findOne(id: string): Product {
-    const product = this.products.find(
-      (item) => item.id === id,
+  async findOne(id: string): Promise<Product> {
+    const row = await this.products.findOne({
+      where: { id },
+      relations: { categoryEntity: true },
+    });
+    if (!row)
+      throw new NotFoundException(`Không tìm thấy sản phẩm có mã ${id}.`);
+    return toProduct(row);
+  }
+
+  async create(input: ProductInput): Promise<Product> {
+    const id = input.id!;
+    if (await this.products.exist({ where: { id } }))
+      throw new ConflictException(`Mã sản phẩm ${id} đã tồn tại.`);
+    const categoryEntity = await this.requireCategory(input.categoryId!);
+    const entity = this.products.create({
+      id,
+      name: input.name!,
+      categoryId: input.categoryId!,
+      unit: input.unit!,
+      price: String(input.price!),
+      brand: input.brand ?? null,
+      specification: input.specification ?? null,
+      categoryEntity,
+    });
+    return toProduct(await this.products.save(entity));
+  }
+
+  async update(id: string, input: ProductInput): Promise<Product> {
+    if ("id" in input)
+      throw new ConflictException("Không thể đổi mã sản phẩm sau khi tạo.");
+    const entity = await this.products.findOne({
+      where: { id },
+      relations: { categoryEntity: true },
+    });
+    if (!entity)
+      throw new NotFoundException(`Không tìm thấy sản phẩm có mã ${id}.`);
+    if (input.categoryId)
+      entity.categoryEntity = await this.requireCategory(input.categoryId);
+    Object.assign(
+      entity,
+      input.price === undefined
+        ? input
+        : { ...input, price: String(input.price) },
     );
+    return toProduct(await this.products.save(entity));
+  }
 
-    if (!product) {
-      throw new NotFoundException(
-        `Không tìm thấy sản phẩm có mã ${id}`,
-      );
-    }
+  async remove(id: string): Promise<{ id: string; deleted: true }> {
+    const entity = await this.products.findOneBy({ id });
+    if (!entity)
+      throw new NotFoundException(`Không tìm thấy sản phẩm có mã ${id}.`);
+    await this.products.remove(entity);
+    return { id, deleted: true };
+  }
 
-    return product;
+  private async requireCategory(id: string): Promise<CategoryEntity> {
+    const category = await this.categories.findOneBy({ id });
+    if (!category)
+      throw new NotFoundException(`Không tìm thấy danh mục ${id}.`);
+    return category;
   }
 }

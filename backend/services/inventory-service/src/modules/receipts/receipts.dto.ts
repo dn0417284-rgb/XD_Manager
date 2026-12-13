@@ -16,10 +16,12 @@ import {
   ToDecimalString,
 } from '../../common/validators';
 
-// --- Request DTO -----------------------------------------------------------
+
 
 export class ApplyLineDto {
-  @IsUUID()
+  @IsString()
+  @MaxLength(32)
+  @Matches(/^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/)
   productId!: string;
 
   @ToDecimalString()
@@ -38,10 +40,10 @@ export class ApplyLineDto {
   unitName?: string;
 }
 
-/**
- * Lệnh cộng/trừ tồn từ dịch vụ khác (Supply gửi phiếu nhập; Shipping/Returns gửi hàng hoàn).
- * operationId là khóa chống trùng: retry cùng operationId không cộng/trừ kho kép.
- */
+
+
+
+
 export class ApplyStockDocumentDto {
   @IsUUID()
   operationId!: string;
@@ -51,7 +53,7 @@ export class ApplyStockDocumentDto {
   @MaxLength(64)
   documentCode?: string;
 
-  /** Bí danh tương thích payload của Supply (receiptCode). */
+
   @IsOptional()
   @IsString()
   @MaxLength(64)
@@ -71,7 +73,7 @@ export class ApplyStockDocumentDto {
   @IsISO8601()
   occurredAt?: string;
 
-  /** Bí danh tương thích payload của Supply (confirmedAt). */
+
   @IsOptional()
   @IsISO8601()
   confirmedAt?: string;
@@ -83,7 +85,7 @@ export class ApplyStockDocumentDto {
   lines!: ApplyLineDto[];
 }
 
-// --- Response DTO ----------------------------------------------------------
+
 
 export interface ApplyResultDto {
   readonly operationId: string;

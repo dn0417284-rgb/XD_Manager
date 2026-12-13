@@ -1,18 +1,19 @@
-import { Type } from 'class-transformer';
+import { Type } from "class-transformer";
 import {
   IsArray,
   IsISO8601,
   IsInt,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
   ValidateNested,
-} from 'class-validator';
+} from "class-validator";
 
-/** Một dòng hàng trong sự kiện inventory.receipt.applied do inventory-service phát. */
 export class IncomingEventLineDto {
   @IsString()
-  @MaxLength(36)
+  @MaxLength(32)
+  @Matches(/^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/)
   productId!: string;
 
   @IsString()
@@ -20,10 +21,6 @@ export class IncomingEventLineDto {
   quantity!: string;
 }
 
-/**
- * Phong bì sự kiện nội bộ service-to-service (docs/06-hop-dong-api.md).
- * eventId do nguồn phát sinh, phía nhận chống trùng theo (source, eventId).
- */
 export class IncomingEventDto {
   @IsString()
   @MaxLength(100)
@@ -62,7 +59,7 @@ export class IncomingEventDto {
   lines?: IncomingEventLineDto[];
 }
 
-/** Xác nhận đã nhận sự kiện; duplicate = true nghĩa là đã xử lý trước đó. */
+
 export class EventAckDto {
   eventId!: string;
   type!: string;

@@ -1,0 +1,35 @@
+:host { display: block; }
+.shipping-page { display: grid; gap: 16px; color: #203128; }
+.page-heading, .shipment-heading { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.page-heading h1, .shipment-heading h2 { margin: 5px 0; color: #173d2d; letter-spacing: -.03em; }
+.page-heading p { margin: 0; color: #758179; }
+.eyebrow { color: #688274; font-size: 11px; font-weight: 800; letter-spacing: .13em; }
+.refresh-button { min-height: 40px; padding: 0 15px; border: 1px solid #dce6df; border-radius: 11px; color: #315141; background: white; font: inherit; font-weight: 700; cursor: pointer; }
+.refresh-button:disabled { opacity: .55; }
+.demo-note, .message { margin: 0; padding: 12px 15px; border-radius: 12px; font-size: 13px; }
+.demo-note { color: #775522; background: #fff7e8; }
+.message.error { color: #9b3434; background: #fff0ef; }
+.message.success { color: #21603d; background: #eaf7ed; }
+.shipment-list { display: grid; gap: 14px; }
+.shipment-card, .empty-card { padding: 20px; border: 1px solid #e1e9e3; border-radius: 17px; background: #fff; box-shadow: 0 8px 28px #173d2d08; }
+.shipment-heading { align-items: flex-start; padding-bottom: 16px; border-bottom: 1px solid #edf1ed; }
+.shipment-heading h2 { font-size: 20px; }
+.shipment-heading small { color: #849087; font-size: 12px; }
+.status { padding: 7px 11px; border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.status.active { color: #356348; background: #edf7ef; }
+.status.complete { color: #265c3a; background: #e3f4e7; }
+.status.failed { color: #94463e; background: #fff0ee; }
+.shipment-details { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 18px; padding: 17px 0; }
+.shipment-details div { display: grid; align-content: start; gap: 4px; }
+.shipment-details span { color: #879188; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.shipment-details strong { color: #35483b; font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
+.shipment-details small { color: #79857d; font-size: 12px; }
+.status-editor { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 12px; padding-top: 15px; border-top: 1px solid #edf1ed; }
+.status-editor label { display: grid; min-width: 0; gap: 6px; color: #5a685e; font-size: 12px; font-weight: 700; }
+.status-editor select, .status-editor input { box-sizing: border-box; min-height: 40px; width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid #dbe5dd; border-radius: 9px; color: #25392c; background: #fff; font: inherit; font-weight: 500; }
+.status-editor button { grid-column: 1 / -1; justify-self: start; min-height: 40px; min-width: 170px; padding: 0 14px; border: 0; border-radius: 10px; color: white; background: #205b3e; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; }
+.status-editor button:disabled { opacity: .45; cursor: default; }
+.empty-card { display: grid; min-height: 130px; place-content: center; gap: 8px; color: #7b877e; text-align: center; }
+.empty-card strong { color: #375241; }
+@media (max-width: 760px) { .shipment-details { grid-template-columns: repeat(2, minmax(0, 1fr)); } .status-editor { grid-template-columns: 1fr; } .status-editor button { grid-column: 1; } }
+@media (max-width: 520px) { .page-heading { align-items: flex-start; flex-direction: column; } .shipment-card { padding: 15px; } .shipment-details { grid-template-columns: 1fr; } .shipment-heading { flex-direction: column; } }

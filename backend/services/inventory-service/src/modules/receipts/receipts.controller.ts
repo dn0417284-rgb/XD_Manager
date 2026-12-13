@@ -4,10 +4,10 @@ import { InternalSecretGuard } from '../../common/internal-secret.guard';
 import { ApplyStockDocumentDto, type ApplyResultDto } from './receipts.dto';
 import { InventoryApplyService } from './receipts.service';
 
-/**
- * API nội bộ: Supply gọi /send phiếu nhập cộng tồn; Shipping/Returns gọi hàng hoàn.
- * Chỉ dịch vụ nội bộ hợp lệ (x-internal-secret khi đã cấu hình).
- */
+
+
+
+
 @Controller('internal/v1')
 @UseGuards(InternalSecretGuard)
 export class InventoryApplyController {

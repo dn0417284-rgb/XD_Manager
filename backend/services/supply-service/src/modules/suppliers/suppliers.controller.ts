@@ -9,10 +9,12 @@ import {
   Post,
   Put,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import { requireRole, RoleCodes } from '../../common/access';
 import { itemResponse, type ItemResponse, type ListResponse } from '../../common/api-response';
 import { CurrentActor, type ActorContext } from '../../common/current-actor.decorator';
+import { SupplyGatewayGuard, SupplyRoles } from '../../common/gateway-auth.guard';
 import {
   CreateSupplierDto,
   ListSuppliersQueryDto,
@@ -23,11 +25,12 @@ import {
 } from './suppliers.dto';
 import { SuppliersService } from './suppliers.service';
 
-const READ_ROLES = [RoleCodes.ADMIN, RoleCodes.OWNER, RoleCodes.WAREHOUSE];
-const WRITE_ROLES = [RoleCodes.ADMIN, RoleCodes.OWNER];
+const READ_ROLES = [RoleCodes.OWNER, RoleCodes.WAREHOUSE];
+const WRITE_ROLES = [RoleCodes.OWNER];
 
-/** API người dùng theo /api/v1 (docs/06-hop-dong-api.md). */
+
 @Controller('api/v1/suppliers')
+@UseGuards(SupplyGatewayGuard)
 export class SuppliersController {
   constructor(private readonly service: SuppliersService) {}
 
@@ -89,11 +92,13 @@ export class SuppliersController {
   }
 }
 
-/**
- * Tương thích legacy: admin-portal gọi GET /api/suppliers qua Gateway và mong nhận
- * mảng phẳng ({id,name}). Không bọc envelope ở route này.
- */
+
+
+
+
 @Controller('suppliers')
+@UseGuards(SupplyGatewayGuard)
+@SupplyRoles(RoleCodes.OWNER, RoleCodes.WAREHOUSE)
 export class SuppliersLegacyController {
   constructor(private readonly service: SuppliersService) {}
 

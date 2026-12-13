@@ -1,23 +1,23 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
 
-/**
- * Baseline schema xd_inventory theo docs/05-thiet-ke-du-lieu.md.
- *
- * Quy ước kiểu dữ liệu:
- * - PK CHAR(36) UUID; mã hiển thị riêng UNIQUE.
- * - Số lượng DECIMAL(18,3); tiền tệ DECIMAL(20,0) VND.
- * - Thời gian DATETIME(3) lưu UTC (ứng dụng ghi giá trị UTC, không dùng NOW()).
- * - FK chỉ trong schema xd_inventory; mã tham chiếu chéo schema (order_id, receipt_id...)
- *   không tạo FK để giữ liên kết lỏng lẻo giữa các dịch vụ.
- */
+
+
+
+
+
+
+
+
+
+
 export class InitInventorySchema1764300000000 implements MigrationInterface {
   name = 'InitInventorySchema1764300000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
-    // --- Nghiệp vụ kho: số dư tồn -------------------------------------------
+
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS \`stock_balances\` (
-        \`product_id\` CHAR(36) NOT NULL,
+        \`product_id\` VARCHAR(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_cs NOT NULL,
         \`on_hand\` DECIMAL(18,3) NOT NULL DEFAULT 0,
         \`reserved\` DECIMAL(18,3) NOT NULL DEFAULT 0,
         \`min_stock\` DECIMAL(18,3) NOT NULL DEFAULT 0,
@@ -31,7 +31,7 @@ export class InitInventorySchema1764300000000 implements MigrationInterface {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
     `);
 
-    // --- Nghiệp vụ: giữ hàng ------------------------------------------------
+
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS \`reservations\` (
         \`id\` CHAR(36) NOT NULL,
@@ -54,7 +54,7 @@ export class InitInventorySchema1764300000000 implements MigrationInterface {
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS \`reservation_items\` (
         \`reservation_id\` CHAR(36) NOT NULL,
-        \`product_id\` CHAR(36) NOT NULL,
+        \`product_id\` VARCHAR(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_cs NOT NULL,
         \`quantity\` DECIMAL(18,3) NOT NULL,
         PRIMARY KEY (\`reservation_id\`, \`product_id\`),
         KEY \`idx_reservation_items_product\` (\`product_id\`),
@@ -64,7 +64,7 @@ export class InitInventorySchema1764300000000 implements MigrationInterface {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
     `);
 
-    // --- Nghiệp vụ: nhật ký thao tác & ledger biến động ----------------------
+
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS \`stock_operations\` (
         \`id\` CHAR(36) NOT NULL,
@@ -84,7 +84,7 @@ export class InitInventorySchema1764300000000 implements MigrationInterface {
       CREATE TABLE IF NOT EXISTS \`stock_movements\` (
         \`id\` CHAR(36) NOT NULL,
         \`operation_id\` CHAR(36) NOT NULL,
-        \`product_id\` CHAR(36) NOT NULL,
+        \`product_id\` VARCHAR(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_cs NOT NULL,
         \`movement_type\` VARCHAR(20) NOT NULL,
         \`on_hand_delta\` DECIMAL(18,3) NOT NULL DEFAULT 0,
         \`reserved_delta\` DECIMAL(18,3) NOT NULL DEFAULT 0,
@@ -97,7 +97,7 @@ export class InitInventorySchema1764300000000 implements MigrationInterface {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
     `);
 
-    // --- Nghiệp vụ: kiểm kê & điều chỉnh ------------------------------------
+
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS \`stock_counts\` (
         \`id\` CHAR(36) NOT NULL,
@@ -126,7 +126,7 @@ export class InitInventorySchema1764300000000 implements MigrationInterface {
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS \`stock_count_items\` (
         \`count_id\` CHAR(36) NOT NULL,
-        \`product_id\` CHAR(36) NOT NULL,
+        \`product_id\` VARCHAR(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_cs NOT NULL,
         \`system_qty\` DECIMAL(18,3) NOT NULL DEFAULT 0,
         \`counted_qty\` DECIMAL(18,3) NULL,
         \`reason\` VARCHAR(255) NULL,
@@ -156,7 +156,7 @@ export class InitInventorySchema1764300000000 implements MigrationInterface {
 
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS \`inventory_locks\` (
-        \`product_id\` CHAR(36) NOT NULL,
+        \`product_id\` VARCHAR(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_cs NOT NULL,
         \`count_id\` CHAR(36) NOT NULL,
         \`lease_until\` DATETIME(3) NOT NULL,
         \`created_at\` DATETIME(3) NOT NULL,
@@ -166,7 +166,7 @@ export class InitInventorySchema1764300000000 implements MigrationInterface {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
     `);
 
-    // --- Hạ tầng bền vững ---------------------------------------------------
+
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS \`outbox_messages\` (
         \`id\` CHAR(36) NOT NULL,

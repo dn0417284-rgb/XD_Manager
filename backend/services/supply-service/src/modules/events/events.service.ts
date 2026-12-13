@@ -8,16 +8,16 @@ import { InboxMessageEntity } from '../../infrastructure/entities/inbox-message.
 import { ReceiptEntity } from '../receipts/receipts.entity';
 import type { EventAckDto, IncomingEventDto } from './events.dto';
 
-/** Sự kiện inventory-service phát khi đã cộng tồn cho phiếu nhập. */
+
 export const RECEIPT_APPLIED_EVENT = 'inventory.receipt.applied';
 const INVENTORY_SOURCE = 'inventory';
 
-/**
- * Inbox của Supply: nhận sự kiện nội bộ, chống trùng qua bảng inbox_messages
- * (unique source + event_id) để bảo đảm at-least-once vẫn xử lý đúng một lần.
- * Sự kiện inventory.receipt.applied là xác nhận kho đã áp dụng phiếu nhập; khi nhận,
- * bảo đảm phiếu nhập đã chuyển CONFIRMED (lưới an toàn nếu bước đánh dấu trước đó chưa chạy).
- */
+
+
+
+
+
+
 @Injectable()
 export class EventsService {
   private readonly logger = new Logger(EventsService.name);
@@ -79,7 +79,7 @@ export class EventsService {
     return { eventId: dto.eventId, type: dto.type, processed, duplicate: false };
   }
 
-  /** Lưới an toàn: nếu phiếu nhập còn CONFIRMING thì chốt CONFIRMED theo xác nhận của kho. */
+
   private async confirmReceiptIfPending(receiptId: string, now: Date): Promise<boolean> {
     return this.dataSource.transaction(async (manager) => {
       const repository = manager.getRepository(ReceiptEntity);

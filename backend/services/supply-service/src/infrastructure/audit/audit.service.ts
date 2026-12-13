@@ -15,7 +15,7 @@ export interface AuditEntry {
   readonly detail?: Record<string, unknown> | null;
 }
 
-/** Ghi nhật ký nghiệp vụ cho thao tác tiền/kho/quyền. Best-effort, không chặn luồng chính. */
+
 @Injectable()
 export class AuditService {
   private readonly logger = new Logger(AuditService.name);

@@ -66,13 +66,13 @@ export class IdentityBaseline1764000000000 implements MigrationInterface {
       ('CUSTOMER', 'Khách hàng')
       ON DUPLICATE KEY UPDATE name = VALUES(name)`);
 
-    // Legacy demo role "staff" has only the least-privilege target WAREHOUSE.
+
     await queryRunner.query(`INSERT IGNORE INTO user_roles (user_id, role_id)
       SELECT user_id, 'WAREHOUSE' FROM user_roles WHERE LOWER(role_id) = 'staff'`);
     await queryRunner.query(`INSERT IGNORE INTO user_roles (user_id, role_id)
       SELECT user_id, 'ADMIN' FROM user_roles WHERE LOWER(role_id) = 'admin'`);
-    // await queryRunner.query(`DELETE FROM user_roles WHERE LOWER(role_id) IN ('admin', 'staff')`);
-    // await queryRunner.query(`DELETE FROM roles WHERE LOWER(id) IN ('admin', 'staff')`);
+
+
     await queryRunner.query(`DELETE FROM user_roles WHERE BINARY role_id IN ('admin', 'staff')`);
     await queryRunner.query(`DELETE FROM roles WHERE BINARY id IN ('admin', 'staff')`);
     const unexpectedRoles = await queryRunner.query(`SELECT id FROM roles WHERE id NOT IN ('ADMIN', 'OWNER', 'WAREHOUSE', 'CUSTOMER')`);
@@ -82,7 +82,7 @@ export class IdentityBaseline1764000000000 implements MigrationInterface {
   }
 
   async down(): Promise<void> {
-    // Forward-only: the migration may have upgraded an existing baseline schema.
+
     throw new Error('Identity baseline migration is forward-only; restore from backup to revert.');
   }
 

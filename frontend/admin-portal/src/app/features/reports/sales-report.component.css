@@ -1,0 +1,38 @@
+.sales-report-page { max-width: 76rem; }
+.sales-report-heading { align-items: flex-end; margin-bottom: 1.4rem; }
+.sales-report-heading p { max-width: 37rem; }
+.sales-report-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.sales-report-card { position: relative; min-height: 13rem; overflow: hidden; border: 1px solid #e2e8e5; border-radius: 1.1rem; background: linear-gradient(145deg, #fff 0%, #f8faf9 100%); padding: 1.4rem; box-shadow: 0 10px 28px rgb(22 45 59 / 4%); }
+.sales-report-card::after { position: absolute; right: -2.5rem; bottom: -4rem; width: 11rem; height: 11rem; border: 1px solid rgb(34 75 79 / 8%); border-radius: 50%; content: ""; }
+.sales-report-card-value { border-color: #eaded3; background: linear-gradient(145deg, #fff 0%, #fbf5ef 100%); }
+.sales-report-icon { display: grid; width: 2.7rem; height: 2.7rem; place-items: center; border-radius: .8rem; background: #eaf1ee; color: #2c625a; }
+.sales-report-icon svg { width: 1.35rem; height: 1.35rem; }
+.sales-report-card-value .sales-report-icon { background: #f5e9dd; color: #a5542b; }
+.sales-report-card p { margin: 1.15rem 0 .25rem; color: #69777a; font-size: .84rem; font-weight: 650; }
+.sales-report-card strong { display: block; color: #203a43; font-size: clamp(1.8rem, 3.5vw, 2.55rem); font-variant-numeric: tabular-nums; letter-spacing: -.045em; line-height: 1.2; overflow-wrap: anywhere; }
+.sales-report-card-value strong { color: #9d4b27; }
+.sales-report-card small { display: block; margin-top: .65rem; color: #7d898a; font-size: .75rem; }
+.sales-report-note { display: flex; align-items: flex-start; gap: .85rem; margin-top: 1rem; border: 1px solid #e4e9e7; border-radius: .9rem; background: #f9fbfa; padding: 1rem 1.1rem; }
+.sales-report-note-mark { display: grid; width: 1.4rem; height: 1.4rem; flex: 0 0 auto; place-items: center; border-radius: 50%; background: #e7efec; color: #42675f; font-family: Georgia, serif; font-size: .9rem; font-weight: 700; }
+.sales-report-note strong { color: #304b50; font-size: .82rem; }
+.sales-report-note p { margin: .28rem 0 0; color: #6b787a; font-size: .78rem; line-height: 1.6; }
+.sales-report-updated { margin-top: .8rem; color: #879194; font-size: .72rem; text-align: right; }
+.sales-report-error { display: grid; justify-items: start; gap: .45rem; border: 1px solid #f0d3ca; border-radius: 1rem; background: #fff8f5; padding: 1.2rem; color: #743c29; }
+.sales-report-error p { margin: 0 0 .4rem; color: #785e55; font-size: .88rem; }
+.sales-report-loading { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.sales-report-loading span { min-height: 13rem; border: 1px solid #e5eae8; border-radius: 1.1rem; background: linear-gradient(100deg, #f3f6f4 20%, #fafbfa 40%, #f3f6f4 60%); background-size: 220% 100%; animation: sales-report-shimmer 1.3s ease infinite; }
+.sales-report-loading p { grid-column: 1 / -1; margin: -.5rem 0 0; color: #7c898a; font-size: .82rem; }
+@media (max-width: 680px) {
+  .sales-report-heading { align-items: flex-start; flex-direction: column; }
+}
+@media (max-width: 680px) {
+  .sales-report-metrics, .sales-report-loading { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 680px) {
+  .sales-report-card { min-height: 11rem; }
+}
+@media (max-width: 680px) {
+  .sales-report-loading span { min-height: 11rem; }
+}
+
+:host { display: block; }

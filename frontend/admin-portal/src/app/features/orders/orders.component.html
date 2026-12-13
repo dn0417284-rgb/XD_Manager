@@ -1,0 +1,132 @@
+<div class="admin-feature-page admin-orders-page">
+  <header class="admin-page-heading">
+    <div>
+      <span class="admin-page-eyebrow">BÁN HÀNG</span>
+      <h1>Quản lý đơn hàng</h1>
+      <p>
+        OWNER kích hoạt giao hàng. Đơn hoàn thành sẽ được đồng bộ tự động khi
+        vận chuyển báo đã giao.
+      </p>
+    </div>
+    <button
+      class="admin-refresh-button"
+      type="button"
+      (click)="load()"
+      [disabled]="loading()"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.7"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M20 7v5h-5M4 17v-5h5" />
+        <path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3" /></svg
+      >{{ loading() ? "Đang tải…" : "Làm mới" }}
+    </button>
+  </header>
+  @if (error()) {
+    <p class="notice notice-error" role="alert">{{ error() }}</p>
+  }
+  @if (loading()) {
+    <section class="admin-data-card">
+      <div class="admin-resource-skeleton"><i></i><i></i><i></i></div>
+    </section>
+  } @else if (orders(); as rows) {
+    <section class="admin-data-card">
+      <div class="admin-data-card-heading">
+        <div>
+          <strong>Đơn đã ghi nhận</strong><small>{{ rows.length }} đơn</small>
+        </div>
+        <span class="admin-record-indicator"><i></i>Sales</span>
+      </div>
+      <div class="table-wrap resource-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Mã đơn</th>
+              <th>Ngày tạo</th>
+              <th>Trạng thái</th>
+              <th class="numeric">Tổng tiền</th>
+              @if (isOwner()) {
+                <th>Cập nhật</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (order of rows; track order.id) {
+              <tr>
+                <td>
+                  <span class="dashboard-order-id">{{
+                    shortId(order.id)
+                  }}</span>
+                </td>
+                <td>{{ order.createdAt | date: "dd/MM/yyyy HH:mm" }}</td>
+                <td>
+                  <span
+                    class="order-state-chip"
+                    [class]="'order-state-chip order-state-' + order.status"
+                    >{{ label(order.status) }}</span
+                  >
+                </td>
+                <td class="numeric">
+                  <strong>{{ order.total | currency: "VND" }}</strong>
+                </td>
+                @if (isOwner()) {
+                  <td>
+                    @if (transitions(order.status).length) {
+                      <div class="order-status-editor">
+                        <select
+                          [value]="draft(order)"
+                          [attr.aria-label]="
+                            'Trạng thái mới cho đơn ' + shortId(order.id)
+                          "
+                          (change)="setDraft(order.id, $event)"
+                        >
+                          <option [value]="order.status">
+                            {{ label(order.status) }}
+                          </option>
+                          @for (next of transitions(order.status); track next) {
+                            <option [value]="next">{{ label(next) }}</option>
+                          }</select
+                        ><button
+                          type="button"
+                          (click)="save(order)"
+                          [disabled]="
+                            savingId() === order.id ||
+                            draft(order) === order.status ||
+                            !transitions(order.status).includes(draft(order))
+                          "
+                        >
+                          {{
+                            savingId() === order.id
+                              ? "Đang cập nhật…"
+                              : "Cập nhật"
+                          }}
+                        </button>
+                      </div>
+                    }
+                  </td>
+                }
+              </tr>
+            } @empty {
+              <tr>
+                <td
+                  class="admin-resource-empty"
+                  [attr.colspan]="isOwner() ? 5 : 4"
+                >
+                  <span class="admin-empty-mark">—</span
+                  ><strong>Chưa có đơn hàng</strong
+                  ><small>Đơn mới từ cửa hàng sẽ xuất hiện tại đây.</small>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>

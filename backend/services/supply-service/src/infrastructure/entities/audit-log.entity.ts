@@ -1,9 +1,9 @@
 import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
 
-/**
- * Nhật ký nghiệp vụ append-only cho thao tác tiền/kho/quyền.
- * Không cung cấp API sửa/xóa tùy ý.
- */
+
+
+
+
 @Entity('audit_logs')
 @Index('idx_audit_logs_entity', ['entityType', 'entityId', 'occurredAt'])
 export class AuditLogEntity {

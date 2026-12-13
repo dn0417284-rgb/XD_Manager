@@ -13,7 +13,7 @@ export interface EnqueueOutboxInput {
   readonly now?: Date;
 }
 
-/** Ghi outbox; luôn dùng chung transaction với dữ liệu nghiệp vụ (manager). */
+
 @Injectable()
 export class OutboxService {
   async enqueue(manager: EntityManager, input: EnqueueOutboxInput): Promise<string> {

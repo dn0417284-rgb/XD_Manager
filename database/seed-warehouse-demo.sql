@@ -1,12 +1,12 @@
--- Dọn dữ liệu test tự động và nạp dữ liệu mẫu vật liệu xây dựng (tiếng Việt có dấu).
--- Chạy sau khi đã migrate schema của supply-service và inventory-service. Dùng cho môi trường dev/demo.
--- Thực thi: mysql --default-character-set=utf8mb4 -u <user> -p < database/seed-warehouse-demo.sql
 
--- ── Nhà cung cấp & phiếu nhập (xd_supply) ───────────────────────────────────
+
+
+
+
 USE xd_supply;
 
-DELETE FROM receipts;          -- receipt_items xoá theo CASCADE
-DELETE FROM supplier_products; -- dọn gán sản phẩm cũ
+DELETE FROM receipts;
+DELETE FROM supplier_products;
 DELETE FROM suppliers;
 DELETE FROM outbox_messages;
 DELETE FROM inbox_messages;
@@ -24,7 +24,7 @@ INSERT INTO receipt_items (id, receipt_id, product_id, product_name, unit_name, 
   ('c2222222-2222-2222-2222-222222222222', 'b2222222-2222-2222-2222-222222222222', 'THEP-D10', 'Thép Hòa Phát cây D10', 'cây', 300.000, 300.000, 120000, 36000000, NULL, '2026-11-20 10:05:00.000', '2026-11-20 10:40:00.000'),
   ('c3333333-3333-3333-3333-333333333333', 'b2222222-2222-2222-2222-222222222222', 'CAT-XD', 'Cát vàng xây dựng', 'm3', 200.000, 200.000, 350000, 70000000, NULL, '2026-11-20 10:05:00.000', '2026-11-20 10:40:00.000');
 
--- ── Tồn kho, sổ cái biến động & thao tác (xd_inventory) ─────────────────────
+
 USE xd_inventory;
 
 DELETE FROM reservation_items;
@@ -39,7 +39,7 @@ DELETE FROM stock_balances;
 DELETE FROM outbox_messages;
 DELETE FROM inbox_messages;
 
--- CAT-XD: tồn 200 <= ngưỡng 250 → cảnh báo tồn kho thấp. THEP-D10 giữ 20 → đang chờ xuất.
+
 INSERT INTO stock_balances (product_id, on_hand, reserved, min_stock, version, created_at, updated_at) VALUES
   ('XM-HT40',  500.000,  0.000, 100.000, 1, '2026-11-19 09:15:00.000', '2026-11-19 09:15:00.000'),
   ('THEP-D10', 300.000, 20.000,  50.000, 1, '2026-11-20 10:40:00.000', '2026-11-20 10:40:00.000'),

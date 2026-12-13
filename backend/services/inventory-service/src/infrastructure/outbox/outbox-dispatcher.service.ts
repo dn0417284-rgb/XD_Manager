@@ -17,7 +17,7 @@ const MAX_ATTEMPTS = 10;
 const BASE_BACKOFF_MS = 5_000;
 const MAX_BACKOFF_MS = 5 * 60_000;
 
-/** Cổng mặc định khi biến <SERVICE>_URL chưa cấu hình (không hard-code địa chỉ trong luồng nghiệp vụ). */
+
 const SERVICE_DEFAULT_PORTS: Record<string, number> = {
   identity: 3001,
   catalog: 3002,
@@ -30,12 +30,12 @@ const SERVICE_DEFAULT_PORTS: Record<string, number> = {
   payment: 3009,
 };
 
-/**
- * Worker outbox gửi HTTP nội bộ (at-least-once) tới service đích.
- * Claim bằng lease + SKIP LOCKED để nhiều instance không xử lý trùng một bản ghi.
- * Gửi lại cùng eventId/operationId nên phía nhận phải idempotent (inbox).
- * Tự phục hồi: retry theo exponential backoff có giới hạn khi dịch vụ đích gián đoạn.
- */
+
+
+
+
+
+
 @Injectable()
 export class OutboxDispatcherService implements OnApplicationBootstrap, OnApplicationShutdown {
   private readonly logger = new Logger(OutboxDispatcherService.name);

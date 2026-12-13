@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 import { ApiService, type ListResult, type QueryParams } from '../../core/services/api.service';
 
-// --- Kiểu dữ liệu Supply ---------------------------------------------------
+
 
 export type SupplierStatus = 'ACTIVE' | 'INACTIVE';
 export const SUPPLIER_STATUSES: readonly SupplierStatus[] = ['ACTIVE', 'INACTIVE'];
@@ -135,7 +135,7 @@ export interface ConfirmReceiptResult {
 
 const BASE = '/api/v1';
 
-/** Lớp gọi API phân hệ Supply: Nhà cung cấp và Phiếu nhập. */
+
 @Injectable({ providedIn: 'root' })
 export class SupplyApiService {
   private readonly api = inject(ApiService);
@@ -160,12 +160,12 @@ export class SupplyApiService {
     return this.api.put<SupplierProduct[]>(`${BASE}/suppliers/${id}/products`, { products });
   }
 
-  /**
-   * Nạp danh sách mã hàng gợi ý cho ô chọn sản phẩm (datalist):
-   * - Ưu tiên các mã đang có tồn kho: GET /api/v1/inventory/balances.
-   * - Bổ sung mã từ danh mục: GET /api/products (bắt lỗi im lặng nếu service đang tắt).
-   * Người dùng vẫn có thể tự gõ mã mới ngoài danh sách.
-   */
+
+
+
+
+
+
   listProductCodes(): Observable<string[]> {
     const inventory$ = this.api
       .list<{ productId: string }>('/api/v1/inventory/balances', { pageSize: 200 })

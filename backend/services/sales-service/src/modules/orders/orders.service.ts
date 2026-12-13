@@ -1,27 +1,155 @@
-import { BadGatewayException, BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadGatewayException, BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
+import { Repository } from 'typeorm';
 import { serviceFetch, serviceOrigin } from '../../../../../shared/service-http';
-import type { CreateOrderDto } from './orders.dto';
-import type { Order } from './orders.entity';
+import { internalAuthHeaders } from '../../../../../shared/internal-auth';
+import { signGatewayIdentity } from '../../../../../shared/gateway-assertion';
+import type { CreateOrderDto, ShippingStatusUpdateDto } from './orders.dto';
+import { OrderEntity, OrderItemEntity, toOrder, type Order, type OrderStatus } from './orders.entity';
+
+type DeliveryAddress = { recipient: string; phone: string; addressText: string };
+type PaymentDetails = { method?: unknown; status?: unknown };
 
 @Injectable()
 export class OrdersService {
-  private readonly orders = new Map<string, Order>();
+  constructor(
+    @InjectRepository(OrderEntity) private readonly orders: Repository<OrderEntity>,
+    @InjectRepository(OrderItemEntity) private readonly orderItems: Repository<OrderItemEntity>,
+  ) {}
 
-  list() {
-    return [...this.orders.values()].reverse();
+  async list(): Promise<Order[]> {
+    const rows = await this.orders.find({ relations: { items: true }, order: { createdAt: 'DESC', id: 'DESC' } });
+    return rows.map(toOrder);
   }
 
-  find(id: string) {
-    const order = this.orders.get(id);
+  async listMine(userId: string): Promise<Order[]> {
+    const rows = await this.orders.find({
+      where: { userId },
+      relations: { items: true },
+      order: { createdAt: 'DESC', id: 'DESC' },
+    });
+    return rows.map(toOrder);
+  }
+
+  async find(id: string, userId: string, canReadAll: boolean): Promise<Order> {
+    const order = await this.orders.findOne({
+      where: canReadAll ? { id } : { id, userId },
+      relations: { items: true },
+    });
     if (!order) throw new NotFoundException('Không tìm thấy đơn hàng.');
-    return order;
+    return toOrder(order);
   }
 
-  async create(input: CreateOrderDto): Promise<Order> {
+  async canReviewProduct(userId: string, productId: string): Promise<{ eligible: boolean }> {
+    const order = await this.orders.createQueryBuilder('order')
+      .innerJoin('order.items', 'item', 'item.productId = :productId', { productId })
+      .where('order.userId = :userId', { userId })
+      .andWhere('order.status = :status', { status: 'COMPLETED' })
+      .getOne();
+    return { eligible: !!order };
+  }
+
+  async updateStatus(id: string, status: OrderStatus): Promise<Order> {
+    if (status !== 'SHIPPING') throw new ConflictException('Chỉ có thể chuyển đơn từ PREPARING sang SHIPPING. COMPLETED được đồng bộ khi Shipping báo DELIVERED; hủy do khách thực hiện khi đơn còn PREPARING.');
+
+    let shipmentWasCreatedForPreparingOrder = false;
+    try {
+      return await this.orders.manager.transaction(async manager => {
+        const repository = manager.getRepository(OrderEntity);
+        const order = await repository.findOne({ where: { id }, relations: { items: true }, lock: { mode: 'pessimistic_write' } });
+        if (!order) throw new NotFoundException('Không tìm thấy đơn hàng.');
+        if (order.status !== 'PREPARING' && order.status !== 'SHIPPING') {
+          throw new ConflictException(`Không thể kích hoạt giao hàng cho đơn ở trạng thái ${order.status}.`);
+        }
+        if (!order.userId || !order.deliveryRecipient || !order.deliveryPhone || !order.deliveryAddressText) {
+          throw new ConflictException('Đơn này chưa có ảnh chụp địa chỉ giao hàng. Đơn lịch sử cần được xử lý thủ công trước khi kích hoạt giao hàng.');
+        }
+
+        const payment = await this.paymentDetails(id);
+        if (payment.method === 'MOMO' && payment.status !== 'PAID') {
+          throw new ConflictException('Chỉ tạo vận đơn MoMo sau khi thanh toán thành công.');
+        }
+        if (payment.method !== 'MOMO' && payment.method !== 'COD') {
+          throw new ConflictException('Phương thức thanh toán của đơn không hợp lệ.');
+        }
+
+        const shipment = await this.createShipment(id, order.userId, {
+          recipient: order.deliveryRecipient,
+          phone: order.deliveryPhone,
+          addressText: order.deliveryAddressText,
+        }, Number(order.total), payment.method);
+        if (order.status === 'PREPARING') {
+          shipmentWasCreatedForPreparingOrder = true;
+          order.status = 'SHIPPING';
+          await repository.save(order);
+        }
+        return { ...toOrder(order), shipment };
+      });
+    } catch (error) {
+      if (shipmentWasCreatedForPreparingOrder) await this.cancelShipment(id);
+      throw error;
+    }
+  }
+
+  async cancelByCustomer(id: string, userId: string): Promise<Order> {
+    return this.orders.manager.transaction(async manager => {
+      const repository = manager.getRepository(OrderEntity);
+      const order = await repository.findOne({ where: { id, userId }, relations: { items: true }, lock: { mode: 'pessimistic_write' } });
+      if (!order) throw new NotFoundException('Không tìm thấy đơn hàng.');
+      if (order.status !== 'PREPARING') {
+        throw new ConflictException('Chỉ được hủy đơn khi trạng thái còn PREPARING. Đơn đã chuyển sang giao vận không thể hủy tại đây.');
+      }
+
+      const payment = await this.paymentDetails(id);
+      if (payment.method === 'MOMO') {
+        throw new ConflictException('Chưa thể hủy đơn MoMo: chính sách hoàn tiền MoMo chưa được cấu hình. Vui lòng liên hệ cửa hàng.');
+      }
+      if (payment.method !== 'COD') throw new ConflictException('Phương thức thanh toán của đơn không hợp lệ.');
+      if (payment.status !== 'PENDING' && payment.status !== 'CANCELLED') {
+        throw new ConflictException('Chỉ hủy COD chưa thanh toán được tự động. Đơn đã thanh toán cần được cửa hàng xử lý.');
+      }
+
+      await this.releaseStock(id);
+      if (payment.status === 'PENDING') await this.cancelPayment(id, 'customer-cancelled-cod-order');
+      order.status = 'CANCELLED';
+      return toOrder(await repository.save(order));
+    });
+  }
+
+  async syncShippingStatus(orderId: string, input: ShippingStatusUpdateDto): Promise<Order> {
+    const order = await this.orders.findOneBy({ id: orderId });
+    if (!order) throw new NotFoundException('Không tìm thấy đơn hàng tương ứng với vận đơn.');
+    if (input.status === 'DELIVERED') {
+      if (order.status === 'COMPLETED') return toOrder(order);
+      if (order.status !== 'SHIPPING') throw new ConflictException(`Không thể hoàn tất đơn ở trạng thái ${order.status}.`);
+      const result = await this.orders.update({ id: orderId, status: 'SHIPPING' }, { status: 'COMPLETED' });
+      if (result.affected !== 1) {
+        const current = await this.orders.findOneBy({ id: orderId });
+        if (current?.status !== 'COMPLETED') throw new ConflictException('Trạng thái đơn đã thay đổi; cần đồng bộ lại vận đơn.');
+        return toOrder(current);
+      }
+      return toOrder({ ...order, status: 'COMPLETED' });
+    }
+    if (order.status === 'SHIPPING' || order.status === 'COMPLETED') return toOrder(order);
+    throw new ConflictException(`Vận đơn ${input.status} không thể đồng bộ khi đơn ở trạng thái ${order.status}.`);
+  }
+
+  async create(input: CreateOrderDto, userId: string): Promise<Order> {
+    const address = await this.getCustomerAddress(userId, input.addressId);
     const response = await serviceFetch(new URL('/products', serviceOrigin('catalog', 3002)));
     if (!response.ok) throw new BadGatewayException('Không lấy được giá sản phẩm.');
-    const products = await response.json() as { id: string; name: string; price: number }[];
+    let payload: unknown;
+    try {
+      payload = await response.json();
+    } catch {
+      throw new BadGatewayException('Catalog trả về danh mục không hợp lệ.');
+    }
+    if (!Array.isArray(payload) || payload.some((product) =>
+      !product || typeof product.id !== 'string' || typeof product.name !== 'string' ||
+      typeof product.price !== 'number' || !Number.isSafeInteger(product.price) || product.price < 0,
+    )) throw new BadGatewayException('Catalog trả về danh mục không hợp lệ.');
+    const products = payload as { id: string; name: string; price: number }[];
 
     const items = input.items.map(({ productId, quantity }) => {
       const product = products.find(entry => entry.id === productId);
@@ -29,14 +157,150 @@ export class OrdersService {
       return { productId, quantity, name: product.name, unitPrice: product.price };
     });
 
-    const order: Order = {
-      id: randomUUID(),
-      status: 'received',
-      createdAt: new Date().toISOString(),
-      total: items.reduce((total, item) => total + item.unitPrice * item.quantity, 0),
-      items,
-    };
-    this.orders.set(order.id, order);
-    return order;
+    const id = randomUUID();
+    const total = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+    if (!Number.isSafeInteger(total)) throw new BadRequestException('Tổng tiền đơn hàng vượt giới hạn hỗ trợ.');
+    if (input.paymentMethod === 'MOMO' && (total < 1_000 || total > 50_000_000)) {
+      throw new BadRequestException('MoMo sandbox hỗ trợ đơn hàng từ 1.000 đến 50.000.000 VND.');
+    }
+    await this.reserveStock(id, items.map(({ productId, quantity }) => ({ productId, quantity: String(quantity) })));
+    const order = this.orders.create({
+      id,
+      userId,
+      status: 'PREPARING',
+      createdAt: new Date(),
+      total: String(total),
+      deliveryRecipient: address.recipient,
+      deliveryPhone: address.phone,
+      deliveryAddressText: address.addressText,
+      items: items.map((item) => this.orderItems.create({
+        orderId: id,
+        productId: item.productId,
+        name: item.name,
+        quantity: item.quantity,
+        unitPrice: String(item.unitPrice),
+      })),
+    });
+    let saved: OrderEntity;
+    try {
+      saved = await this.orders.save(order);
+    } catch (error) {
+      await this.releaseStock(id);
+      throw error;
+    }
+    let checkoutUrl: string | null = null;
+    try {
+      await this.createPayment(id, userId, total, input.paymentMethod);
+      if (input.paymentMethod === 'MOMO') {
+        const attemptResponse = await serviceFetch(new URL(`/payments/internal/v1/by-order/${id}/attempts`, serviceOrigin('payment', 3009)), {
+          method: 'POST', headers: { 'content-type': 'application/json', ...internalAuthHeaders() },
+          body: JSON.stringify({ requestId: randomUUID() }),
+        });
+        if (!attemptResponse.ok) throw new BadGatewayException('Không khởi tạo được thanh toán MoMo.');
+        const attempt = await attemptResponse.json() as { paymentUrl?: unknown; simulated?: unknown };
+        if (typeof attempt.paymentUrl === 'string') checkoutUrl = attempt.paymentUrl;
+        if (attempt.simulated === true) checkoutUrl = null;
+      }
+    } catch (error) {
+      await this.orders.update({ id }, { status: 'CANCELLED' });
+      await this.releaseStock(id);
+      await this.cancelPayment(id, 'sales-order-creation-failed');
+      throw error;
+    }
+    return { ...toOrder(saved), paymentMethod: input.paymentMethod, checkoutUrl };
+  }
+
+  private async getCustomerAddress(userId: string, addressId: string): Promise<{ recipient: string; phone: string; addressText: string }> {
+    const response = await serviceFetch(new URL(`/v1/internal/customers/${encodeURIComponent(userId)}/addresses/${encodeURIComponent(addressId)}`, serviceOrigin('customer', 3008)), {
+      headers: internalAuthHeaders(),
+    });
+    if (response.status === 404) throw new BadRequestException('Địa chỉ không tồn tại hoặc không thuộc tài khoản này.');
+    if (!response.ok) throw new BadGatewayException('Không xác minh được địa chỉ giao hàng.');
+    const payload = await response.json() as { valid?: unknown; address?: { recipient?: unknown; phone?: unknown; addressText?: unknown } };
+    if (payload.valid !== true || typeof payload.address?.recipient !== 'string' || typeof payload.address.phone !== 'string' || typeof payload.address.addressText !== 'string')
+      throw new BadGatewayException('Customer trả về thông tin địa chỉ không hợp lệ.');
+    return { recipient: payload.address.recipient, phone: payload.address.phone, addressText: payload.address.addressText };
+  }
+
+  private async createShipment(orderId: string, customerId: string, address: DeliveryAddress, total: number, paymentMethod: 'MOMO' | 'COD') {
+    const response = await serviceFetch(new URL('/internal/shipments', serviceOrigin('shipping', 3005)), {
+      method: 'POST', headers: { 'content-type': 'application/json', ...internalAuthHeaders() },
+      body: JSON.stringify({ salesOrderId: orderId, customerId, ...address, paymentMethod, orderTotal: total }),
+    });
+    if (!response.ok) throw new BadGatewayException('Không tạo được vận đơn nội bộ. Đơn vẫn ở PREPARING và chưa có mã vận đơn; có thể thử kích hoạt lại.');
+    let shipment: { trackingCode?: unknown; status?: unknown };
+    try {
+      shipment = await response.json() as { trackingCode?: unknown; status?: unknown };
+    } catch {
+      await this.cancelShipment(orderId);
+      throw new BadGatewayException('Shipping trả về dữ liệu không đọc được; đơn vẫn ở PREPARING và chưa có mã vận đơn.');
+    }
+    if (typeof shipment.trackingCode !== 'string' || shipment.status !== 'READY_TO_PICK') {
+      await this.cancelShipment(orderId);
+      throw new BadGatewayException('Shipping trả về mã vận đơn hoặc trạng thái không hợp lệ.');
+    }
+    return { trackingCode: shipment.trackingCode, status: shipment.status };
+  }
+
+  private async paymentDetails(orderId: string): Promise<PaymentDetails> {
+    const response = await serviceFetch(new URL(`/payments/internal/v1/by-order/${encodeURIComponent(orderId)}`, serviceOrigin('payment', 3009)), { headers: internalAuthHeaders() });
+    if (response.status === 404) throw new ConflictException('Chưa có giao dịch thanh toán hợp lệ cho đơn.');
+    if (!response.ok) throw new ServiceUnavailableException('Không lấy được trạng thái thanh toán để xử lý đơn.');
+    return await response.json() as PaymentDetails;
+  }
+
+  private async cancelShipment(orderId: string) {
+    const response = await serviceFetch(new URL(`/internal/shipments/by-order/${encodeURIComponent(orderId)}`, serviceOrigin('shipping', 3005)), {
+      method: 'DELETE', headers: internalAuthHeaders(),
+    });
+    if (!response.ok && response.status !== 404) throw new ServiceUnavailableException('Đơn không tạo được nhưng chưa hủy được vận đơn nội bộ. Cần đối soát theo mã đơn.');
+  }
+
+  private async reserveStock(orderId: string, lines: { productId: string; quantity: string }[]) {
+    const response = await serviceFetch(new URL('/internal/v1/reservations', serviceOrigin('inventory', 3003)), {
+      method: 'POST', headers: { 'content-type': 'application/json', ...internalAuthHeaders() },
+      body: JSON.stringify({ orderId, operationId: orderId, sourceService: 'sales', lines }),
+    });
+    if (response.status === 409 || response.status === 400) throw new ConflictException('Không đủ tồn kho để giữ các sản phẩm trong đơn.');
+    if (!response.ok) throw new ServiceUnavailableException('Inventory chưa thể giữ hàng; đơn hàng chưa được tạo.');
+  }
+
+  private async releaseStock(orderId: string) {
+    const response = await serviceFetch(new URL(`/internal/v1/reservations/${orderId}/release`, serviceOrigin('inventory', 3003)), {
+      method: 'POST', headers: internalAuthHeaders(), body: '{}',
+    });
+    if (!response.ok && response.status !== 404) throw new ServiceUnavailableException('Đơn lỗi nhưng chưa giải phóng được tồn kho; cần đối soát reservation.');
+  }
+
+  private async createPayment(orderId: string, customerId: string, amount: number, method: 'MOMO' | 'COD') {
+    const response = await serviceFetch(new URL('/payments', serviceOrigin('payment', 3009)), {
+      method: 'POST', headers: { 'content-type': 'application/json', ...internalAuthHeaders() },
+      body: JSON.stringify({ orderId, customerId, amount, method }),
+    });
+    if (!response.ok) throw new BadGatewayException('Không tạo được giao dịch thanh toán.');
+    const payload = await response.json() as { id?: unknown };
+    if (typeof payload.id !== 'string') throw new BadGatewayException('Payment trả về mã thanh toán không hợp lệ.');
+    return payload as { id: string };
+  }
+
+  private async cancelPayment(orderId: string, reason: string) {
+    const response = await serviceFetch(new URL('/payments/internal/v1/by-order/' + encodeURIComponent(orderId) + '/cancel', serviceOrigin('payment', 3009)), {
+      method: 'POST', headers: { 'content-type': 'application/json', ...internalAuthHeaders() }, body: JSON.stringify({ reason }),
+    });
+    if (!response.ok && response.status !== 404) throw new ServiceUnavailableException('Không thể đóng giao dịch thanh toán cho đơn.');
+  }
+
+  async paymentForOrder(orderId: string, userId: string) {
+    const order = await this.orders.findOneBy({ id: orderId, userId });
+    if (!order) throw new NotFoundException('Không tìm thấy đơn hàng.');
+    const paymentResponse = await serviceFetch(new URL(`/payments/internal/v1/by-order/${encodeURIComponent(orderId)}`, serviceOrigin('payment', 3009)), { headers: internalAuthHeaders() });
+    if (!paymentResponse.ok) throw new BadGatewayException('Không lấy được trạng thái thanh toán.');
+    const payment = await paymentResponse.json() as { id?: unknown };
+    if (typeof payment.id !== 'string') throw new BadGatewayException('Payment trả về dữ liệu không hợp lệ.');
+    const response = await serviceFetch(new URL(`/payments/${encodeURIComponent(payment.id)}`, serviceOrigin('payment', 3009)), {
+      headers: { 'x-gateway-assertion': signGatewayIdentity({ userId, sessionId: 'sales-payment-read', roles: ['CUSTOMER'] }) },
+    });
+    if (!response.ok) throw new BadGatewayException('Không lấy được trạng thái thanh toán.');
+    return response.json();
   }
 }

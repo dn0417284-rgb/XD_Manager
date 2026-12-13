@@ -20,10 +20,10 @@ interface HttpErrorResponseShape {
   statusCode?: number;
 }
 
-/**
- * Chuẩn hóa mọi lỗi về envelope { error: { code, message, fields?, retryable }, requestId }.
- * Không lộ stack/SQL/secret ra phản hồi.
- */
+
+
+
+
 @Catch()
 export class ApiExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(ApiExceptionFilter.name);
@@ -73,7 +73,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
       };
     }
 
-    // Lỗi từ ValidationPipe: { message: string[], error, statusCode }
+
     if (Array.isArray(shape.message)) {
       return {
         code: ErrorCodes.VALIDATION_ERROR,

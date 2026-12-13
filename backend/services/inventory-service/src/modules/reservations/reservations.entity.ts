@@ -1,13 +1,13 @@
 import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
 
-/** Trạng thái giữ hàng: ACTIVE → CONSUMED khi xuất; ACTIVE → RELEASED khi hủy/hết hạn. */
+
 export const RESERVATION_STATUSES = ['ACTIVE', 'CONSUMED', 'RELEASED'] as const;
 export type ReservationStatus = (typeof RESERVATION_STATUSES)[number];
 
-/**
- * Giữ hàng cho một đơn/yêu cầu. UNIQUE (operation_id) bảo đảm lệnh giữ của Sales
- * áp dụng đúng một lần; UNIQUE (order_id) giữ một reservation hoạt động/đơn.
- */
+
+
+
+
 @Entity('reservations')
 @Index('idx_reservations_status_created', ['status', 'createdAt'])
 export class ReservationEntity {
@@ -39,13 +39,13 @@ export class ReservationEntity {
   updatedAt!: Date;
 }
 
-/** Dòng giữ hàng; PK kép (reservation_id, product_id); quantity > 0. */
+
 @Entity('reservation_items')
 export class ReservationItemEntity {
   @PrimaryColumn({ name: 'reservation_id', type: 'char', length: 36 })
   reservationId!: string;
 
-  @PrimaryColumn({ name: 'product_id', type: 'char', length: 36 })
+  @PrimaryColumn({ name: 'product_id', type: 'varchar', length: 32, collation: 'utf8mb4_0900_as_cs' })
   productId!: string;
 
   @Column({ name: 'quantity', type: 'decimal', precision: 18, scale: 3 })

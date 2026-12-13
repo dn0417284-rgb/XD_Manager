@@ -7,6 +7,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { serviceFetch, serviceOrigin } from '../../../../../shared/service-http';
+import { internalAuthHeaders } from '../../../../../shared/internal-auth';
 import { ReceiptEntity } from '../../modules/receipts/receipts.entity';
 import { OutboxMessageEntity } from '../entities/outbox-message.entity';
 
@@ -19,12 +20,12 @@ const MAX_BACKOFF_MS = 5 * 60_000;
 const RECEIPT_CONFIRMED_EVENT = 'RECEIPT_CONFIRMED';
 const INVENTORY_DEFAULT_PORT = 3003;
 
-/**
- * Worker outbox gửi HTTP nội bộ (at-least-once) tới service đích.
- * Claim bằng lease + SKIP LOCKED để nhiều instance không xử lý trùng một bản ghi.
- * Gửi lại cùng operationId nên phía nhận phải idempotent; khi cộng kho thành công
- * (event RECEIPT_CONFIRMED) thì chuyển phiếu nhập sang CONFIRMED trong cùng transaction.
- */
+
+
+
+
+
+
 @Injectable()
 export class OutboxDispatcherService implements OnApplicationBootstrap, OnApplicationShutdown {
   private readonly logger = new Logger(OutboxDispatcherService.name);
@@ -105,7 +106,7 @@ export class OutboxDispatcherService implements OnApplicationBootstrap, OnApplic
       const target = new URL(message.targetPath, origin);
       const response = await serviceFetch(target, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', ...internalAuthHeaders() },
         body: JSON.stringify(message.payload ?? {}),
       });
       if (!response.ok) {

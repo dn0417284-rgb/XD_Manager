@@ -1,6 +1,6 @@
 import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
 
-/** Loại biến động kho; ledger chỉ ghi thêm (append-only). */
+
 export const MOVEMENT_TYPES = [
   'OPENING',
   'RECEIPT',
@@ -12,7 +12,7 @@ export const MOVEMENT_TYPES = [
 ] as const;
 export type MovementType = (typeof MOVEMENT_TYPES)[number];
 
-/** Loại thao tác; UNIQUE (source_service, source_id, operation_type) chống áp dụng lại. */
+
 export const OPERATION_TYPES = [
   'OPENING',
   'RESERVE',
@@ -24,13 +24,13 @@ export const OPERATION_TYPES = [
 ] as const;
 export type OperationType = (typeof OPERATION_TYPES)[number];
 
-/**
- * Số dư tồn theo sản phẩm (một dòng/sản phẩm).
- * Ràng buộc: on_hand >= reserved >= 0; min_stock >= 0 (ngưỡng cảnh báo thấp).
- */
+
+
+
+
 @Entity('stock_balances')
 export class StockBalanceEntity {
-  @PrimaryColumn({ name: 'product_id', type: 'char', length: 36 })
+  @PrimaryColumn({ name: 'product_id', type: 'varchar', length: 32, collation: 'utf8mb4_0900_as_cs' })
   productId!: string;
 
   @Column({ name: 'on_hand', type: 'decimal', precision: 18, scale: 3, default: 0 })
@@ -52,10 +52,10 @@ export class StockBalanceEntity {
   updatedAt!: Date;
 }
 
-/**
- * Nhật ký biến động kho (ledger). Ghi cùng transaction với số dư; không sửa/xóa.
- * UNIQUE (operation_id, product_id, movement_type) bảo đảm một thao tác chỉ ghi một dòng.
- */
+
+
+
+
 @Entity('stock_movements')
 @Index('idx_movements_product_occurred', ['productId', 'occurredAt'])
 export class StockMovementEntity {
@@ -65,7 +65,7 @@ export class StockMovementEntity {
   @Column({ name: 'operation_id', type: 'char', length: 36 })
   operationId!: string;
 
-  @Column({ name: 'product_id', type: 'char', length: 36 })
+  @Column({ name: 'product_id', type: 'varchar', length: 32, collation: 'utf8mb4_0900_as_cs' })
   productId!: string;
 
   @Column({ name: 'movement_type', type: 'varchar', length: 20 })
@@ -84,10 +84,10 @@ export class StockMovementEntity {
   occurredAt!: Date;
 }
 
-/**
- * Nhật ký thao tác nghiệp vụ kho. UNIQUE (source_service, source_id, operation_type)
- * là chốt chống trùng lặp: retry cùng lệnh không bao giờ cộng/trừ kho kép.
- */
+
+
+
+
 @Entity('stock_operations')
 @Index('uq_stock_operations_source_type', ['sourceService', 'sourceId', 'operationType'], {
   unique: true,

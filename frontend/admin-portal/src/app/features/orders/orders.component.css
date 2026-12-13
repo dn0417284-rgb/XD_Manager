@@ -1,0 +1,9 @@
+.order-status-editor { display: flex; min-width: 16rem; align-items: center; gap: .45rem; }
+.order-status-editor select { min-width: 10rem; min-height: 2.25rem; border: 1px solid #d9e1de; border-radius: .55rem; background: #fff; padding: .35rem .55rem; color: #364c50; font-size: .75rem; }
+.order-status-editor button { min-height: 2.25rem; border: 0; border-radius: .55rem; background: #a34f2b; padding: .35rem .7rem; color: #fff; font-size: .74rem; font-weight: 700; cursor: pointer; }
+.order-status-editor button:disabled { background: #aab4b1; cursor: not-allowed; }
+.order-state-chip { display: inline-flex; min-height: 1.75rem; align-items: center; border-radius: 999px; background: #eff3f1; padding: .2rem .65rem; color: #526665; font-size: .73rem; font-weight: 680; white-space: nowrap; }
+.order-state-PREPARING { background: #fff2df; color: #89551e; }
+.order-state-SHIPPING { background: #eaf2ff; color: #375b91; }
+.order-state-COMPLETED { background: #e9f5ed; color: #326848; }
+.order-state-CANCELLED { background: #fff0ef; color: #9a423c; }

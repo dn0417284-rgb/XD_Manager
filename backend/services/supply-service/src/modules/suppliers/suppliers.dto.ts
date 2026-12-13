@@ -6,6 +6,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
   Min,
   MinLength,
@@ -18,7 +19,7 @@ import {
   type SupplierStatus,
 } from './suppliers.entity';
 
-// --- Request DTO -----------------------------------------------------------
+
 
 export class ListSuppliersQueryDto {
   @IsOptional()
@@ -102,7 +103,7 @@ export class UpdateSupplierDto {
   @MaxLength(255)
   contactName?: string;
 
-  /** Ngừng hợp tác chỉ chuyển INACTIVE, không xóa vật lý. */
+
   @IsOptional()
   @IsIn(SUPPLIER_STATUSES)
   status?: SupplierStatus;
@@ -115,10 +116,11 @@ export class UpdateSupplierDto {
 }
 
 export class SupplierProductInputDto {
-  /** Mã sản phẩm: chấp nhận mã hàng có sẵn (XM-HT40...) hoặc UUID. */
+
   @IsString()
   @MinLength(1)
-  @MaxLength(100)
+  @MaxLength(32)
+  @Matches(/^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/)
   productId!: string;
 
   @IsOptional()
@@ -134,7 +136,7 @@ export class ReplaceSupplierProductsDto {
   products!: SupplierProductInputDto[];
 }
 
-// --- Response DTO ----------------------------------------------------------
+
 
 export interface SupplierDto {
   readonly id: string;

@@ -1,4 +1,4 @@
-import { bootstrap } from '../../shared/bootstrap';
-import { AppModule } from './app.module';
+import { bootstrap } from "../../shared/bootstrap";
+import { AppModule } from "./app.module";
 
-void bootstrap(AppModule, 'api-gateway', 3000);
+void bootstrap(AppModule, "api-gateway", 3000);

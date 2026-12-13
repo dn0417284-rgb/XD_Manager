@@ -16,10 +16,10 @@ export const RECEIPT_STATUSES = [
 ] as const;
 export type ReceiptStatus = (typeof RECEIPT_STATUSES)[number];
 
-/**
- * Phiếu nhập. Chứa snapshot nhà cung cấp để thay hồ sơ master
- * không làm đổi chứng từ cũ.
- */
+
+
+
+
 @Entity('receipts')
 @Index('idx_receipts_supplier_created', ['supplierId', 'createdAt'])
 export class ReceiptEntity {
@@ -71,10 +71,10 @@ export class ReceiptEntity {
   items!: ReceiptItemEntity[];
 }
 
-/**
- * Dòng phiếu nhập. planned_qty là dự kiến, accepted_qty là thực nhận
- * được chốt khi xác nhận. Tiền lưu DECIMAL(20,0) VND, số lượng DECIMAL(18,3).
- */
+
+
+
+
 @Entity('receipt_items')
 @Index('idx_receipt_items_receipt', ['receiptId'])
 export class ReceiptItemEntity {
@@ -84,7 +84,7 @@ export class ReceiptItemEntity {
   @Column({ name: 'receipt_id', type: 'char', length: 36 })
   receiptId!: string;
 
-  @Column({ name: 'product_id', type: 'char', length: 36 })
+  @Column({ name: 'product_id', type: 'varchar', length: 32, collation: 'utf8mb4_0900_as_cs' })
   productId!: string;
 
   @Column({ name: 'product_name', type: 'varchar', length: 255 })

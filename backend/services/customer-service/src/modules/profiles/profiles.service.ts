@@ -32,6 +32,10 @@ export class ProfilesService {
     }
   }
 
+  getByUserId(userId: string) {
+    return this.customers.findOne({ where: { userId, status: 'ACTIVE' } });
+  }
+
   async update(auth: CustomerAuthContext, input: UpdateCustomerProfileDto): Promise<Record<string, unknown>> {
     this.assertObject(input);
     const allowed = new Set(['name', 'phone']);

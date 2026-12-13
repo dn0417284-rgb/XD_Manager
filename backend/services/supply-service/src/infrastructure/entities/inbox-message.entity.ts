@@ -1,8 +1,8 @@
 import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
 
-/**
- * Inbox chống xử lý trùng sự kiện nhận vào, unique theo (source, event_id).
- */
+
+
+
 @Entity('inbox_messages')
 @Index('uq_inbox_source_event', ['source', 'eventId'], { unique: true })
 export class InboxMessageEntity {

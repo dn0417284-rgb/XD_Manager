@@ -1,0 +1,154 @@
+
+    <p class="breadcrumb">
+      <a routerLink="/">Cửa hàng</a><span aria-hidden="true">/</span>
+      @if (product()?.category) {
+        <a routerLink="/">{{ product()?.category }}</a
+        ><span aria-hidden="true">/</span>
+      }
+      <span>{{ product()?.name ?? "Chi tiết sản phẩm" }}</span>
+    </p>
+    @if (loading()) {
+      <section
+        class="product-detail-skeleton"
+        role="status"
+        aria-label="Đang tải sản phẩm"
+      >
+        <div></div>
+        <div><i></i><i></i><i></i><i></i></div>
+      </section>
+    } @else if (error()) {
+      <div class="store-api-error" role="alert">
+        <div>
+          <strong>Không tải được sản phẩm</strong>
+          <p>{{ error() }}</p>
+        </div>
+        <button
+          class="button button-secondary"
+          type="button"
+          (click)="loadProduct()"
+        >
+          Thử lại</button
+        ><a routerLink="/">Quay lại danh mục</a>
+      </div>
+    } @else if (product(); as item) {
+      <section class="product-detail-layout product-detail-premium">
+        <div class="product-detail-gallery">
+          <div class="product-detail-visual">
+            <span class="product-visual-tag">{{
+              item.category || "VẬT LIỆU XÂY DỰNG"
+            }}</span
+            ><app-material-artwork
+              [kind]="item.kind ?? 'cement'"
+              [label]="item.name"
+            />
+          </div>
+          <div class="product-visual-caption">
+            <span>Vật liệu xây dựng</span><span>Mã {{ item.id }}</span>
+          </div>
+        </div>
+        <div class="product-detail-content">
+          <div class="product-detail-topline">
+            <span class="product-category-pill">{{
+              item.category || "Sản phẩm"
+            }}</span>
+            @if (item.stock !== undefined) {
+              <span
+                class="product-availability"
+                [class.product-unavailable]="item.stock <= 0"
+                ><i></i
+                >{{ item.stock > 0 ? "Đang kinh doanh" : "Tạm hết hàng" }}</span
+              >
+            }
+          </div>
+          @if (item.brand) {
+            <p class="product-detail-brand">{{ item.brand }}</p>
+          }
+          <h1>{{ item.name }}</h1>
+          @if (item.specification) {
+            <p class="product-detail-specification">{{ item.specification }}</p>
+          }
+          <p class="product-detail-price">
+            {{ item.price | currency: "VND" }} <span>/ {{ item.unit }}</span>
+          </p>
+
+          <dl class="product-facts">
+            @if (item.brand) {
+              <div>
+                <dt>Thương hiệu</dt>
+                <dd>{{ item.brand }}</dd>
+              </div>
+            }
+            @if (item.specification) {
+              <div>
+                <dt>Quy cách</dt>
+                <dd>{{ item.specification }}</dd>
+              </div>
+            }
+            <div>
+              <dt>Đơn vị bán</dt>
+              <dd>{{ item.unit }}</dd>
+            </div>
+            <div>
+              <dt>Mã sản phẩm</dt>
+              <dd>{{ item.id }}</dd>
+            </div>
+          </dl>
+          <div class="product-detail-purchase">
+            <div class="product-detail-quantity">
+              <span
+                >Số lượng <small>({{ item.unit }})</small></span
+              >
+              <div>
+                <button
+                  type="button"
+                  aria-label="Giảm số lượng"
+                  [disabled]="quantity() <= 1"
+                  (click)="changeQuantity(-1)"
+                >
+                  −</button
+                ><output>{{ quantity() }}</output
+                ><button
+                  type="button"
+                  aria-label="Tăng số lượng"
+                  [disabled]="
+                    item.stock !== undefined && quantity() >= item.stock
+                  "
+                  (click)="changeQuantity(1, item)"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+            <p class="product-detail-subtotal">
+              <span>Thành tiền</span
+              ><strong>{{ item.price * quantity() | currency: "VND" }}</strong>
+            </p>
+            <div class="product-detail-actions">
+              <button
+                type="button"
+                [disabled]="item.stock === 0"
+                (click)="addToCart(item)"
+              >
+                {{
+                  added() ? "Đã thêm vào giỏ ✓" : "Thêm vào giỏ hàng"
+                }}</button
+              ><button
+                class="button button-secondary"
+                type="button"
+                [disabled]="item.stock === 0"
+                (click)="buyNow(item)"
+              >
+                Mua ngay <span aria-hidden="true">→</span>
+              </button>
+            </div>
+            @if (added()) {
+              <p class="product-added-message" role="status">
+                Đã thêm {{ quantity() }} {{ item.unit }} vào giỏ hàng.
+              </p>
+            }
+          </div>
+        </div>
+      </section>
+      <app-product-reviews [productId]="item.id" />
+    }
+

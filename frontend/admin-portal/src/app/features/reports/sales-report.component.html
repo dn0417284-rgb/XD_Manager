@@ -1,0 +1,22 @@
+
+    <div class="admin-feature-page sales-report-page">
+      <header class="admin-page-heading sales-report-heading">
+        <div><span class="admin-page-eyebrow">PHÂN TÍCH CỬA HÀNG</span><h1>Báo cáo bán hàng</h1><p>Tổng hợp các đơn đã được Sales tiếp nhận và giá trị ghi nhận.</p></div>
+        <button class="admin-refresh-button" type="button" (click)="load()" [disabled]="loading()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3"/></svg>{{ loading() ? 'Đang cập nhật…' : 'Làm mới báo cáo' }}
+        </button>
+      </header>
+
+      @if (error()) {
+        <section class="sales-report-error" role="alert"><strong>Chưa tải được báo cáo</strong><p>{{ error() }}</p><button type="button" class="button" (click)="load()">Thử lại</button></section>
+      } @else if (report(); as data) {
+        <section class="sales-report-metrics" aria-label="Chỉ số bán hàng">
+          <article class="sales-report-card sales-report-card-orders"><span class="sales-report-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10l4 4v14H3V3h4ZM7 3v5h10V3M7 13h10M7 17h6"/></svg></span><p>Đơn đã tiếp nhận</p><strong>{{ data.orderCount | number }}</strong><small>Tổng số đơn đang có trong Sales</small></article>
+          <article class="sales-report-card sales-report-card-value"><span class="sales-report-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 14l4-4 4 3 6-7"/></svg></span><p>Tổng giá trị đơn</p><strong>{{ data.orderTotal | currency:'VND' }}</strong><small>Cộng tổng giá trị các đơn Sales trả về</small></article>
+        </section>
+        <section class="sales-report-note"><span class="sales-report-note-mark" aria-hidden="true">i</span><div><strong>Phạm vi báo cáo</strong><p>Đây là tổng giá trị đơn đã tiếp nhận, không phải doanh thu đã thu tiền. Báo cáo được tính trực tiếp từ danh sách đơn của Sales khi bạn tải trang.</p></div></section>
+        <footer class="sales-report-updated">Cập nhật lúc {{ refreshedAt() | date:'dd/MM/yyyy, HH:mm:ss' }}</footer>
+      } @else {
+        <section class="sales-report-loading" role="status"><span></span><span></span><p>Đang lấy số liệu từ Reporting…</p></section>
+      }
+    </div>

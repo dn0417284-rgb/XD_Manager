@@ -1,37 +1,48 @@
 import { Routes } from '@angular/router';
-import { adminPortalGuard, authGuard, roleGuard } from '../../../shared/auth-state';
+import { adminPortalGuard, authGuard, roleGuard, type AppRole } from '../../../shared/auth-state';
 
 export interface Page {
   path: string;
   title: string;
   endpoint: string;
   icon: 'catalog' | 'inventory' | 'orders' | 'shipping' | 'supply' | 'roles' | 'reports';
+  roles: AppRole[];
+  component?: 'catalog' | 'balances' | 'movements' | 'counts' | 'suppliers' | 'receipts' | 'sales-report' | 'orders' | 'shipping';
   columns: { field: string; label: string; currency?: boolean }[];
 }
 
 export const pages: Page[] = [
-  { path: 'catalog', title: 'Danh mục', endpoint: 'products', icon: 'catalog', columns: [
+  { path: 'catalog', title: 'Danh mục', endpoint: 'products', component: 'catalog', icon: 'catalog', columns: [
     { field: 'id', label: 'Mã' }, { field: 'name', label: 'Tên sản phẩm' },
     { field: 'unit', label: 'Đơn vị' }, { field: 'price', label: 'Giá', currency: true },
-  ] },
-  { path: 'inventory', title: 'Tồn kho', endpoint: 'stock', icon: 'inventory', columns: [
+  ], roles: ['ADMIN', 'OWNER', 'WAREHOUSE'] },
+  { path: 'inventory', title: 'Tồn kho', endpoint: 'v1/inventory/balances', component: 'balances', icon: 'inventory', columns: [
     { field: 'productId', label: 'Mã sản phẩm' }, { field: 'available', label: 'Có sẵn' },
-  ] },
-  { path: 'orders', title: 'Đơn hàng', endpoint: 'orders', icon: 'orders', columns: [
+  ], roles: ['OWNER', 'WAREHOUSE'] },
+  { path: 'movements', title: 'Biến động kho', endpoint: 'v1/inventory/movements', component: 'movements', icon: 'inventory', columns: [
+    { field: 'productId', label: 'Mã sản phẩm' }, { field: 'type', label: 'Loại' }, { field: 'quantity', label: 'Số lượng' },
+  ], roles: ['OWNER', 'WAREHOUSE'] },
+  { path: 'counts', title: 'Kiểm kê kho', endpoint: 'v1/inventory/counts', component: 'counts', icon: 'inventory', columns: [
+    { field: 'id', label: 'Mã phiếu' }, { field: 'status', label: 'Trạng thái' },
+  ], roles: ['OWNER', 'WAREHOUSE'] },
+  { path: 'orders', title: 'Đơn hàng', endpoint: 'orders', component: 'orders', icon: 'orders', columns: [
     { field: 'id', label: 'Mã đơn' }, { field: 'total', label: 'Tổng tiền', currency: true },
-  ] },
-  { path: 'shipping', title: 'Vận chuyển', endpoint: 'carriers', icon: 'shipping', columns: [
+  ], roles: ['OWNER', 'WAREHOUSE'] },
+  { path: 'shipping', title: 'Vận chuyển', endpoint: 'shipments', component: 'shipping', icon: 'shipping', columns: [
     { field: 'id', label: 'Mã' }, { field: 'name', label: 'Đơn vị vận chuyển' },
-  ] },
-  { path: 'purchasing', title: 'Nhà cung cấp', endpoint: 'suppliers', icon: 'supply', columns: [
+  ], roles: ['OWNER', 'WAREHOUSE'] },
+  { path: 'purchasing', title: 'Nhà cung cấp', endpoint: 'v1/suppliers', component: 'suppliers', icon: 'supply', columns: [
     { field: 'id', label: 'Mã' }, { field: 'name', label: 'Nhà cung cấp' },
-  ] },
+  ], roles: ['OWNER', 'WAREHOUSE'] },
+  { path: 'receipts', title: 'Phiếu nhập hàng', endpoint: 'v1/receipts', component: 'receipts', icon: 'supply', columns: [
+    { field: 'id', label: 'Mã phiếu' }, { field: 'status', label: 'Trạng thái' },
+  ], roles: ['OWNER', 'WAREHOUSE'] },
   { path: 'roles', title: 'Vai trò', endpoint: 'roles', icon: 'roles', columns: [
     { field: 'id', label: 'Mã' }, { field: 'name', label: 'Vai trò mẫu' },
-  ] },
-  { path: 'reports', title: 'Báo cáo', endpoint: 'sales-reports', icon: 'reports', columns: [
+  ], roles: ['ADMIN'] },
+  { path: 'reports', title: 'Báo cáo', endpoint: 'sales-reports', component: 'sales-report', icon: 'reports', columns: [
     { field: 'orderCount', label: 'Số đơn' }, { field: 'orderTotal', label: 'Tổng giá trị đơn', currency: true },
-  ] },
+  ], roles: ['ADMIN', 'OWNER'] },
 ];
 
 export const routes: Routes = [
@@ -44,9 +55,27 @@ export const routes: Routes = [
   ...pages.map(page => ({
     path: page.path,
     title: page.title + ' · XD Manager',
-    data: { page },
-    canActivate: [authGuard, adminPortalGuard],
-    loadComponent: () => import('./shared/resource.component').then(m => m.ResourceComponent),
+    data: { page, roles: page.roles },
+    canActivate: [authGuard, adminPortalGuard, roleGuard],
+    loadComponent: () => page.component === 'catalog'
+      ? import('./features/catalog/catalog-management.component').then(m => m.CatalogManagementComponent)
+      : page.component === 'shipping'
+        ? import('./features/shipping/shipping-management.component').then(m => m.ShippingManagementComponent)
+      : page.component === 'balances'
+      ? import('./features/inventory/balances/balance-list.component').then(m => m.BalanceListComponent)
+      : page.component === 'movements'
+        ? import('./features/inventory/movements/movement-list.component').then(m => m.MovementListComponent)
+        : page.component === 'counts'
+          ? import('./features/inventory/counts/count-list.component').then(m => m.CountListComponent)
+          : page.component === 'suppliers'
+            ? import('./features/supply/suppliers/supplier-list.component').then(m => m.SupplierListComponent)
+      : page.component === 'receipts'
+              ? import('./features/supply/receipts/receipt-list.component').then(m => m.ReceiptListComponent)
+      : page.component === 'orders'
+          ? import('./features/orders/orders.component').then(m => m.OrdersComponent)
+        : page.component === 'sales-report'
+          ? import('./features/reports/sales-report.component').then(m => m.SalesReportComponent)
+              : import('./shared/resource.component').then(m => m.ResourceComponent),
   })),
   { path: '**', redirectTo: 'catalog' },
 ];

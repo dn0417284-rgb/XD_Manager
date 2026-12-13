@@ -3,10 +3,10 @@ import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 
-/**
- * Khởi động supply-service kèm OpenAPI/Swagger.
- * Hợp đồng REST công bố tại /docs song song với inventory-service.
- */
+
+
+
+
 async function main(): Promise<void> {
   const app = await NestFactory.create(AppModule);
   app.enableShutdownHooks();

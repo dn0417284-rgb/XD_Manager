@@ -21,11 +21,11 @@ interface ApplyContext {
   readonly documentLabel: string;
 }
 
-/**
- * Áp dụng phiếu nhập/hàng hoàn vào tồn kho — năng lực dùng chung cho Supply (nhập)
- * và Shipping/Returns (hoàn). Idempotent theo operationId; phát sự kiện bất đồng bộ
- * inventory.receipt.applied (Supply) và inventory.stock.updated (Reporting).
- */
+
+
+
+
+
 @Injectable()
 export class InventoryApplyService {
   constructor(
@@ -35,7 +35,7 @@ export class InventoryApplyService {
     private readonly audit: AuditService,
   ) {}
 
-  /** Cộng tồn từ phiếu nhập của Supply (operationId = receipt.id). */
+
   applyReceipt(dto: ApplyStockDocumentDto): Promise<ApplyResultDto> {
     return this.apply(dto, {
       sourceService: 'supply',
@@ -47,7 +47,7 @@ export class InventoryApplyService {
     });
   }
 
-  /** Cộng tồn hàng hoàn (operationId = mã case trả hàng do Shipping/Sales gửi). */
+
   applyReturn(dto: ApplyStockDocumentDto): Promise<ApplyResultDto> {
     return this.apply(dto, {
       sourceService: 'returns',
@@ -152,7 +152,7 @@ export class InventoryApplyService {
     });
   }
 
-  /** Sự kiện xác nhận áp dụng gửi về Supply; Reporting nhận qua inventory.stock.updated. */
+
   private async emitAppliedEvent(
     manager: EntityManager,
     context: ApplyContext,

@@ -1,0 +1,110 @@
+<section class="shipping-page">
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">THEO DÕI ĐƠN HÀNG</span>
+      <h1>Vận chuyển nội bộ</h1>
+      <p>
+        Vận đơn được tạo khi OWNER chuyển đơn từ đang chuẩn bị sang đang giao.
+      </p>
+    </div>
+    <button
+      class="refresh-button"
+      type="button"
+      (click)="load()"
+      [disabled]="loading()"
+    >
+      {{ loading() ? "Đang tải…" : "Làm mới" }}
+    </button>
+  </header>
+
+  @if (error()) {
+    <p class="message error" role="alert">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="message success" role="status">{{ success() }}</p>
+  }
+  @if (loading()) {
+    <div class="empty-card">Đang tải đơn vận chuyển…</div>
+  } @else if (shipments(); as rows) {
+    <div class="shipment-list">
+      @for (shipment of rows; track shipment.id) {
+        <article class="shipment-card">
+          <header class="shipment-heading">
+            <div>
+              <span class="eyebrow">MÃ VẬN ĐƠN</span>
+              <h2>{{ shipment.trackingCode }}</h2>
+              <small>Đơn #{{ shipment.salesOrderId }}</small>
+            </div>
+            <span [class]="statusClass(shipment.status)">{{
+              label(shipment.status)
+            }}</span>
+          </header>
+          <div class="shipment-details">
+            <div>
+              <span>Người nhận</span><strong>{{ shipment.recipient }}</strong
+              ><small>{{ shipment.phone }}</small>
+            </div>
+            <div>
+              <span>Địa chỉ</span><strong>{{ shipment.addressText }}</strong>
+            </div>
+            <div>
+              <span>Phương thức</span
+              ><strong>{{
+                shipment.paymentMethod === "COD" ? "Thu hộ COD" : "MoMo"
+              }}</strong>
+            </div>
+            <div>
+              <span>Tổng đơn</span
+              ><strong>{{ shipment.orderTotal | currency: "VND" }}</strong>
+            </div>
+            <div>
+              <span>Tạo lúc</span
+              ><strong>{{
+                shipment.createdAt | date: "dd/MM/yyyy HH:mm"
+              }}</strong>
+            </div>
+          </div>
+          @if (isOwner() && options(shipment).length) {
+            <div class="status-editor">
+              <label
+                >Trạng thái tiếp theo<select
+                  [value]="draft(shipment)"
+                  (change)="setDraft(shipment.id, $event)"
+                >
+                  <option [value]="shipment.status">
+                    {{ label(shipment.status) }}
+                  </option>
+                  @for (status of options(shipment); track status) {
+                    <option [value]="status">{{ label(status) }}</option>
+                  }
+                </select></label
+              ><label
+                >Ghi chú<input
+                  [value]="note(shipment)"
+                  maxlength="500"
+                  (input)="setNote(shipment.id, $event)"
+                  placeholder="Ghi chú cập nhật (không bắt buộc)" /></label
+              ><button
+                type="button"
+                [disabled]="
+                  savingId() === shipment.id ||
+                  draft(shipment) === shipment.status
+                "
+                (click)="save(shipment)"
+              >
+                {{ savingId() === shipment.id ? "Đang lưu…" : "Cập nhật" }}
+              </button>
+            </div>
+          }
+        </article>
+      } @empty {
+        <div class="empty-card">
+          <strong>Chưa có vận đơn</strong
+          ><span
+            >Vận đơn nội bộ sẽ xuất hiện khi khách đặt hàng thành công.</span
+          >
+        </div>
+      }
+    </div>
+  }
+</section>

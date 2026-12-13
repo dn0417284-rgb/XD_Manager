@@ -2,10 +2,10 @@ import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
 
 export type IdempotencyState = 'IN_PROGRESS' | 'COMPLETED';
 
-/**
- * Idempotency scope (actor_id, route, key) UNIQUE; lưu request_hash,
- * state, response/status và expires_at. Khác payload cùng key trả 409.
- */
+
+
+
+
 @Entity('idempotency_keys')
 @Index('uq_idempotency_scope', ['actorId', 'route', 'key'], { unique: true })
 export class IdempotencyKeyEntity {

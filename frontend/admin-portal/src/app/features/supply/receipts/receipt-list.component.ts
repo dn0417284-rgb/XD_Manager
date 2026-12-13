@@ -47,351 +47,12 @@ const EMPTY_ITEM: ReceiptItemForm = {
   note: '',
 };
 
-/** Quản lý Phiếu nhập: lập/sửa phiếu nháp, xác nhận nhập kho (có hộp thoại), hủy phiếu nháp. */
+
 @Component({
   selector: 'app-receipt-list',
   imports: [CurrencyPipe, DatePipe],
-  template: `
-    <div class="page-head">
-      <div>
-        <h1>Phiếu nhập hàng</h1>
-        <p class="subtitle">Lập phiếu nhập nháp, xác nhận nhập kho và theo dõi trạng thái từng phiếu.</p>
-      </div>
-    </div>
-
-    @if (isAdmin()) {
-      <p class="notice" role="alert">{{ notice }}</p>
-    }
-
-    <div class="filters">
-      <input
-        type="text"
-        placeholder="Tìm theo mã phiếu, nhà cung cấp..."
-        [value]="q()"
-        (input)="onSearchInput($event)"
-        (keydown.enter)="onSearchNow()"
-        aria-label="Tìm theo mã phiếu hoặc nhà cung cấp"
-      />
-      <select [value]="statusFilter()" (change)="onStatusChange($event)" aria-label="Lọc theo trạng thái">
-        <option value="">Tất cả trạng thái</option>
-        @for (status of statuses; track status) {
-          <option [value]="status">{{ statusLabel(status) }}</option>
-        }
-      </select>
-      @if (canOperate()) {
-        <button type="button" class="push-right" (click)="openCreate()" [disabled]="loading()">
-          <span aria-hidden="true">＋</span> Lập phiếu nhập
-        </button>
-      }
-    </div>
-
-    @if (error()) {
-      <p class="error" role="alert">{{ error() }}</p>
-    }
-
-    @if (loading()) {
-      <p class="muted">Đang tải phiếu nhập…</p>
-    } @else {
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Mã phiếu</th>
-              <th scope="col">Nhà cung cấp</th>
-              <th scope="col">Trạng thái</th>
-              <th scope="col">Ngày tạo</th>
-              <th scope="col">Thao tác</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (receipt of rows(); track receipt.id) {
-              <tr>
-                <td><span class="code">{{ receipt.code }}</span></td>
-                <td>{{ receipt.supplierName }}</td>
-                <td>
-                  <span
-                    class="badge"
-                    [class.badge-warn]="receipt.status === 'DRAFT'"
-                    [class.badge-info]="receipt.status === 'CONFIRMING'"
-                    [class.badge-ok]="receipt.status === 'CONFIRMED'"
-                    [class.badge-danger]="receipt.status === 'CANCELLED'"
-                  >
-                    {{ statusLabel(receipt.status) }}
-                  </span>
-                </td>
-                <td>{{ receipt.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
-                <td>
-                  <div class="btn-group">
-                    @if (receipt.status === 'DRAFT' && canOperate()) {
-                      <button type="button" class="secondary btn-sm" (click)="openEdit(receipt)" [disabled]="busy()">Sửa</button>
-                      <button type="button" class="btn-sm" (click)="openConfirm(receipt)" [disabled]="busy()">
-                        Xác nhận nhập kho
-                      </button>
-                      <button type="button" class="danger btn-sm" (click)="cancelReceipt(receipt)" [disabled]="busy()">
-                        Hủy phiếu
-                      </button>
-                    } @else {
-                      <button type="button" class="secondary btn-sm" (click)="openDetail(receipt)" [disabled]="busy()">
-                        Xem chi tiết
-                      </button>
-                    }
-                  </div>
-                </td>
-              </tr>
-            } @empty {
-              <tr>
-                <td colspan="5" class="empty">Chưa có phiếu nhập phù hợp.</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-
-      @if (meta(); as pageMeta) {
-        <div class="pagination">
-          <button
-            type="button"
-            class="secondary btn-sm"
-            (click)="goToPage(pageMeta.page - 1)"
-            [disabled]="pageMeta.page <= 1 || loading()"
-          >
-            ‹ Trang trước
-          </button>
-          <span>Trang {{ pageMeta.page }} · {{ pageMeta.total }} bản ghi</span>
-          <button
-            type="button"
-            class="secondary btn-sm"
-            (click)="goToPage(pageMeta.page + 1)"
-            [disabled]="pageMeta.page * pageMeta.pageSize >= pageMeta.total || loading()"
-          >
-            Trang sau ›
-          </button>
-        </div>
-      }
-    }
-
-    @if (formOpen()) {
-      <div class="modal-backdrop">
-        <div class="modal xl" role="dialog" aria-modal="true">
-          <div class="modal-head">
-            <h2>{{ editing() ? 'Sửa phiếu nhập nháp' : 'Lập phiếu nhập nháp' }}</h2>
-            <button type="button" class="modal-close" (click)="closeForm()" [disabled]="busy()" aria-label="Đóng">✕</button>
-          </div>
-          @if (formError()) {
-            <p class="error" role="alert">{{ formError() }}</p>
-          }
-          <div class="form-grid">
-            <label class="field span-2">
-              Nhà cung cấp
-              <select
-                [value]="form().supplierId"
-                [disabled]="editing() !== null || formLoading()"
-                (change)="patchForm('supplierId', $event)"
-              >
-                <option value="">— Chọn nhà cung cấp —</option>
-                @for (supplier of suppliers(); track supplier.id) {
-                  <option [value]="supplier.id">{{ supplier.code }} · {{ supplier.name }}</option>
-                }
-              </select>
-            </label>
-            <label class="field">
-              Mã phiếu (bỏ trống để hệ thống sinh)
-              <input [value]="form().code" [disabled]="editing() !== null" (input)="patchForm('code', $event)" />
-            </label>
-            <label class="field">
-              Ghi chú
-              <input [value]="form().note" (input)="patchForm('note', $event)" />
-            </label>
-          </div>
-
-          <datalist id="product-options">
-            @for (code of itemProductOptions(); track code) {
-              <option [value]="code"></option>
-            }
-          </datalist>
-
-          <div class="section-head">
-            <h3>Dòng hàng</h3>
-            <button type="button" class="secondary btn-sm" (click)="addItem()" [disabled]="busy()">
-              ＋ Thêm dòng hàng
-            </button>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Mã sản phẩm</th>
-                  <th scope="col">Tên sản phẩm</th>
-                  <th scope="col">Đơn vị</th>
-                  <th scope="col" class="num">SL dự kiến</th>
-                  <th scope="col" class="num">SL thực nhận</th>
-                  <th scope="col" class="num">Đơn giá</th>
-                  <th scope="col"></th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (item of form().items; track $index) {
-                  <tr>
-                    <td><input list="product-options" [value]="item.productId" (input)="patchItem($index, 'productId', $event)" aria-label="Mã sản phẩm" /></td>
-                    <td><input [value]="item.productName" (input)="patchItem($index, 'productName', $event)" /></td>
-                    <td><input [value]="item.unitName" (input)="patchItem($index, 'unitName', $event)" /></td>
-                    <td class="num"><input type="number" min="0" step="0.001" [value]="item.plannedQty" (input)="patchItem($index, 'plannedQty', $event)" /></td>
-                    <td class="num"><input type="number" min="0" step="0.001" [value]="item.acceptedQty" (input)="patchItem($index, 'acceptedQty', $event)" /></td>
-                    <td class="num"><input type="number" min="0" step="1" [value]="item.unitCost" (input)="patchItem($index, 'unitCost', $event)" /></td>
-                    <td><div class="btn-group"><button type="button" class="danger btn-sm" (click)="removeItem($index)">✕</button></div></td>
-                  </tr>
-                } @empty {
-                  <tr><td colspan="7" class="empty">Chưa có dòng hàng.</td></tr>
-                }
-              </tbody>
-            </table>
-          </div>
-
-          <div class="actions">
-            <button type="button" (click)="save()" [disabled]="busy()">
-              {{ busy() ? 'Đang lưu…' : 'Lưu phiếu nháp' }}
-            </button>
-            <button type="button" class="secondary" (click)="closeForm()" [disabled]="busy()">Hủy</button>
-          </div>
-        </div>
-      </div>
-    }
-
-    @if (confirmOpen()) {
-      <div class="modal-backdrop">
-        <div class="modal wide" role="dialog" aria-modal="true">
-          <div class="modal-head">
-            <h2>Xác nhận nhập kho</h2>
-            <button type="button" class="modal-close" (click)="closeConfirm()" [disabled]="busy()" aria-label="Đóng">✕</button>
-          </div>
-          <p class="muted">
-            Phiếu <strong>{{ confirmTarget()?.code }}</strong> · Nhà cung cấp
-            {{ confirmTarget()?.supplierName }}. Kiểm tra số thực nhận trước khi xác nhận; tồn kho sẽ được cộng ngay.
-          </p>
-          @if (confirmError()) {
-            <p class="error" role="alert">{{ confirmError() }}</p>
-          }
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Sản phẩm</th>
-                  <th scope="col" class="num">SL dự kiến</th>
-                  <th scope="col" class="num">SL thực nhận</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (row of confirmRows(); track row.itemId) {
-                  <tr>
-                    <td>{{ row.productName }}</td>
-                    <td class="num">{{ row.plannedQty }}</td>
-                    <td>
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.001"
-                        [value]="row.acceptedQty"
-                        (input)="patchConfirmRow($index, $event)"
-                      />
-                    </td>
-                  </tr>
-                } @empty {
-                  <tr><td colspan="3" class="empty">Phiếu không có dòng hàng.</td></tr>
-                }
-              </tbody>
-            </table>
-          </div>
-          <div class="actions">
-            <button type="button" (click)="confirmReceipt()" [disabled]="busy()">
-              {{ busy() ? 'Đang xác nhận…' : 'Xác nhận nhập kho' }}
-            </button>
-            <button type="button" class="secondary" (click)="closeConfirm()" [disabled]="busy()">Đóng</button>
-          </div>
-        </div>
-      </div>
-    }
-
-    @if (detailOpen()) {
-      <div class="modal-backdrop">
-        <div class="modal xl" role="dialog" aria-modal="true">
-          <div class="modal-head">
-            <h2>Chi tiết phiếu {{ detailTarget()?.code }}</h2>
-            <button type="button" class="modal-close" (click)="closeDetail()" aria-label="Đóng">✕</button>
-          </div>
-          @if (detailError()) {
-            <p class="error" role="alert">{{ detailError() }}</p>
-          }
-          @if (detailTarget(); as receipt) {
-            <div class="detail-meta">
-              <span><strong>Nhà cung cấp:</strong> {{ receipt.supplierName }}</span>
-              <span>
-                <strong>Trạng thái:</strong>
-                <span
-                  class="badge"
-                  [class.badge-warn]="receipt.status === 'DRAFT'"
-                  [class.badge-info]="receipt.status === 'CONFIRMING'"
-                  [class.badge-ok]="receipt.status === 'CONFIRMED'"
-                  [class.badge-danger]="receipt.status === 'CANCELLED'"
-                >{{ statusLabel(receipt.status) }}</span>
-              </span>
-              <span><strong>Ngày tạo:</strong> {{ receipt.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
-              @if (receipt.confirmedAt) {
-                <span><strong>Ngày xác nhận:</strong> {{ receipt.confirmedAt | date: 'dd/MM/yyyy HH:mm' }}</span>
-              }
-              @if (receipt.note) {
-                <span class="span-2"><strong>Ghi chú:</strong> {{ receipt.note }}</span>
-              }
-            </div>
-          }
-          @if (detailLoading()) {
-            <p class="muted">Đang tải chi tiết phiếu…</p>
-          } @else {
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">Mã sản phẩm</th>
-                    <th scope="col">Tên sản phẩm</th>
-                    <th scope="col">Đơn vị</th>
-                    <th scope="col" class="num">SL dự kiến</th>
-                    <th scope="col" class="num">SL thực nhận</th>
-                    <th scope="col" class="num">Đơn giá</th>
-                    <th scope="col" class="num">Thành tiền</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (item of detailItems(); track item.id) {
-                    <tr>
-                      <td><span class="code">{{ item.productId }}</span></td>
-                      <td>{{ item.productName }}</td>
-                      <td>{{ item.unitName }}</td>
-                      <td class="num">{{ item.plannedQty }}</td>
-                      <td class="num">{{ item.acceptedQty }}</td>
-                      <td class="num">{{ item.unitCost | currency: 'VND' }}</td>
-                      <td class="num">{{ item.lineTotal | currency: 'VND' }}</td>
-                    </tr>
-                  } @empty {
-                    <tr><td colspan="7" class="empty">Phiếu không có dòng hàng.</td></tr>
-                  }
-                </tbody>
-                @if (detailItems().length) {
-                  <tfoot>
-                    <tr>
-                      <td colspan="6" class="num"><strong>Tổng tiền</strong></td>
-                      <td class="num"><strong>{{ detailTotal() | currency: 'VND' }}</strong></td>
-                    </tr>
-                  </tfoot>
-                }
-              </table>
-            </div>
-          }
-          <div class="actions">
-            <button type="button" class="secondary" (click)="closeDetail()">Đóng</button>
-          </div>
-        </div>
-      </div>
-    }
-  `,
+  templateUrl: './receipt-list.component.html',
+  styleUrl: './receipt-list.component.css',
 })
 export class ReceiptListComponent implements OnDestroy {
   private readonly api = inject(SupplyApiService);
@@ -418,7 +79,7 @@ export class ReceiptListComponent implements OnDestroy {
 
   readonly productOptions = signal<string[]>([]);
   readonly supplierSuggestions = signal<string[]>([]);
-  /** Gợi ý mã hàng cho ô chọn sản phẩm: hàng của nhà cung cấp đã gán lên đầu, kèm mã có sẵn. */
+
   readonly itemProductOptions = computed(() =>
     Array.from(new Set([...this.supplierSuggestions(), ...this.productOptions()].filter((code) => code.length > 0))),
   );
@@ -467,7 +128,7 @@ export class ReceiptListComponent implements OnDestroy {
     this.scheduleSearch();
   }
 
-  /** Nhấn Enter trong ô tìm kiếm: tìm ngay, không chờ debounce. */
+
   onSearchNow(): void {
     this.scheduleSearch(true);
   }
@@ -477,13 +138,13 @@ export class ReceiptListComponent implements OnDestroy {
     this.applyFilter();
   }
 
-  /** Đặt lại về trang 1 rồi tải lại danh sách theo bộ lọc hiện tại. */
+
   applyFilter(): void {
     this.page.set(1);
     this.load();
   }
 
-  /** Tìm kiếm tự động: debounce 300ms để không gọi API liên tục khi đang gõ. */
+
   private scheduleSearch(immediate = false): void {
     if (this.searchTimer !== undefined) {
       clearTimeout(this.searchTimer);
@@ -606,7 +267,7 @@ export class ReceiptListComponent implements OnDestroy {
     }
   }
 
-  /** Nạp một lần danh sách mã hàng gợi ý (tồn kho + danh mục) cho ô chọn sản phẩm. */
+
   private loadProductOptions(): void {
     if (this.productOptionsLoaded) {
       return;
@@ -618,7 +279,7 @@ export class ReceiptListComponent implements OnDestroy {
     });
   }
 
-  /** Ưu tiên gợi ý các mặt hàng nhà cung cấp đã gán khi lập phiếu nhập. */
+
   private loadSupplierSuggestions(supplierId: string): void {
     if (supplierId.trim().length === 0) {
       this.supplierSuggestions.set([]);
@@ -719,7 +380,7 @@ export class ReceiptListComponent implements OnDestroy {
     this.confirmRows.set([]);
   }
 
-  /** Mở modal xem lại chi tiết phiếu (mặt hàng, số thực nhận, tổng tiền) ở dạng chỉ đọc. */
+
   openDetail(receipt: Receipt): void {
     this.detailTarget.set(receipt);
     this.detailItems.set([]);

@@ -33,300 +33,11 @@ const EMPTY_FORM: SupplierFormState = {
   status: 'ACTIVE',
 };
 
-/** Quản lý Nhà cung cấp: tìm kiếm/lọc, thêm/sửa, gán sản phẩm cung ứng, ngừng hợp tác. */
+
 @Component({
   selector: 'app-supplier-list',
-  template: `
-    <div class="page-head">
-      <div>
-        <h1>Nhà cung cấp</h1>
-        <p class="subtitle">Hồ sơ nhà cung cấp, danh mục sản phẩm cung ứng và trạng thái hợp tác.</p>
-      </div>
-    </div>
-
-    @if (isAdmin()) {
-      <p class="notice" role="alert">{{ notice }}</p>
-    }
-
-    <div class="filters">
-      <input
-        type="text"
-        placeholder="Tìm theo mã hoặc tên nhà cung cấp..."
-        [value]="q()"
-        (input)="onSearch($event)"
-        (keydown.enter)="onSearchNow()"
-        aria-label="Tìm nhà cung cấp"
-      />
-      <select [value]="statusFilter()" (change)="onStatusChange($event)" aria-label="Lọc theo trạng thái">
-        <option value="">Tất cả trạng thái</option>
-        @for (status of statuses; track status) {
-          <option [value]="status">{{ statusLabel(status) }}</option>
-        }
-      </select>
-      @if (canManage()) {
-        <button type="button" class="push-right" (click)="openCreate()" [disabled]="loading()">
-          <span aria-hidden="true">＋</span> Thêm nhà cung cấp
-        </button>
-      }
-    </div>
-
-    @if (error()) {
-      <p class="error" role="alert">{{ error() }}</p>
-    }
-
-    @if (loading()) {
-      <p class="muted">Đang tải nhà cung cấp…</p>
-    } @else {
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Mã</th>
-              <th scope="col">Tên nhà cung cấp</th>
-              <th scope="col">Liên hệ</th>
-              <th scope="col">Trạng thái</th>
-              <th scope="col">Thao tác</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (supplier of rows(); track supplier.id) {
-              <tr>
-                <td><span class="code">{{ supplier.code }}</span></td>
-                <td>{{ supplier.name }}</td>
-                <td>
-                  <div>{{ supplier.contactName || '—' }}</div>
-                  <div class="muted">{{ supplier.phone || '' }} {{ supplier.email || '' }}</div>
-                </td>
-                <td>
-                  <span
-                    class="badge"
-                    [class.badge-ok]="supplier.status === 'ACTIVE'"
-                    [class.badge-muted]="supplier.status !== 'ACTIVE'"
-                  >
-                    {{ statusLabel(supplier.status) }}
-                  </span>
-                </td>
-                <td>
-                  <div class="btn-group icon-actions">
-                    @if (canManage()) {
-                      <button
-                        type="button"
-                        class="secondary icon-btn"
-                        (click)="openEdit(supplier)"
-                        [disabled]="busy()"
-                        title="Sửa thông tin"
-                        aria-label="Sửa thông tin"
-                      >
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                          <path d="M12 20h9" />
-                          <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
-                        </svg>
-                      </button>
-                      <button
-                        type="button"
-                        class="secondary icon-btn"
-                        (click)="openProducts(supplier)"
-                        [disabled]="busy()"
-                        title="Gán sản phẩm cung ứng"
-                        aria-label="Gán sản phẩm cung ứng"
-                      >
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                          <path d="M21 8l-9-5-9 5 9 5 9-5z" />
-                          <path d="M3 8v8l9 5 9-5V8" />
-                          <path d="M12 13v8" />
-                        </svg>
-                      </button>
-                      @if (supplier.status === 'ACTIVE') {
-                        <button
-                          type="button"
-                          class="danger icon-btn"
-                          (click)="deactivate(supplier)"
-                          [disabled]="busy()"
-                          title="Ngừng hợp tác (Xóa mềm)"
-                          aria-label="Ngừng hợp tác (Xóa mềm)"
-                        >
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M3 6h18" />
-                            <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                            <path d="M10 11v6M14 11v6" />
-                          </svg>
-                        </button>
-                      } @else {
-                        <button
-                          type="button"
-                          class="secondary icon-btn"
-                          (click)="reactivate(supplier)"
-                          [disabled]="busy()"
-                          title="Kích hoạt lại hợp tác"
-                          aria-label="Kích hoạt lại hợp tác"
-                        >
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-                            <path d="M3 3v5h5" />
-                          </svg>
-                        </button>
-                      }
-                    } @else {
-                      <span class="muted">Chỉ xem</span>
-                    }
-                  </div>
-                </td>
-              </tr>
-            } @empty {
-              <tr>
-                <td colspan="5" class="empty">Chưa có nhà cung cấp phù hợp.</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-
-      @if (meta(); as pageMeta) {
-        <div class="pagination">
-          <button
-            type="button"
-            class="secondary btn-sm"
-            (click)="goToPage(pageMeta.page - 1)"
-            [disabled]="pageMeta.page <= 1 || loading()"
-          >
-            ‹ Trang trước
-          </button>
-          <span>Trang {{ pageMeta.page }} · {{ pageMeta.total }} bản ghi</span>
-          <button
-            type="button"
-            class="secondary btn-sm"
-            (click)="goToPage(pageMeta.page + 1)"
-            [disabled]="pageMeta.page * pageMeta.pageSize >= pageMeta.total || loading()"
-          >
-            Trang sau ›
-          </button>
-        </div>
-      }
-    }
-
-    @if (formOpen()) {
-      <div class="modal-backdrop">
-        <div class="modal" role="dialog" aria-modal="true">
-          <div class="modal-head">
-            <h2>{{ editing() ? 'Sửa nhà cung cấp' : 'Thêm nhà cung cấp' }}</h2>
-            <button type="button" class="modal-close" (click)="closeForm()" [disabled]="busy()" aria-label="Đóng">✕</button>
-          </div>
-          @if (formError()) {
-            <p class="error" role="alert">{{ formError() }}</p>
-          }
-          <div class="form-grid">
-            <label class="field">
-              Mã nhà cung cấp
-              <input [value]="form().code" [disabled]="editing() !== null" (input)="patchForm('code', $event)" />
-            </label>
-            <label class="field">
-              Tên nhà cung cấp
-              <input [value]="form().name" (input)="patchForm('name', $event)" />
-            </label>
-            <label class="field">
-              Người liên hệ
-              <input [value]="form().contactName" (input)="patchForm('contactName', $event)" />
-            </label>
-            <label class="field">
-              Điện thoại
-              <input [value]="form().phone" (input)="patchForm('phone', $event)" />
-            </label>
-            <label class="field">
-              Trạng thái hợp tác
-              <select [value]="form().status" (change)="patchForm('status', $event)">
-                <option value="ACTIVE">Đang hợp tác</option>
-                <option value="INACTIVE">Ngừng hợp tác</option>
-              </select>
-            </label>
-            <label class="field span-2">
-              Email
-              <input type="email" [value]="form().email" (input)="patchForm('email', $event)" />
-            </label>
-            <label class="field span-2">
-              Địa chỉ
-              <input [value]="form().address" (input)="patchForm('address', $event)" />
-            </label>
-          </div>
-          <div class="actions">
-            <button type="button" (click)="save()" [disabled]="busy()">
-              {{ busy() ? 'Đang lưu…' : 'Lưu' }}
-            </button>
-            <button type="button" class="secondary" (click)="closeForm()" [disabled]="busy()">Hủy</button>
-          </div>
-        </div>
-      </div>
-    }
-
-    @if (productsOpen()) {
-      <div class="modal-backdrop">
-        <div class="modal" role="dialog" aria-modal="true">
-          <div class="modal-head">
-            <h2>Gán danh mục sản phẩm · {{ productsFor()?.name }}</h2>
-            <button type="button" class="modal-close" (click)="closeProducts()" [disabled]="productsBusy()" aria-label="Đóng">✕</button>
-          </div>
-          @if (productsError()) {
-            <p class="error" role="alert">{{ productsError() }}</p>
-          }
-          @if (productsLoading()) {
-            <p class="muted">Đang tải danh mục…</p>
-          } @else {
-            <datalist id="product-options">
-              @for (code of productOptions(); track code) {
-                <option [value]="code"></option>
-              }
-            </datalist>
-            <div class="section-head">
-              <h3>Danh sách sản phẩm cung ứng</h3>
-              <button type="button" class="secondary btn-sm" (click)="addProductRow()" [disabled]="productsBusy()">
-                ＋ Thêm dòng sản phẩm
-              </button>
-            </div>
-            @for (row of productRows(); track $index) {
-              <div class="row-grid">
-                <input
-                  list="product-options"
-                  placeholder="Chọn hoặc nhập mã sản phẩm"
-                  [value]="row.productId"
-                  (input)="patchProductRow($index, 'productId', $event)"
-                  aria-label="Mã sản phẩm"
-                />
-                <input
-                  placeholder="Mã SKU phía nhà cung cấp"
-                  [value]="row.supplierSku"
-                  (input)="patchProductRow($index, 'supplierSku', $event)"
-                  aria-label="Mã SKU nhà cung cấp"
-                />
-                <button
-                  type="button"
-                  class="danger icon-btn"
-                  (click)="removeProductRow($index)"
-                  [disabled]="productsBusy()"
-                  title="Xóa dòng sản phẩm"
-                  aria-label="Xóa dòng sản phẩm"
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M3 6h18" />
-                    <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                    <path d="M10 11v6M14 11v6" />
-                  </svg>
-                </button>
-              </div>
-            } @empty {
-              <p class="muted">Chưa gán sản phẩm nào.</p>
-            }
-          }
-          <div class="actions">
-            <button type="button" (click)="saveProducts()" [disabled]="productsBusy() || productsLoading()">
-              {{ productsBusy() ? 'Đang lưu…' : 'Lưu danh mục' }}
-            </button>
-            <button type="button" class="secondary" (click)="closeProducts()" [disabled]="productsBusy()">Đóng</button>
-          </div>
-        </div>
-      </div>
-    }
-  `,
+  templateUrl: './supplier-list.component.html',
+  styleUrl: './supplier-list.component.css',
 })
 export class SupplierListComponent implements OnDestroy {
   private readonly api = inject(SupplyApiService);
@@ -376,7 +87,7 @@ export class SupplierListComponent implements OnDestroy {
     this.scheduleSearch();
   }
 
-  /** Nhấn Enter trong ô tìm kiếm: tìm ngay, không chờ debounce. */
+
   onSearchNow(): void {
     this.scheduleSearch(true);
   }
@@ -386,13 +97,13 @@ export class SupplierListComponent implements OnDestroy {
     this.applyFilters();
   }
 
-  /** Đặt lại về trang 1 rồi tải lại danh sách theo bộ lọc hiện tại. */
+
   applyFilters(): void {
     this.page.set(1);
     this.load();
   }
 
-  /** Tìm kiếm tự động: debounce 300ms để không gọi API liên tục khi đang gõ. */
+
   private scheduleSearch(immediate = false): void {
     if (this.searchTimer !== undefined) {
       clearTimeout(this.searchTimer);
@@ -530,7 +241,7 @@ export class SupplierListComponent implements OnDestroy {
     });
   }
 
-  /** Ngừng hợp tác (xóa mềm): chỉ đổi trạng thái sang INACTIVE, giữ nguyên lịch sử. */
+
   deactivate(supplier: Supplier): void {
     if (this.busy()) {
       return;
@@ -554,7 +265,7 @@ export class SupplierListComponent implements OnDestroy {
     });
   }
 
-  /** Kích hoạt lại hợp tác: đưa nhà cung cấp từ INACTIVE về ACTIVE. */
+
   reactivate(supplier: Supplier): void {
     if (this.busy()) {
       return;
@@ -647,7 +358,7 @@ export class SupplierListComponent implements OnDestroy {
     });
   }
 
-  /** Nạp một lần danh sách mã hàng gợi ý (tồn kho + danh mục) cho ô chọn sản phẩm. */
+
   private loadProductOptions(): void {
     if (this.productOptionsLoaded) {
       return;

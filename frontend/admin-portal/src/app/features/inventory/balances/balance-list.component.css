@@ -1,0 +1,18 @@
+.toolbar > .checkbox, .filters > .checkbox { flex: 0 0 auto; }
+.stats { display: flex; flex-wrap: wrap; gap: .85rem; margin-bottom: 1rem; }
+.stat {
+  flex: 1 1 13rem; display: flex; flex-direction: column; gap: .2rem;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: .8rem 1rem; box-shadow: var(--shadow-sm);
+}
+.stat-label { font-size: .72rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.stat-value { font-size: 1.5rem; font-weight: 700; color: var(--brand-700); font-variant-numeric: tabular-nums; }
+.stat-warn { border-color: #fde68a; background: var(--warn-bg); }
+.stat-warn .stat-value { color: var(--warn-fg); }
+.checkbox { display: inline-flex; gap: .4rem; align-items: center; font-weight: 500; color: var(--ink-soft); }
+.checkbox input { margin: 0; }
+tbody tr.low td { background: #fff7ed; }
+tbody tr.low:hover td { background: #ffedd5; }
+.available { font-weight: 700; color: var(--brand-700); font-variant-numeric: tabular-nums; }
+
+:host { display: block; }

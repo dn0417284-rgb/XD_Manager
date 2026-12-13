@@ -4,8 +4,8 @@ import { PaymentDatabase } from '../../database/database.module';
 import { PaymentJournal } from '../../database/payment-journal';
 import { requireRole } from '../../payment.auth';
 import type { Actor } from '../../payment.types';
-import { PaymentsService } from '../payments/payments.service';
 import { PaymentsRepository } from '../payments/payments.repository';
+import { accessiblePayment } from '../payments/payment-access';
 import { Collection } from '../payments/entities/collection.entity';
 import { AttemptsRepository } from './attempts.repository';
 import { PaymentAttempt } from './entities/payment-attempt.entity';
@@ -16,12 +16,30 @@ import { MomoAdapter } from '../../integrations/momo/momo.adapter';
 @Injectable()
 export class AttemptsService {
   constructor(private readonly db: PaymentDatabase, private readonly repo: AttemptsRepository,
-    private readonly payments: PaymentsService, private readonly paymentRepo: PaymentsRepository,
+    private readonly paymentRepo: PaymentsRepository,
     private readonly journal: PaymentJournal, readonly momo: MomoAdapter) {}
+  async createForOrder(orderId: string, dto: CreateAttemptDto, actor: Actor) {
+    requireRole(actor, 'CUSTOMER');
+    const payment = await this.db.read(async m => {
+      const p = await this.paymentRepo.byOrder(m, orderId);
+      if (!p) throw new NotFoundException('Không tìm thấy thanh toán cho đơn.');
+      await accessiblePayment(m, this.paymentRepo, p.id, actor);
+      return p;
+    });
+    return this.create(payment.id, dto, actor);
+  }
+  async createForInternalOrder(orderId: string, dto: CreateAttemptDto) {
+    const payment = await this.db.read(async m => {
+      const p = await this.paymentRepo.byOrder(m, orderId);
+      if (!p) throw new NotFoundException('Không tìm thấy thanh toán cho đơn.');
+      return p;
+    });
+    return this.create(payment.id, dto, { id: 'sales-service', role: 'INTERNAL' });
+  }
   async create(id: string, dto: CreateAttemptDto, actor: Actor) {
     requireRole(actor, 'CUSTOMER', 'INTERNAL');
     const prepared = await this.db.write(async m => {
-      const p = await this.payments.accessible(m, id, actor);
+      const p = await accessiblePayment(m, this.paymentRepo, id, actor);
       const old = await this.repo.byRequest(m, dto.requestId);
       if (old) {
         if (old.paymentId !== id) throw new ConflictException('requestId đã dùng cho thanh toán khác.');
@@ -38,12 +56,12 @@ export class AttemptsService {
     });
     if (!prepared.fresh) return prepared.attempt;
     try {
-      const result = await this.momo.create(prepared.attempt.id, prepared.attempt.requestId, prepared.payment.amount);
+      const result = await this.momo.create(prepared.attempt.id, prepared.attempt.requestId, prepared.payment.amount, prepared.payment.orderId);
       return await this.db.write(async m => {
         const a = (await this.repo.find(m, prepared.attempt.id))!;
         if (a.status === 'CREATING') a.status = 'PENDING';
         a.payUrl = result.payUrl; await this.repo.save(m, a);
-        return { ...a, simulated: result.simulated };
+        return { ...a, simulated: result.simulated, paymentUrl: result.payUrl ?? null };
       });
     } catch (error) {
       await this.db.write(async m => {
@@ -58,7 +76,7 @@ export class AttemptsService {
     return this.db.write(async m => {
       const a = await this.repo.find(m, attemptId);
       if (!a) throw new NotFoundException('Không tìm thấy lần thử.');
-      const p = await this.payments.accessible(m, a.paymentId, actor);
+      const p = await accessiblePayment(m, this.paymentRepo, a.paymentId, actor);
       if (data.orderId !== a.id || (verifyRequest && data.requestId !== a.requestId) || data.amount !== p.amount)
         throw new ConflictException('Kết quả không khớp mã tham chiếu hoặc số tiền.');
       if (data.resultCode !== 0) {
@@ -96,7 +114,7 @@ export class AttemptsService {
     const a = await this.db.read(async m => {
       const row = await this.repo.find(m, id);
       if (!row) throw new NotFoundException('Không tìm thấy lần thử.');
-      await this.payments.accessible(m, row.paymentId, actor); return row;
+      await accessiblePayment(m, this.paymentRepo, row.paymentId, actor); return row;
     });
     const data = await this.momo.query(a.id, randomUUID());
     if (data.partnerCode !== process.env.MOMO_PARTNER_CODE) throw new ConflictException('Sai partnerCode.');
@@ -108,7 +126,7 @@ export class AttemptsService {
     const prepared = await this.db.read(async m => {
       const a = await this.repo.find(m, id);
       if (!a) throw new NotFoundException('Không tìm thấy lần thử.');
-      return { a, p: await this.payments.accessible(m, a.paymentId, actor) };
+      return { a, p: await accessiblePayment(m, this.paymentRepo, a.paymentId, actor) };
     });
     return this.result(id, { orderId: id, requestId: prepared.a.requestId, amount: prepared.p.amount,
       resultCode: dto.resultCode ?? 0, transId: dto.transactionId }, actor);

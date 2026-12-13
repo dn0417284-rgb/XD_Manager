@@ -6,7 +6,7 @@ export class CustomerEntity {
   @PrimaryColumn({ type: 'char', length: 36 })
   id!: string;
 
-  // Logical reference to Identity.users.id. Cross-schema foreign keys are intentionally omitted.
+
   @Column({ name: 'user_id', type: 'char', length: 36, unique: true })
   userId!: string;
 

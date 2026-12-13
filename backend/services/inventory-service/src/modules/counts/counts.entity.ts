@@ -1,6 +1,6 @@
 import { Column, Entity, Index, PrimaryColumn, PrimaryGeneratedColumn } from 'typeorm';
 
-/** Trạng thái phiếu kiểm kê: DRAFT → COUNTED → APPROVED → APPLYING → APPLIED, hoặc hủy. */
+
 export const COUNT_STATUSES = [
   'DRAFT',
   'COUNTED',
@@ -11,10 +11,10 @@ export const COUNT_STATUSES = [
 ] as const;
 export type CountStatus = (typeof COUNT_STATUSES)[number];
 
-/**
- * Phiếu kiểm kê kho. Chỉ OWNER được duyệt (APPROVED) và áp dụng (APPLIED).
- * UNIQUE (code) và UNIQUE (operation_id) chống tạo lệnh áp dụng hai lần.
- */
+
+
+
+
 @Entity('stock_counts')
 @Index('idx_stock_counts_status_created', ['status', 'createdAt'])
 export class StockCountEntity {
@@ -58,16 +58,16 @@ export class StockCountEntity {
   updatedAt!: Date;
 }
 
-/**
- * Dòng kiểm kê: snapshot system_qty tại thời điểm mở phiếu và counted_qty thực đếm.
- * Chênh lệch (counted_qty - system_qty) trở thành adjustment khi áp dụng.
- */
+
+
+
+
 @Entity('stock_count_items')
 export class StockCountItemEntity {
   @PrimaryColumn({ name: 'count_id', type: 'char', length: 36 })
   countId!: string;
 
-  @PrimaryColumn({ name: 'product_id', type: 'char', length: 36 })
+  @PrimaryColumn({ name: 'product_id', type: 'varchar', length: 32, collation: 'utf8mb4_0900_as_cs' })
   productId!: string;
 
   @Column({ name: 'system_qty', type: 'decimal', precision: 18, scale: 3, default: 0 })
@@ -86,7 +86,7 @@ export class StockCountItemEntity {
   updatedAt!: Date;
 }
 
-/** Bản ghi điều chỉnh sinh ra khi áp dụng phiếu kiểm kê; UNIQUE theo count/operation. */
+
 @Entity('stock_adjustments')
 export class StockAdjustmentEntity {
   @PrimaryGeneratedColumn('uuid', { name: 'id' })
@@ -108,13 +108,13 @@ export class StockAdjustmentEntity {
   createdAt!: Date;
 }
 
-/**
- * Khóa mềm theo sản phẩm trong lúc kiểm kê (lease). Khi còn hiệu lực,
- * mọi thao tác giữ/nhập/xuất lên sản phẩm đó bị chặn (INVENTORY_LOCKED).
- */
+
+
+
+
 @Entity('inventory_locks')
 export class InventoryLockEntity {
-  @PrimaryColumn({ name: 'product_id', type: 'char', length: 36 })
+  @PrimaryColumn({ name: 'product_id', type: 'varchar', length: 32, collation: 'utf8mb4_0900_as_cs' })
   productId!: string;
 
   @Column({ name: 'count_id', type: 'char', length: 36 })

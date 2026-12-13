@@ -16,10 +16,10 @@ export interface IdempotencyContext {
 
 const DEFAULT_TTL_SECONDS = 24 * 60 * 60;
 
-/**
- * Idempotency scope (actor_id, route, key). Gửi lại cùng key/payload trả cùng
- * kết quả; khác payload trả 409 IDEMPOTENCY_CONFLICT; đang xử lý trả OPERATION_PENDING.
- */
+
+
+
+
 @Injectable()
 export class IdempotencyService {
   constructor(

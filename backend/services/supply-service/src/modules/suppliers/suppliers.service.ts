@@ -41,7 +41,7 @@ export class SuppliersService {
     if (query.status) {
       builder.andWhere('supplier.status = :status', { status: query.status });
     }
-    // Tìm kiếm từ khóa tự nhiên: khớp gần đúng mã hoặc tên nhà cung cấp.
+
     const term = query.q?.trim();
     if (term) {
       builder.andWhere('(supplier.name LIKE :term OR supplier.code LIKE :term)', {
@@ -58,7 +58,7 @@ export class SuppliersService {
     return listResponse(rows.map(toSupplierDto), { page, pageSize, total });
   }
 
-  /** Mảng phẳng cho admin-portal legacy GET /api/suppliers (qua Gateway). */
+
   async listAll(): Promise<SupplierDto[]> {
     const rows = await this.suppliers.find({ order: { createdAt: 'DESC' } });
     return rows.map(toSupplierDto);
@@ -69,7 +69,7 @@ export class SuppliersService {
     return toSupplierDto(entity);
   }
 
-  /** Danh mục sản phẩm cung ứng hiện tại của nhà cung cấp (để gán lại trong giao diện). */
+
   async listProducts(id: string): Promise<SupplierProductDto[]> {
     await this.requireSupplier(id);
     const rows = await this.supplierProducts.find({
@@ -173,7 +173,7 @@ export class SuppliersService {
     return toSupplierDto(entity);
   }
 
-  /** Thay toàn bộ danh sách sản phẩm cung ứng của nhà cung cấp. */
+
   async replaceProducts(
     id: string,
     dto: ReplaceSupplierProductsDto,

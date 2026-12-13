@@ -10,7 +10,7 @@ import {
   SupplierProductEntity,
 } from '../modules/suppliers/suppliers.entity';
 
-/** Danh sách entity của schema xd_supply (nghiệp vụ + hạ tầng). */
+
 export const supplyEntities = [
   SupplierEntity,
   SupplierProductEntity,
@@ -24,10 +24,6 @@ export const supplyEntities = [
 
 export const supplyMigrations = [`${__dirname}/migrations/*{.ts,.js}`];
 
-/**
- * Tùy chọn kết nối dùng chung cho cả Nest (TypeOrmModule) và migration CLI.
- * `synchronize=false` — schema chỉ thay đổi qua migration.
- */
 export function buildDataSourceOptions(): DataSourceOptions {
   const url = process.env.DATABASE_URL;
   if (!url) {
@@ -43,7 +39,7 @@ export function buildDataSourceOptions(): DataSourceOptions {
     migrationsTableName: 'typeorm_migrations',
     synchronize: false,
     charset: 'utf8mb4',
-    // mysql2: ghi/đọc DATETIME theo UTC để nhất quán quy ước DATETIME(3) UTC.
+
     extra: { timezone: 'Z', connectionLimit: 10 },
   };
 }

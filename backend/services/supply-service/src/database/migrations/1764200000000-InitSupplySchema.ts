@@ -1,19 +1,19 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
 
-/**
- * Baseline schema xd_supply theo docs/05-thiet-ke-du-lieu.md.
- *
- * Quy ước kiểu dữ liệu:
- * - PK CHAR(36) UUID; mã hiển thị riêng UNIQUE.
- * - Số lượng DECIMAL(18,3); tiền tệ DECIMAL(20,0) VND.
- * - Thời gian DATETIME(3) lưu UTC (ứng dụng ghi giá trị UTC, không dùng NOW()).
- * - FK chỉ trong schema xd_supply; mã tham chiếu chéo schema không tạo FK.
- */
+
+
+
+
+
+
+
+
+
 export class InitSupplySchema1764200000000 implements MigrationInterface {
   name = 'InitSupplySchema1764200000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
-    // --- Nghiệp vụ: nhà cung cấp -------------------------------------------
+
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS \`suppliers\` (
         \`id\` CHAR(36) NOT NULL,
@@ -38,7 +38,7 @@ export class InitSupplySchema1764200000000 implements MigrationInterface {
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS \`supplier_products\` (
         \`supplier_id\` CHAR(36) NOT NULL,
-        \`product_id\` CHAR(36) NOT NULL,
+        \`product_id\` VARCHAR(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_cs NOT NULL,
         \`supplier_sku\` VARCHAR(100) NULL,
         \`created_at\` DATETIME(3) NOT NULL,
         PRIMARY KEY (\`supplier_id\`, \`product_id\`),
@@ -48,7 +48,7 @@ export class InitSupplySchema1764200000000 implements MigrationInterface {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
     `);
 
-    // --- Nghiệp vụ: phiếu nhập ---------------------------------------------
+
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS \`receipts\` (
         \`id\` CHAR(36) NOT NULL,
@@ -80,7 +80,7 @@ export class InitSupplySchema1764200000000 implements MigrationInterface {
       CREATE TABLE IF NOT EXISTS \`receipt_items\` (
         \`id\` CHAR(36) NOT NULL,
         \`receipt_id\` CHAR(36) NOT NULL,
-        \`product_id\` CHAR(36) NOT NULL,
+        \`product_id\` VARCHAR(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_cs NOT NULL,
         \`product_name\` VARCHAR(255) NOT NULL,
         \`unit_name\` VARCHAR(50) NOT NULL,
         \`planned_qty\` DECIMAL(18,3) NOT NULL DEFAULT 0,
@@ -99,7 +99,7 @@ export class InitSupplySchema1764200000000 implements MigrationInterface {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
     `);
 
-    // --- Hạ tầng bền vững ---------------------------------------------------
+
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS \`outbox_messages\` (
         \`id\` CHAR(36) NOT NULL,

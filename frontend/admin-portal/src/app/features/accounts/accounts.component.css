@@ -1,0 +1,577 @@
+.status-label-inactive {
+  background: #fbeeed;
+  color: #973c32;
+}
+
+.account-create {
+  margin-bottom: 1.8rem;
+}
+
+.account-create-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: .85rem;
+}
+
+.account-create-grid label {
+  display: grid;
+  gap: .4rem;
+  font-size: .87rem;
+}
+
+.account-table small {
+  display: block;
+  margin-top: .25rem;
+  color: var(--muted);
+}
+
+.table-actions, .inline-edit, .inline-reset {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .45rem;
+}
+
+.inline-reset {
+  margin-top: .7rem;
+}
+
+.inline-reset label {
+  flex-basis: 100%;
+  font-size: .84rem;
+}
+
+.inline-reset input {
+  width: min(100%, 15rem);
+}
+
+.table-count {
+  color: var(--muted);
+  font-size: .86rem;
+}
+.admin-accounts-page {
+  --account-accent: #b94b1a;
+}
+
+.admin-accounts-page.account-owner-view {
+  --account-accent: #27735f;
+}
+
+.account-page-heading {
+  align-items: center;
+}
+
+.account-page-heading .admin-page-eyebrow {
+  color: var(--account-accent);
+}
+
+.account-role-chip {
+  display: inline-flex;
+  min-height: 2rem;
+  align-items: center;
+  gap: .45rem;
+  border: 1px solid #e3e9eb;
+  border-radius: 2rem;
+  background: #fff;
+  padding: .35rem .65rem;
+  color: #536870;
+  font-size: .62rem;
+  font-weight: 720;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+
+.account-role-chip i {
+  width: .42rem;
+  height: .42rem;
+  border-radius: 50%;
+  background: var(--account-accent);
+}
+
+.account-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .8rem;
+}
+
+.account-stats article {
+  display: grid;
+  min-height: 5.7rem;
+  grid-template-columns: 2.6rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .75rem;
+  border: 1px solid #e2e8eb;
+  border-radius: .8rem;
+  background: #fff;
+  padding: .85rem 1rem;
+  box-shadow: 0 3px 12px rgb(22 45 59 / 3%);
+}
+
+.account-stat-icon {
+  display: grid;
+  width: 2.45rem;
+  height: 2.45rem;
+  place-items: center;
+  border-radius: .7rem;
+  background: #fff0e7;
+  color: var(--account-accent);
+}
+
+.account-stat-icon svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.account-stat-active {
+  background: #edf6f0;
+  color: #32744f;
+}
+
+.account-stat-password {
+  background: #f2f2f8;
+  color: #5b6085;
+}
+
+.account-stats article>span:nth-child(2) {
+  display: grid;
+  gap: .1rem;
+}
+
+.account-stats small {
+  color: #718189;
+  font-size: .68rem;
+}
+
+.account-stats strong {
+  color: #243d49;
+  font-size: 1.2rem;
+  font-weight: 760;
+  letter-spacing: -.035em;
+  line-height: 1.25;
+}
+
+.account-stats em {
+  color: #87949a;
+  font-size: .62rem;
+  font-style: normal;
+  text-align: right;
+}
+
+.admin-accounts-page .account-create {
+  border-color: #e0e7ea;
+}
+
+.admin-accounts-page .account-create-heading {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin-bottom: 1rem;
+}
+
+.account-create-icon {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  place-items: center;
+  border-radius: .72rem;
+  background: color-mix(in srgb, var(--account-accent) 11%, white);
+  color: var(--account-accent);
+}
+
+.account-create-icon svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.account-create-heading h2 {
+  margin: 0;
+  color: var(--brand);
+  font-size: .95rem;
+  font-weight: 730;
+}
+
+.account-create-heading small {
+  display: block;
+  margin-top: .2rem;
+  color: #7a8990;
+  font-size: .7rem;
+}
+
+.admin-accounts-page .account-table-section {
+  padding: 0;
+}
+
+.account-list-heading {
+  display: flex;
+  min-height: 5.3rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.2rem;
+}
+
+.account-list-heading h2 {
+  margin: 0;
+  color: var(--brand);
+  font-size: 1rem;
+  font-weight: 730;
+  letter-spacing: -.02em;
+}
+
+.account-list-heading p {
+  margin: .2rem 0 0;
+  color: #76868d;
+  font-size: .68rem;
+}
+
+.account-list-heading .admin-page-eyebrow {
+  margin-bottom: .25rem;
+  color: var(--account-accent);
+  font-size: .58rem;
+}
+
+.account-list-heading .button-secondary {
+  display: inline-flex;
+  min-height: 2.45rem;
+  align-items: center;
+  gap: .4rem;
+  font-size: .72rem;
+}
+
+.account-list-heading .button-secondary svg {
+  width: .95rem;
+  height: .95rem;
+}
+
+.admin-accounts-page .account-table-section>.table-wrap {
+  margin: 0 1rem;
+}
+
+.admin-accounts-page .account-table {
+  min-width: 42rem;
+}
+
+.admin-accounts-page .account-table th, .admin-accounts-page .account-table td {
+  padding: .75rem .9rem;
+}
+
+.admin-accounts-page .account-table .table-actions {
+  flex-wrap: nowrap;
+}
+
+.admin-accounts-page .account-table .table-actions button {
+  min-height: 2.15rem;
+  padding: .35rem .5rem;
+  font-size: .65rem;
+  white-space: nowrap;
+}
+
+.admin-accounts-page .account-table .status-label {
+  white-space: nowrap;
+}
+
+.admin-accounts-page .account-table th {
+  border-bottom-color: #e6ecee;
+}
+
+.admin-accounts-page .account-table tbody tr:hover {
+  background: #fbfcfc;
+}
+
+.managed-account {
+  display: flex;
+  min-width: 12rem;
+  align-items: center;
+  gap: .65rem;
+}
+
+.managed-account-avatar {
+  display: grid;
+  width: 2.2rem;
+  height: 2.2rem;
+  flex: none;
+  place-items: center;
+  border: 1px solid #e8edef;
+  border-radius: .7rem;
+  background: #f4f7f8;
+  color: var(--account-accent);
+  font-size: .78rem;
+  font-weight: 750;
+}
+
+.managed-account-details {
+  display: grid;
+  min-width: 0;
+  gap: .12rem;
+}
+
+.managed-account-details strong {
+  max-width: 15rem;
+  overflow: hidden;
+  color: #2c4652;
+  font-size: .77rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.managed-account-details small {
+  max-width: 16rem;
+  overflow: hidden;
+  color: #77868d;
+  font-size: .67rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.managed-account-edit {
+  display: grid;
+  min-width: 12rem;
+  gap: .35rem;
+}
+
+.managed-account-edit input {
+  min-height: 2.35rem;
+  padding: .4rem .55rem;
+  font-size: .74rem;
+}
+
+.managed-account-edit .inline-edit {
+  gap: .3rem;
+}
+
+.managed-account-edit button {
+  min-height: 1.9rem;
+  padding: .28rem .5rem;
+  font-size: .68rem;
+}
+
+.account-password-state {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  color: #50666f;
+  font-size: .68rem;
+  white-space: nowrap;
+}
+
+.account-password-state i {
+  width: .42rem;
+  height: .42rem;
+  border-radius: 50%;
+  background: #60a177;
+}
+
+.account-password-state.awaiting {
+  color: #866322;
+}
+
+.account-password-state.awaiting i {
+  background: #d0a13d;
+}
+
+.admin-accounts-page .table-count {
+  margin: .65rem 1.1rem .85rem;
+  color: #77868d;
+  font-size: .68rem;
+}
+
+.admin-accounts-page .empty-state {
+  margin: 0 1rem 1rem;
+  border-color: #e2e9eb;
+  background: #fafcfc;
+}
+
+.admin-accounts-page .notice {
+  margin: 0;
+}
+
+@media (max-width: 1100px) {
+  .account-stats article {
+    grid-template-columns: 2.35rem minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1100px) {
+
+  .account-stats em {
+    grid-column: 2;
+    text-align: left;
+  }
+}
+
+@media (max-width: 1100px) {
+
+  .admin-accounts-page .account-table {
+    min-width: 0;
+    table-layout: fixed;
+  }
+}
+
+@media (max-width: 1100px) {
+
+  .admin-accounts-page .account-table th, .admin-accounts-page .account-table td {
+    padding-inline: .45rem;
+  }
+}
+
+@media (max-width: 1100px) {
+
+  .admin-accounts-page .managed-account {
+    min-width: 0;
+    gap: .45rem;
+  }
+}
+
+@media (max-width: 1100px) {
+
+  .admin-accounts-page .managed-account-details small {
+    max-width: 9.5rem;
+  }
+}
+
+@media (max-width: 1100px) {
+
+  .admin-accounts-page.account-owner-view .account-table .table-actions {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .3rem;
+  }
+}
+
+@media (max-width: 1100px) {
+
+  .admin-accounts-page .account-table .table-actions button {
+    padding-inline: .4rem;
+    font-size: .61rem;
+  }
+}
+
+@media (max-width: 760px) {
+
+  .account-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+
+  .account-role-chip {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+
+  .admin-accounts-page .account-create-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+
+  .account-list-heading {
+    align-items: flex-start;
+  }
+}
+
+.admin-accounts-page .account-create {
+  margin-bottom: 0;
+  border: 1px solid #e0e7ea;
+  border-radius: .9rem;
+  background: #fff;
+  padding: 1.2rem;
+  box-shadow: 0 5px 18px rgb(22 45 59 / 4%);
+}
+
+.admin-accounts-page .account-create-grid {
+  align-items: end;
+  gap: .8rem;
+}
+
+.admin-accounts-page .account-create-grid label {
+  gap: .48rem;
+  color: #3b515b;
+  font-size: .75rem;
+  font-weight: 670;
+}
+
+.admin-accounts-page .account-create-grid input {
+  min-height: 2.8rem;
+  border-color: #d5dfe3;
+  border-radius: .55rem;
+  font-size: .8rem;
+}
+
+.admin-accounts-page .account-create-grid button {
+  min-height: 2.8rem;
+  border-radius: .55rem;
+  font-size: .75rem;
+  white-space: nowrap;
+}
+
+.admin-accounts-page .field-hint {
+  margin-top: .8rem;
+  color: #76868d;
+  font-size: .7rem;
+  line-height: 1.5;
+}
+
+.admin-accounts-page .account-table-section {
+  overflow: hidden;
+  border: 1px solid #e0e7ea;
+  border-radius: .9rem;
+  background: white;
+  padding: 1.1rem;
+  box-shadow: 0 5px 18px rgb(22 45 59 / 4%);
+}
+
+.admin-accounts-page .account-table-section .section-heading {
+  margin-bottom: .7rem;
+}
+
+.admin-accounts-page .table-wrap {
+  border-color: #e6ecee;
+  border-radius: .65rem;
+}
+
+.admin-accounts-page table th {
+  background: #f8fafb;
+  color: #708088;
+  font-size: .67rem;
+  letter-spacing: .035em;
+}
+
+.admin-accounts-page table td {
+  color: #334a54;
+  font-size: .78rem;
+}
+
+.admin-accounts-page .field-hint {
+  margin-bottom: 0;
+}
+
+@media (max-width: 1000px) {
+
+  .account-create-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+
+  .account-create-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+
+  .account-create-grid>button {
+    justify-self: start;
+  }
+}
+
+:host { display: block; }

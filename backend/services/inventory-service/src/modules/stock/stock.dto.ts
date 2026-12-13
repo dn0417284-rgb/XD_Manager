@@ -29,7 +29,7 @@ import {
   type StockMovementEntity,
 } from './stock.entity';
 
-// --- Request DTO -----------------------------------------------------------
+
 
 export class ListBalancesQueryDto {
   @IsOptional()
@@ -44,13 +44,13 @@ export class ListBalancesQueryDto {
   @Min(1)
   pageSize?: number;
 
-  /** Tìm gần đúng theo mã sản phẩm (LIKE %productId%), không bắt buộc là UUID. */
+
   @IsOptional()
   @IsString()
   @MaxLength(100)
   productId?: string;
 
-  /** Chỉ trả các dòng có khả dụng <= min_stock (cảnh báo tồn thấp). */
+
   @IsOptional()
   @Transform(({ value }) => value === true || value === 'true' || value === '1')
   @IsBoolean()
@@ -83,7 +83,7 @@ export class ListMovementsQueryDto {
   @Min(1)
   pageSize?: number;
 
-  /** Tìm gần đúng theo mã sản phẩm hoặc ghi chú biến động (LIKE). */
+
   @IsOptional()
   @IsString()
   @MaxLength(100)
@@ -97,7 +97,7 @@ export class ListMovementsQueryDto {
   @IsIn(MOVEMENT_TYPES)
   movementType?: MovementType;
 
-  /** Lọc [from, to) theo thời gian phát sinh; ISO 8601 UTC. */
+
   @IsOptional()
   @IsISO8601()
   from?: string;
@@ -108,7 +108,9 @@ export class ListMovementsQueryDto {
 }
 
 export class OpeningLineDto {
-  @IsUUID()
+  @IsString()
+  @MaxLength(32)
+  @Matches(/^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/)
   productId!: string;
 
   @ToDecimalString()
@@ -116,7 +118,7 @@ export class OpeningLineDto {
   @Matches(POSITIVE_QUANTITY_PATTERN, { message: POSITIVE_QUANTITY_MESSAGE })
   quantity!: string;
 
-  /** Ngưỡng tồn tối thiểu; mặc định 0. */
+
   @IsOptional()
   @ToDecimalString()
   @IsString()
@@ -137,7 +139,7 @@ export class CreateOpeningDto {
   lines!: OpeningLineDto[];
 }
 
-// --- Response DTO ----------------------------------------------------------
+
 
 export interface StockBalanceDto {
   readonly productId: string;
@@ -168,7 +170,7 @@ export interface OpeningResultDto {
   readonly lines: { productId: string; quantity: string; minStock: string | null }[];
 }
 
-/** Tương thích legacy cho admin-portal (GET /api/stock): mảng phẳng theo sản phẩm. */
+
 export interface LegacyStockDto {
   readonly productId: string;
   readonly onHand: string;
@@ -178,14 +180,14 @@ export interface LegacyStockDto {
   readonly lowStock: boolean;
 }
 
-// --- Mappers ---------------------------------------------------------------
 
-/** Khả dụng = tồn thực tế - đã giữ; dùng Decimal để giữ đúng scale DECIMAL(18,3). */
+
+
 function availableOf(entity: Pick<StockBalanceEntity, 'onHand' | 'reserved'>): string {
   return new Decimal(entity.onHand).minus(new Decimal(entity.reserved)).toFixed(3);
 }
 
-/** Chính sách ngưỡng tồn tối thiểu: chỉ cảnh báo khi min_stock > 0 và khả dụng <= min_stock. */
+
 export function isLowStock(
   entity: Pick<StockBalanceEntity, 'onHand' | 'reserved' | 'minStock'>,
 ): boolean {

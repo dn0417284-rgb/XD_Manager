@@ -13,9 +13,9 @@ export interface RequestWithId extends Request {
   requestId?: string;
 }
 
-/**
- * Gắn requestId cho mỗi yêu cầu và bổ sung vào envelope phản hồi thành công.
- */
+
+
+
 @Injectable()
 export class RequestIdInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
