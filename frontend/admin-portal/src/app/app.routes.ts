@@ -5,7 +5,7 @@ export interface Page {
   path: string;
   title: string;
   endpoint: string;
-  icon: 'catalog' | 'inventory' | 'orders' | 'shipping' | 'supply' | 'roles' | 'reports';
+  icon: 'catalog' | 'inventory' | 'orders' | 'shipping' | 'supply' | 'reports';
   roles: AppRole[];
   component?: 'catalog' | 'balances' | 'movements' | 'counts' | 'suppliers' | 'receipts' | 'sales-report' | 'orders' | 'shipping';
   columns: { field: string; label: string; currency?: boolean }[];
@@ -37,9 +37,6 @@ export const pages: Page[] = [
   { path: 'receipts', title: 'Phiếu nhập hàng', endpoint: 'v1/receipts', component: 'receipts', icon: 'supply', columns: [
     { field: 'id', label: 'Mã phiếu' }, { field: 'status', label: 'Trạng thái' },
   ], roles: ['OWNER', 'WAREHOUSE'] },
-  { path: 'roles', title: 'Vai trò', endpoint: 'roles', icon: 'roles', columns: [
-    { field: 'id', label: 'Mã' }, { field: 'name', label: 'Vai trò mẫu' },
-  ], roles: ['ADMIN'] },
   { path: 'reports', title: 'Báo cáo', endpoint: 'sales-reports', component: 'sales-report', icon: 'reports', columns: [
     { field: 'orderCount', label: 'Số đơn' }, { field: 'orderTotal', label: 'Tổng giá trị đơn', currency: true },
   ], roles: ['ADMIN', 'OWNER'] },

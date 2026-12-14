@@ -1,4 +1,3 @@
-
 import {
   BadGatewayException,
   BadRequestException,
@@ -143,13 +142,16 @@ export class MomoAdapter {
   }
   private async post(path: string, payload: unknown) {
     try {
-      const response = await fetch(`https://test-payment.momo.vn/v2/gateway/api/${path}`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(35_000),
-        redirect: "error",
-      });
+      const response = await fetch(
+        `https://test-payment.momo.vn/v2/gateway/api/${path}`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(35_000),
+          redirect: "error",
+        },
+      );
       if (!response.ok) throw new Error("Provider HTTP error");
       return body(await response.json());
     } catch {

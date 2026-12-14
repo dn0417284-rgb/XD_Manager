@@ -19,7 +19,7 @@ export class AppComponent {
     return pages.filter(page => ['catalog', 'inventory', 'movements', 'counts', 'orders', 'shipping', 'purchasing', 'receipts'].includes(page.path) && page.roles.some(role => this.auth.hasRole(role)));
   }
   get insightPages() {
-    return pages.filter(page => ['reports', 'roles'].includes(page.path) && page.roles.some(role => this.auth.hasRole(role)));
+    return pages.filter(page => page.path === 'reports' && page.roles.some(role => this.auth.hasRole(role)));
   }
 
   constructor() {

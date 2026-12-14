@@ -1,21 +1,25 @@
-import type { Payment } from '../entities/payment.entity';
-
+import type { Payment } from "../entities/payment.entity";
 
 export class PaymentResponseDto {
   id!: string;
   orderId!: string;
   customerId!: string;
   amount!: number;
-  method!: Payment['method'];
-  status!: Payment['status'];
+  method!: Payment["method"];
+  status!: Payment["status"];
   expiresAt!: string;
   createdAt!: string;
 
   static from(payment: Payment): PaymentResponseDto {
     return Object.assign(new PaymentResponseDto(), {
-      id: payment.id, orderId: payment.orderId, customerId: payment.customerId,
-      amount: payment.amount, method: payment.method, status: payment.status,
-      expiresAt: payment.expiresAt, createdAt: payment.createdAt,
+      id: payment.id,
+      orderId: payment.orderId,
+      customerId: payment.customerId,
+      amount: payment.amount,
+      method: payment.method,
+      status: payment.status,
+      expiresAt: payment.expiresAt,
+      createdAt: payment.createdAt,
     });
   }
 }

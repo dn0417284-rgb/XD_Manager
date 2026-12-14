@@ -1,87 +1,159 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
-import { EntityManager } from 'typeorm';
-import { PaymentDatabase } from '../../database/database.module';
-import { PaymentJournal } from '../../database/payment-journal';
-import { requireRole } from '../../payment.auth';
-import type { Actor } from '../../payment.types';
-import { Payment } from './entities/payment.entity';
-import { PaymentsRepository } from './payments.repository';
-import { AttemptsRepository } from '../attempts/attempts.repository';
-import { RefundsRepository } from '../refunds/refunds.repository';
-import { CreatePaymentDto } from './dto/create-payment.dto';
-import { CancelPaymentDto } from './dto/cancel-payment.dto';
-import { accessiblePayment } from './payment-access';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
+import { randomUUID } from "node:crypto";
+import { EntityManager } from "typeorm";
+import { PaymentDatabase } from "../../database/database.module";
+import { PaymentJournal } from "../../database/payment-journal";
+import { requireRole } from "../../payment.auth";
+import type { Actor } from "../../payment.types";
+import { Payment } from "./entities/payment.entity";
+import { PaymentsRepository } from "./payments.repository";
+import { AttemptsRepository } from "../attempts/attempts.repository";
+import { RefundsRepository } from "../refunds/refunds.repository";
+import { CreatePaymentDto } from "./dto/create-payment.dto";
+import { CancelPaymentDto } from "./dto/cancel-payment.dto";
+import { accessiblePayment } from "./payment-access";
 
 @Injectable()
 export class PaymentsService {
-  constructor(private readonly db: PaymentDatabase, private readonly repo: PaymentsRepository,
-    private readonly attempts: AttemptsRepository, private readonly refunds: RefundsRepository,
-    private readonly journal: PaymentJournal) {}
+  constructor(
+    private readonly db: PaymentDatabase,
+    private readonly repo: PaymentsRepository,
+    private readonly attempts: AttemptsRepository,
+    private readonly refunds: RefundsRepository,
+    private readonly journal: PaymentJournal,
+  ) {}
 
-  async accessible(m: EntityManager, id: string, actor: Actor): Promise<Payment> {
+  async accessible(
+    m: EntityManager,
+    id: string,
+    actor: Actor,
+  ): Promise<Payment> {
     return accessiblePayment(m, this.repo, id, actor);
   }
-  list(actor: Actor) { return this.db.read(m => this.repo.list(m, actor.role === 'CUSTOMER' ? actor.id : undefined)); }
+  list(actor: Actor) {
+    return this.db.read((m) =>
+      this.repo.list(m, actor.role === "CUSTOMER" ? actor.id : undefined),
+    );
+  }
   detail(id: string, actor: Actor) {
-    return this.db.read(async m => ({ ...await this.accessible(m, id, actor), provider: process.env.PAYMENT_PROVIDER ?? 'mock',
-      attempts: await this.attempts.list(m, id), collections: await this.repo.collections(m, id), refunds: await this.refunds.list(m, id) }));
+    return this.db.read(async (m) => ({
+      ...(await this.accessible(m, id, actor)),
+      provider: process.env.PAYMENT_PROVIDER ?? "mock",
+      attempts: await this.attempts.list(m, id),
+      collections: await this.repo.collections(m, id),
+      refunds: await this.refunds.list(m, id),
+    }));
   }
   create(dto: CreatePaymentDto, actor: Actor) {
-    requireRole(actor, 'INTERNAL');
-    return this.db.write(async m => {
+    requireRole(actor, "INTERNAL");
+    return this.db.write(async (m) => {
       const existing = await this.repo.byOrder(m, dto.orderId);
       if (existing) {
-        if (existing.amount !== dto.amount || existing.customerId !== dto.customerId || existing.method !== dto.method)
-          throw new ConflictException('Đơn đã có thanh toán với dữ liệu khác.');
+        if (
+          existing.amount !== dto.amount ||
+          existing.customerId !== dto.customerId ||
+          existing.method !== dto.method
+        )
+          throw new ConflictException("Đơn đã có thanh toán với dữ liệu khác.");
         return existing;
       }
-      const payment: Payment = { id: randomUUID(), ...dto, status: 'PENDING', createdAt: new Date().toISOString(),
-        expiresAt: new Date(Date.now() + 15 * 60_000).toISOString() };
+      const payment: Payment = {
+        id: randomUUID(),
+        ...dto,
+        status: "PENDING",
+        createdAt: new Date().toISOString(),
+        expiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
+      };
       await this.repo.save(m, payment);
-      await this.journal.record(m, 'payment.created', payment.id, payment, actor);
+      await this.journal.record(
+        m,
+        "payment.created",
+        payment.id,
+        payment,
+        actor,
+      );
       return payment;
     });
   }
   close(id: string, dto: CancelPaymentDto, actor: Actor) {
-    requireRole(actor, 'INTERNAL');
-    return this.db.write(async m => {
+    requireRole(actor, "INTERNAL");
+    return this.db.write(async (m) => {
       const p = await this.accessible(m, id, actor);
-      if (p.status === 'PAID') throw new ConflictException('Đã thu tiền: cần yêu cầu hoàn được phê duyệt.');
-      if (p.status !== 'CANCELLED') {
-        p.status = 'CANCELLED'; await this.repo.save(m, p);
-        await this.journal.record(m, 'payment.cancelled', id, { orderId: p.orderId, reason: dto.reason }, actor);
+      if (p.status === "PAID")
+        throw new ConflictException(
+          "Đã thu tiền: cần yêu cầu hoàn được phê duyệt.",
+        );
+      if (p.status !== "CANCELLED") {
+        p.status = "CANCELLED";
+        await this.repo.save(m, p);
+        await this.journal.record(
+          m,
+          "payment.cancelled",
+          id,
+          { orderId: p.orderId, reason: dto.reason },
+          actor,
+        );
       }
       return p;
     });
   }
   getByOrder(orderId: string) {
-    return this.db.read(async m => {
+    return this.db.read(async (m) => {
       const payment = await this.repo.byOrder(m, orderId);
-      if (!payment) throw new NotFoundException('Không tìm thấy thanh toán cho đơn.');
+      if (!payment)
+        throw new NotFoundException("Không tìm thấy thanh toán cho đơn.");
       return payment;
     });
   }
   customerPayment(orderId: string, actor: Actor) {
-    requireRole(actor, 'CUSTOMER');
-    return this.db.read(async m => {
+    requireRole(actor, "CUSTOMER");
+    return this.db.read(async (m) => {
       const payment = await this.repo.byOrder(m, orderId);
-      if (!payment) throw new NotFoundException('Không tìm thấy thanh toán cho đơn.');
+      if (!payment)
+        throw new NotFoundException("Không tìm thấy thanh toán cho đơn.");
       await this.accessible(m, payment.id, actor);
       const attempt = await this.attempts.byPayment(m, payment.id);
-      return { ...payment, attempt: attempt ? { id: attempt.id, status: attempt.status, payUrl: attempt.payUrl ?? null } : null };
+      return {
+        ...payment,
+        attempt: attempt
+          ? {
+              id: attempt.id,
+              status: attempt.status,
+              payUrl: attempt.payUrl ?? null,
+            }
+          : null,
+      };
     });
   }
   cancelByOrder(orderId: string, dto: CancelPaymentDto, actor: Actor) {
-    requireRole(actor, 'INTERNAL');
-    return this.getByOrder(orderId).then(payment => this.close(payment.id, dto, actor));
+    requireRole(actor, "INTERNAL");
+    return this.getByOrder(orderId).then((payment) =>
+      this.close(payment.id, dto, actor),
+    );
   }
   expire() {
-    return this.db.write(async m => {
+    return this.db.write(async (m) => {
       for (const p of await this.repo.list(m)) {
-        if (p.method !== 'MOMO' || p.status !== 'PENDING' || Date.parse(p.expiresAt) > Date.now()) continue;
-        p.status = 'EXPIRED'; await this.repo.save(m, p);
-        await this.journal.record(m, 'payment.expired', p.id, { orderId: p.orderId }, { id: 'worker', role: 'INTERNAL' });
+        if (
+          p.method !== "MOMO" ||
+          p.status !== "PENDING" ||
+          Date.parse(p.expiresAt) > Date.now()
+        )
+          continue;
+        p.status = "EXPIRED";
+        await this.repo.save(m, p);
+        await this.journal.record(
+          m,
+          "payment.expired",
+          p.id,
+          { orderId: p.orderId },
+          { id: "worker", role: "INTERNAL" },
+        );
       }
     });
   }

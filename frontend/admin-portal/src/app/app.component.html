@@ -24,10 +24,7 @@
 
               @if (insightPages.length) { <p class="admin-caption">{{ auth.hasRole('ADMIN') && !auth.hasRole('OWNER') ? 'Quản trị hệ thống' : 'Phân tích cửa hàng' }}</p> }
               @for (page of insightPages; track page.path) {
-                <a class="admin-nav-link" [routerLink]="['/', page.path]" routerLinkActive="active"><span class="admin-nav-icon">
-                  @if (page.icon === 'reports') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M7 14l4-4 4 3 6-7"/></svg> }
-                  @else { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M19 8v6M22 11h-6"/></svg> }
-                </span><span>{{ page.title }}</span></a>
+                <a class="admin-nav-link" [routerLink]="['/', page.path]" routerLinkActive="active"><span class="admin-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M7 14l4-4 4 3 6-7"/></svg></span><span>{{ page.title }}</span></a>
               }
               @if (auth.hasRole('ADMIN', 'OWNER')) {
                 <a class="admin-nav-link" routerLink="/accounts" routerLinkActive="active"><span class="admin-nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 7 0 0 1 14 0v2M19 8v6M22 11h-6"/></svg></span><span>Tài khoản</span></a>
