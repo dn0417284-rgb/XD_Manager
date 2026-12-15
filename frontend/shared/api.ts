@@ -12,7 +12,7 @@ export interface Product {
 
 export interface Order {
   id: string;
-  status: 'PREPARING' | 'SHIPPING' | 'COMPLETED' | 'CANCELLED';
+  status: 'PREPARING' | 'SHIPPING' | 'COMPLETED' | 'CANCELLED' | 'CANCELLATION_REQUESTED' | 'REFUNDED';
   createdAt: string;
   total: number;
   items: { productId: string; name: string; quantity: number; unitPrice: number }[];

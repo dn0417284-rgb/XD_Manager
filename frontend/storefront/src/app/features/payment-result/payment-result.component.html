@@ -1,7 +1,7 @@
 
     <section class="surface payment-result-page" aria-live="polite">
-      <div class="payment-result-mark" [class.is-paid]="payment()?.status === 'PAID'" [class.is-failed]="payment()?.status === 'EXPIRED' || payment()?.status === 'CANCELLED'" aria-hidden="true">
-        @if (payment()?.status === 'PAID') { ✓ }
+      <div class="payment-result-mark" [class.is-paid]="payment()?.status === 'PAID' || payment()?.status === 'REFUNDED'" [class.is-failed]="payment()?.status === 'EXPIRED' || payment()?.status === 'CANCELLED'" aria-hidden="true">
+        @if (payment()?.status === 'PAID' || payment()?.status === 'REFUNDED') { ✓ }
         @else if (payment()?.status === 'EXPIRED' || payment()?.status === 'CANCELLED') { ! }
         @else { … }
       </div>
@@ -17,6 +17,9 @@
       <div class="payment-result-actions">
         @if (payment()?.status === 'PENDING') {
           <button class="button" type="button" [disabled]="loading()" (click)="refresh()">{{ loading() ? 'Đang kiểm tra…' : 'Kiểm tra lại trạng thái' }}</button>
+        }
+        @if (payment()?.status === 'EXPIRED') {
+          <button class="button retry-payment-button" type="button" [disabled]="loading()" (click)="retryPayment()">{{ loading() ? 'Đang tạo phiên…' : 'Thanh toán lại qua MoMo' }}</button>
         }
         @if (salesOrderId) { <a class="button button-secondary" [routerLink]="['/tracking', salesOrderId]">Tra cứu đơn hàng <span aria-hidden="true">→</span></a> }
         <a class="payment-return-link" routerLink="/">Về cửa hàng</a>

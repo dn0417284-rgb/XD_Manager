@@ -66,9 +66,13 @@ export class StorefrontApiService {
 
   payment(id: string) {
     return this.http.get<{
-      status: 'PENDING' | 'PAID' | 'EXPIRED' | 'CANCELLED';
+      status: 'PENDING' | 'PAID' | 'EXPIRED' | 'CANCELLED' | 'REFUNDED';
       method: 'MOMO' | 'COD';
       attempts?: { status: string; payUrl?: string | null }[];
     }>(`/api/orders/${encodeURIComponent(id)}/payment`);
+  }
+
+  retryPayment(id: string) {
+    return this.http.post<{ paymentUrl?: string | null; simulated?: boolean }>(`/api/orders/${encodeURIComponent(id)}/payment/retry`, {});
   }
 }

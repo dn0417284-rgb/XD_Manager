@@ -61,6 +61,15 @@ export class PaymentsController {
     await this.service.getByOrder(orderId);
     return this.attempts.createForInternalOrder(orderId, dto);
   }
+  @Post("internal/v1/by-order/:orderId/retry")
+  async retryAttempt(
+    @Param("orderId") orderId: string,
+    @Body() dto: CreateAttemptDto,
+    @Req() req: PaymentRequest,
+  ) {
+    if (req.actor.role !== "INTERNAL") throw new ForbiddenException();
+    return this.attempts.retryForInternalOrder(orderId, dto);
+  }
   @Post("internal/v1/by-order/:orderId/cancel")
   async cancelByOrder(
     @Param("orderId") orderId: string,

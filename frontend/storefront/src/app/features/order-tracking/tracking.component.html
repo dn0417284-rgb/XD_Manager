@@ -86,7 +86,7 @@
         }
       </article>
     } @else if (
-      result.status === "PREPARING" || result.status === "CANCELLED"
+      result.status === "PREPARING" || result.status === "CANCELLED" || result.status === "CANCELLATION_REQUESTED" || result.status === "REFUNDED"
     ) {
       <article class="card tracking-result">
         <div class="tracking-result-heading">
@@ -121,6 +121,10 @@
           @if (cancelError()) {
             <p class="notice notice-error" role="alert">{{ cancelError() }}</p>
           }
+        } @else if (result.status === "CANCELLATION_REQUESTED") {
+          <p class="tracking-next-step">Cửa hàng đã nhận yêu cầu hủy. Khoản thanh toán MoMo sẽ được hoàn sau khi cửa hàng xử lý.</p>
+        } @else if (result.status === "REFUNDED") {
+          <p class="tracking-next-step">Đơn hàng đã được hủy và MoMo xác nhận hoàn tiền thành công.</p>
         } @else {
           <p class="tracking-next-step">Đơn hàng này đã được hủy.</p>
         }

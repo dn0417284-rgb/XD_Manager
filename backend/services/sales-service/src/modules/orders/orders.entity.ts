@@ -1,6 +1,6 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne, OneToMany, PrimaryColumn } from 'typeorm';
 
-export const ORDER_STATUSES = ['PREPARING', 'SHIPPING', 'COMPLETED', 'CANCELLED'] as const;
+export const ORDER_STATUSES = ['PREPARING', 'SHIPPING', 'COMPLETED', 'CANCELLED', 'CANCELLATION_REQUESTED', 'REFUNDED'] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
 

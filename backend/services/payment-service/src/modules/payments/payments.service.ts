@@ -84,6 +84,8 @@ export class PaymentsService {
     requireRole(actor, "INTERNAL");
     return this.db.write(async (m) => {
       const p = await this.accessible(m, id, actor);
+      if (p.status === "REFUNDED")
+        throw new ConflictException("Khoản thanh toán đã được hoàn tiền.");
       if (p.status === "PAID")
         throw new ConflictException(
           "Đã thu tiền: cần yêu cầu hoàn được phê duyệt.",

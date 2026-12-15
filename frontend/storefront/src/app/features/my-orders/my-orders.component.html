@@ -91,6 +91,14 @@
               <div class="cancelled-note">
                 <span aria-hidden="true">!</span> Đơn hàng này đã được hủy.
               </div>
+            } @else if (row.order.status === "CANCELLATION_REQUESTED") {
+              <div class="cancelled-note">
+                <span aria-hidden="true">◷</span> Cửa hàng đã nhận yêu cầu hủy. Khoản MoMo sẽ được hoàn sau khi cửa hàng xử lý.
+              </div>
+            } @else if (row.order.status === "REFUNDED") {
+              <div class="refunded-note">
+                <span aria-hidden="true">✓</span> Đơn hàng đã hủy và MoMo xác nhận hoàn tiền thành công.
+              </div>
             } @else {
               <div class="order-progress" aria-label="Tiến trình đơn hàng">
                 @for (
@@ -132,6 +140,27 @@
                 </div>
               </div>
             </div>
+
+            <div class="order-meta payment-meta">
+              <div class="meta-item">
+                <div>
+                  <span class="field-label">HÌNH THỨC THANH TOÁN</span>
+                  <strong>{{ row.payment ? paymentMethodLabel(row.payment.method) : 'Không tải được' }}</strong>
+                </div>
+              </div>
+              <div class="meta-item">
+                <div>
+                  <span class="field-label">TRẠNG THÁI THANH TOÁN</span>
+                  <strong>{{ row.payment ? paymentStatusLabel(row.payment.status) : 'Không tải được' }}</strong>
+                </div>
+              </div>
+            </div>
+
+            @if (row.order.status === 'PREPARING' && row.payment?.method === 'MOMO' && row.payment?.status === 'EXPIRED') {
+              <button class="button retry-payment-button" type="button" [disabled]="retryingOrderId() !== ''" (click)="retryPayment(row.order.id)">
+                {{ retryingOrderId() === row.order.id ? 'Đang tạo phiên…' : 'Thanh toán lại qua MoMo' }}
+              </button>
+            }
 
             <div class="order-items">
               <div class="items-heading">

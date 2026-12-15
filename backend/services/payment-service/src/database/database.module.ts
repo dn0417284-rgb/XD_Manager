@@ -13,6 +13,7 @@ import { AttemptsRepository } from "../modules/attempts/attempts.repository";
 import { RefundsRepository } from "../modules/refunds/refunds.repository";
 import { CodRepository } from "../modules/cod/cod.repository";
 import { SettlementsRepository } from "../modules/settlements/settlements.repository";
+import { MomoRefundsRepository } from "../modules/refunds/momo-refunds.repository";
 
 @Injectable()
 export class PaymentDatabase implements OnApplicationShutdown {
@@ -52,6 +53,7 @@ export class PaymentDatabase implements OnApplicationShutdown {
     RefundsRepository,
     CodRepository,
     SettlementsRepository,
+    MomoRefundsRepository,
     {
       provide: PaymentDatabase,
       useFactory: async () => {
@@ -86,6 +88,7 @@ export class PaymentDatabase implements OnApplicationShutdown {
     RefundsRepository,
     CodRepository,
     SettlementsRepository,
+    MomoRefundsRepository,
   ],
 })
 export class PaymentDatabaseModule {}

@@ -9,6 +9,7 @@ import { StorefrontApiService } from '../../core/storefront-api.service';
 interface CustomerOrderRow {
   order: Order;
   shipment: Shipment | null;
+  payment: { method: 'MOMO' | 'COD'; status: 'PENDING' | 'PAID' | 'EXPIRED' | 'CANCELLED' | 'REFUNDED' } | null;
 }
 
 @Component({
@@ -23,6 +24,7 @@ export class MyOrdersComponent {
   readonly loading = signal(true);
   readonly error = signal('');
   readonly copiedCode = signal('');
+  readonly retryingOrderId = signal('');
   readonly summary = computed(() => {
     const orders = this.rows() ?? [];
     return {
@@ -41,7 +43,7 @@ export class MyOrdersComponent {
   constructor() { this.load(); }
 
   statusLabel(status: Order['status']) {
-    return ({ PREPARING: 'Đang chuẩn bị', SHIPPING: 'Đang giao', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã hủy' } as const)[status];
+    return ({ PREPARING: 'Đang chuẩn bị', SHIPPING: 'Đang giao', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã hủy', CANCELLATION_REQUESTED: 'Chờ xác nhận hủy', REFUNDED: 'Đã hoàn tiền' } as const)[status];
   }
 
   statusClass(status: Order['status']) {
@@ -67,9 +69,10 @@ export class MyOrdersComponent {
             ? this.api.shipmentByOrder(order.id).pipe(catchError(() => of(null)))
             : of(null),
         );
-        forkJoin(shipmentRequests).subscribe({
-          next: shipments => {
-            this.rows.set(orders.map((order, index) => ({ order, shipment: shipments[index] })));
+        const paymentRequests = orders.map(order => this.api.payment(order.id).pipe(catchError(() => of(null))));
+        forkJoin({ shipments: forkJoin(shipmentRequests), payments: forkJoin(paymentRequests) }).subscribe({
+          next: ({ shipments, payments }) => {
+            this.rows.set(orders.map((order, index) => ({ order, shipment: shipments[index], payment: payments[index] })));
             this.loading.set(false);
           },
           error: error => {
@@ -82,6 +85,28 @@ export class MyOrdersComponent {
         this.error.set(apiErrorMessage(error, 'Không tải được danh sách đơn hàng.'));
         this.rows.set(null);
         this.loading.set(false);
+      },
+    });
+  }
+
+  paymentMethodLabel(method: 'MOMO' | 'COD') { return method === 'MOMO' ? 'Ví MoMo' : 'Thanh toán khi nhận hàng (COD)'; }
+  paymentStatusLabel(status: 'PENDING' | 'PAID' | 'EXPIRED' | 'CANCELLED' | 'REFUNDED') {
+    return ({ PENDING: 'Chưa thanh toán', PAID: 'Đã thanh toán', EXPIRED: 'Thanh toán hết hạn', CANCELLED: 'Thanh toán đã hủy', REFUNDED: 'Đã hoàn tiền' } as const)[status];
+  }
+
+  retryPayment(orderId: string) {
+    if (this.retryingOrderId()) return;
+    this.retryingOrderId.set(orderId);
+    this.error.set('');
+    this.api.retryPayment(orderId).subscribe({
+      next: result => {
+        this.retryingOrderId.set('');
+        if (result.paymentUrl) window.location.assign(result.paymentUrl);
+        else this.load();
+      },
+      error: error => {
+        this.error.set(apiErrorMessage(error, 'Không tạo được phiên thanh toán mới.'));
+        this.retryingOrderId.set('');
       },
     });
   }

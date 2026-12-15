@@ -11,7 +11,8 @@ export class Payment {
     | "PENDING"
     | "PAID"
     | "EXPIRED"
-    | "CANCELLED";
+    | "CANCELLED"
+    | "REFUNDED";
   @Column({ type: "varchar", length: 24 }) expiresAt!: string;
   @Column({ type: "varchar", length: 24 }) createdAt!: string;
 }

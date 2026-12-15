@@ -15,9 +15,7 @@
             "browser": "frontend/storefront/src/main.ts",
             "index": "frontend/storefront/src/index.html",
             "tsConfig": "frontend/storefront/tsconfig.app.json",
-            "styles": [
-              "frontend/shared/styles.css"
-            ],
+            "styles": ["frontend/shared/styles.css"],
             "outputPath": "dist/frontend/storefront"
           },
           "configurations": {
@@ -31,7 +29,8 @@
           "builder": "@angular/build:dev-server",
           "options": {
             "buildTarget": "storefront:build:development",
-            "proxyConfig": "frontend/proxy.conf.json"
+            "proxyConfig": "frontend/proxy.conf.json",
+            "allowedHosts": [".ngrok-free.dev"]
           }
         }
       }
@@ -47,9 +46,7 @@
             "browser": "frontend/admin-portal/src/main.ts",
             "index": "frontend/admin-portal/src/index.html",
             "tsConfig": "frontend/admin-portal/tsconfig.app.json",
-            "styles": [
-              "frontend/shared/styles.css"
-            ],
+            "styles": ["frontend/shared/styles.css"],
             "outputPath": "dist/frontend/admin-portal"
           },
           "configurations": {

@@ -37,6 +37,13 @@ export class OrdersController {
     return this.orders.paymentForOrder(id, request.gatewayIdentity!.userId);
   }
 
+  @Post(':id/payment/retry')
+  @UseGuards(SalesAccessGuard)
+  @SalesRoles('CUSTOMER')
+  retryPayment(@Param('id') id: string, @Req() request: SalesAuthenticatedRequest) {
+    return this.orders.retryPayment(id, request.gatewayIdentity!.userId);
+  }
+
   @Post()
   @UseGuards(SalesAccessGuard)
   @SalesRoles('CUSTOMER')

@@ -408,6 +408,14 @@ const routes: RouteDefinition[] = [
   },
   {
     method: "POST",
+    path: /^\/orders\/[0-9a-f-]{36}\/payment\/retry$/,
+    service: "sales",
+    port: 3004,
+    authenticated: true,
+    roles: ["CUSTOMER"],
+  },
+  {
+    method: "POST",
     path: /^\/orders$/,
     service: "sales",
     port: 3004,
@@ -523,6 +531,14 @@ const routes: RouteDefinition[] = [
     port: 3009,
     authenticated: true,
     roles: ["CUSTOMER", "OWNER"],
+  },
+  {
+    method: "POST",
+    path: /^\/refunds\/momo$/,
+    service: "sales",
+    port: 3004,
+    authenticated: true,
+    roles: ["OWNER"],
   },
   {
     method: "GET",

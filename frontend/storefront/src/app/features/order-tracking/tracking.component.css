@@ -252,6 +252,7 @@
 .tracking-next-step { margin: .9rem 0; border-radius: .65rem; background: #f6f8f6; padding: .75rem .85rem; color: #59696d; font-size: .8rem; line-height: 1.5; }
 .tracking-result .tracking-total { border-top: 1px solid #edf0ed; padding-top: .9rem; }
 .status-label-cancelled { border-color: #efcecb; background: #fff0ef; color: #9a423c; }
+.status-label-cancel-requested { border-color: #efdcb7; background: #fff7e8; color: #8a642e; }
 .status-label-complete { border-color: #cfe4d5; background: #edf7f0; color: #326848; }
 
 .tracking-page { width: min(100%, 58rem); }

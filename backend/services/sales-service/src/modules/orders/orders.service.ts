@@ -1,4 +1,4 @@
-import { BadGatewayException, BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { BadGatewayException, BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException, UnprocessableEntityException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
 import { Repository } from 'typeorm';
@@ -7,6 +7,7 @@ import { internalAuthHeaders } from '../../../../../shared/internal-auth';
 import { signGatewayIdentity } from '../../../../../shared/gateway-assertion';
 import type { CreateOrderDto, ShippingStatusUpdateDto } from './orders.dto';
 import { OrderEntity, OrderItemEntity, toOrder, type Order, type OrderStatus } from './orders.entity';
+import type { MomoRefundRequestDto } from './momo-refund.dto';
 
 type DeliveryAddress = { recipient: string; phone: string; addressText: string };
 type PaymentDetails = { method?: unknown; status?: unknown };
@@ -103,7 +104,17 @@ export class OrdersService {
 
       const payment = await this.paymentDetails(id);
       if (payment.method === 'MOMO') {
-        throw new ConflictException('Chưa thể hủy đơn MoMo: chính sách hoàn tiền MoMo chưa được cấu hình. Vui lòng liên hệ cửa hàng.');
+        if (payment.status === 'PAID') {
+          order.status = 'CANCELLATION_REQUESTED';
+          return toOrder(await repository.save(order));
+        }
+        if (!['PENDING', 'EXPIRED', 'CANCELLED'].includes(String(payment.status))) {
+          throw new ConflictException('Không xác định được trạng thái thanh toán MoMo; vui lòng liên hệ cửa hàng.');
+        }
+        await this.releaseStock(id);
+        if (payment.status === 'PENDING') await this.cancelPayment(id, 'customer-cancelled-unpaid-momo-order');
+        order.status = 'CANCELLED';
+        return toOrder(await repository.save(order));
       }
       if (payment.method !== 'COD') throw new ConflictException('Phương thức thanh toán của đơn không hợp lệ.');
       if (payment.status !== 'PENDING' && payment.status !== 'CANCELLED') {
@@ -302,5 +313,82 @@ export class OrdersService {
     });
     if (!response.ok) throw new BadGatewayException('Không lấy được trạng thái thanh toán.');
     return response.json();
+  }
+
+  async retryPayment(orderId: string, userId: string) {
+    const order = await this.orders.findOneBy({ id: orderId, userId });
+    if (!order) throw new NotFoundException('Không tìm thấy đơn hàng.');
+    if (order.status !== 'PREPARING') throw new ConflictException('Chỉ có thể thanh toán lại khi đơn còn đang chờ xử lý.');
+    const payment = await this.paymentDetails(orderId);
+    if (payment.method !== 'MOMO' || payment.status !== 'EXPIRED') {
+      throw new ConflictException('Chỉ có thể thanh toán lại cho đơn MoMo đã hết hạn.');
+    }
+    const response = await serviceFetch(new URL(`/payments/internal/v1/by-order/${encodeURIComponent(orderId)}/retry`, serviceOrigin('payment', 3009)), {
+      method: 'POST', headers: { 'content-type': 'application/json', ...internalAuthHeaders() },
+      body: JSON.stringify({ requestId: randomUUID() }),
+    });
+    if (!response.ok) {
+      const message = await response.text().catch(() => '');
+      throw new ConflictException(message || 'Không tạo được phiên thanh toán mới.');
+    }
+    return response.json();
+  }
+
+  async refundMomo(input: MomoRefundRequestDto) {
+    return this.orders.manager.transaction(async manager => {
+      const repository = manager.getRepository(OrderEntity);
+      const order = await repository.findOne({ where: { id: input.orderId }, lock: { mode: 'pessimistic_write' } });
+      if (!order) throw new NotFoundException('Không tìm thấy đơn hàng.');
+      if (order.status !== 'PREPARING' && order.status !== 'CANCELLATION_REQUESTED' && order.status !== 'REFUNDED') {
+        throw new ConflictException('Chỉ hoàn tiền cho đơn đang chờ xử lý hoặc đã gửi yêu cầu hủy.');
+      }
+
+      const payment = await this.paymentDetails(input.orderId);
+      if (payment.method !== 'MOMO' || (payment.status !== 'PAID' && payment.status !== 'REFUNDED')) {
+        throw new ConflictException('Chỉ hoàn tiền được cho đơn MoMo đã thanh toán thành công.');
+      }
+      const response = await serviceFetch(new URL('/refunds/internal/momo', serviceOrigin('payment', 3009)), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...internalAuthHeaders() },
+        body: JSON.stringify(input),
+      });
+      const payload = await response.json().catch(() => null) as {
+        status?: unknown;
+        message?: unknown;
+        error?: { message?: unknown };
+        refundOrderId?: unknown;
+        refundTransId?: unknown;
+      } | null;
+      if (!response.ok) {
+        let message = typeof payload?.error?.message === 'string' ? payload.error.message : 'Không thực hiện được hoàn tiền MoMo.';
+        if (message.startsWith('{')) {
+          try {
+            const nested = JSON.parse(message) as { error?: { message?: unknown } };
+            if (typeof nested.error?.message === 'string') message = nested.error.message;
+          } catch { /* keep original provider error */ }
+        }
+        if (response.status === 409) throw new ConflictException(message);
+        if (response.status === 422) throw new UnprocessableEntityException(message);
+        throw new BadGatewayException(message);
+      }
+      if (payload?.status !== 'SUCCEEDED') {
+        throw new BadGatewayException('MoMo chưa xác nhận hoàn tiền thành công. Đơn hàng chưa được cập nhật.');
+      }
+
+      if (order.status !== 'REFUNDED') {
+        await this.releaseStock(order.id);
+        order.status = 'REFUNDED';
+        await repository.save(order);
+      }
+      const refreshedOrder = await repository.findOne({ where: { id: order.id }, relations: { items: true } });
+      return {
+        order: toOrder(refreshedOrder ?? order),
+        refundOrderId: payload.refundOrderId,
+        refundTransId: payload.refundTransId,
+        refundAmount: input.refundAmount,
+        status: payload.status,
+        message: payload.message,
+      };
+    });
   }
 }

@@ -13,6 +13,10 @@
 .payment-result-page>.notice { width: 100%; text-align: left; }
 .payment-result-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .55rem; margin-top: .35rem; }
 .payment-result-actions .button { min-height: 2.8rem; }
+.payment-result-actions .retry-payment-button { border: 1px solid #984721; border-radius: .7rem; background: linear-gradient(135deg, #ad5b32, #984721); color: #fff; font-weight: 780; box-shadow: 0 6px 16px rgb(143 69 33 / 17%); transition: transform .16s ease, box-shadow .16s ease; }
+.payment-result-actions .retry-payment-button:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 9px 20px rgb(143 69 33 / 23%); }
+.payment-result-actions .retry-payment-button:focus-visible { outline: 3px solid rgb(173 91 50 / 28%); outline-offset: 2px; }
+.payment-result-actions .retry-payment-button:disabled { cursor: wait; opacity: .65; }
 .payment-return-link { padding: .5rem; color: #705846; font-size: .8rem; font-weight: 650; text-decoration: none; }
 .payment-return-link:hover { color: var(--action); text-decoration: underline; }
 

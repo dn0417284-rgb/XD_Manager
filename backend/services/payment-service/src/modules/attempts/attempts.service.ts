@@ -49,7 +49,18 @@ export class AttemptsService {
       role: "INTERNAL",
     });
   }
-  async create(id: string, dto: CreateAttemptDto, actor: Actor) {
+  async retryForInternalOrder(orderId: string, dto: CreateAttemptDto) {
+    const payment = await this.db.read(async (m) => {
+      const p = await this.paymentRepo.byOrder(m, orderId);
+      if (!p) throw new NotFoundException("Không tìm thấy thanh toán cho đơn.");
+      return p;
+    });
+    return this.create(payment.id, dto, {
+      id: "sales-service",
+      role: "INTERNAL",
+    }, true);
+  }
+  async create(id: string, dto: CreateAttemptDto, actor: Actor, retryExpired = false) {
     requireRole(actor, "CUSTOMER", "INTERNAL");
     const prepared = await this.db.write(async (m) => {
       const p = await accessiblePayment(m, this.paymentRepo, id, actor);
@@ -59,16 +70,22 @@ export class AttemptsService {
           throw new ConflictException("requestId đã dùng cho thanh toán khác.");
         return { attempt: old, payment: p, fresh: false };
       }
-      if (
-        p.method !== "MOMO" ||
-        p.status !== "PENDING" ||
-        Date.parse(p.expiresAt) <= Date.now()
-      )
+      if (p.method !== "MOMO")
         throw new ConflictException(
           "Thanh toán không còn đủ điều kiện tạo lần thử.",
         );
-      if (
-        (await this.repo.list(m, id)).some((a) =>
+      const existingAttempts = await this.repo.list(m, id);
+      if (retryExpired && p.status === "EXPIRED") {
+        if (existingAttempts.some((a) => a.status === "SUCCEEDED"))
+          throw new ConflictException("Giao dịch đã nhận tiền và đang chờ đối soát.");
+        p.status = "PENDING";
+        p.expiresAt = new Date(Date.now() + 15 * 60_000).toISOString();
+        await this.paymentRepo.save(m, p);
+        await this.journal.record(m, "payment.retry.opened", id, { orderId: p.orderId, expiresAt: p.expiresAt }, actor);
+      }
+      if (p.status !== "PENDING" || Date.parse(p.expiresAt) <= Date.now())
+        throw new ConflictException("Thanh toán không còn đủ điều kiện tạo lần thử.");
+      if (existingAttempts.some((a) =>
           ["CREATING", "PENDING", "UNKNOWN"].includes(a.status),
         )
       )

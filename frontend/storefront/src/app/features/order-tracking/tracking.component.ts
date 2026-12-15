@@ -27,11 +27,11 @@ export class TrackingComponent {
   }
 
   statusLabel(status: Order['status']) {
-    return ({ PREPARING: 'Đang chuẩn bị', SHIPPING: 'Đang giao', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã hủy' } as const)[status];
+    return ({ PREPARING: 'Đang chuẩn bị', SHIPPING: 'Đang giao', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã hủy', CANCELLATION_REQUESTED: 'Chờ xác nhận hủy', REFUNDED: 'Đã hoàn tiền' } as const)[status];
   }
 
   statusClass(status: Order['status']) {
-    return status === 'CANCELLED' ? 'status-label status-label-cancelled' : status === 'COMPLETED' ? 'status-label status-label-complete' : 'status-label status-label-active';
+    return status === 'CANCELLED' ? 'status-label status-label-cancelled' : status === 'CANCELLATION_REQUESTED' ? 'status-label status-label-cancel-requested' : status === 'REFUNDED' || status === 'COMPLETED' ? 'status-label status-label-complete' : 'status-label status-label-active';
   }
 
   shipmentStatusLabel(status: ShipmentStatus) {
@@ -64,7 +64,7 @@ export class TrackingComponent {
   private loadShipment(order: Order) {
     this.order.set(order);
     this.cancelError.set('');
-    if (order.status === 'PREPARING' || order.status === 'CANCELLED') {
+    if (order.status === 'PREPARING' || order.status === 'CANCELLED' || order.status === 'CANCELLATION_REQUESTED' || order.status === 'REFUNDED') {
       this.busy.set(false);
       return;
     }

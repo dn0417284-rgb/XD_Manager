@@ -66,7 +66,7 @@ export class MomoAdapter {
       partnerCode: process.env.MOMO_PARTNER_CODE!,
       redirectUrl: redirectUrl.toString(),
       requestId,
-      requestType: "captureWallet",
+      requestType: "payWithCC",
     };
     const { accessKey: _accessKey, ...payload } = fields;
     const result = await this.post("create", {
@@ -98,6 +98,31 @@ export class MomoAdapter {
       orderId,
       requestId,
       partnerCode: fields.partnerCode,
+      lang: "vi",
+      signature: this.sign(fields),
+    });
+  }
+  async refund(input: {
+    orderId: string;
+    requestId: string;
+    amount: number;
+    transId: number;
+    description: string;
+  }) {
+    if (this.mode !== "momo-sandbox")
+      throw new BadGatewayException("Hoàn tiền MoMo chỉ khả dụng ở chế độ momo-sandbox.");
+    const fields = {
+      accessKey: process.env.MOMO_ACCESS_KEY!,
+      amount: input.amount,
+      description: input.description,
+      orderId: input.orderId,
+      partnerCode: process.env.MOMO_PARTNER_CODE!,
+      requestId: input.requestId,
+      transId: input.transId,
+    };
+    const { accessKey: _accessKey, ...payload } = fields;
+    return this.post("refund", {
+      ...payload,
       lang: "vi",
       signature: this.sign(fields),
     });
