@@ -11,8 +11,6 @@ import { PaymentAuthGuard } from "../payment.auth";
 import { PaymentsRepository } from "../modules/payments/payments.repository";
 import { AttemptsRepository } from "../modules/attempts/attempts.repository";
 import { RefundsRepository } from "../modules/refunds/refunds.repository";
-import { CodRepository } from "../modules/cod/cod.repository";
-import { SettlementsRepository } from "../modules/settlements/settlements.repository";
 import { MomoRefundsRepository } from "../modules/refunds/momo-refunds.repository";
 
 @Injectable()
@@ -51,8 +49,6 @@ export class PaymentDatabase implements OnApplicationShutdown {
     PaymentsRepository,
     AttemptsRepository,
     RefundsRepository,
-    CodRepository,
-    SettlementsRepository,
     MomoRefundsRepository,
     {
       provide: PaymentDatabase,
@@ -86,8 +82,6 @@ export class PaymentDatabase implements OnApplicationShutdown {
     PaymentsRepository,
     AttemptsRepository,
     RefundsRepository,
-    CodRepository,
-    SettlementsRepository,
     MomoRefundsRepository,
   ],
 })

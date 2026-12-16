@@ -30,6 +30,12 @@ export class OrdersService {
       relations: { items: true },
       order: { createdAt: 'DESC', id: 'DESC' },
     });
+    await Promise.all(rows.filter(order => order.status === 'COMPLETED').map(async order => {
+      const payment = await this.paymentDetails(order.id);
+      if (payment.method === 'COD' && payment.status === 'PENDING') {
+        await this.completePayment(order.id);
+      }
+    }));
     return rows.map(toOrder);
   }
 
@@ -132,8 +138,11 @@ export class OrdersService {
     const order = await this.orders.findOneBy({ id: orderId });
     if (!order) throw new NotFoundException('Không tìm thấy đơn hàng tương ứng với vận đơn.');
     if (input.status === 'DELIVERED') {
+      if (order.status !== 'SHIPPING' && order.status !== 'COMPLETED') {
+        throw new ConflictException(`Không thể hoàn tất đơn ở trạng thái ${order.status}.`);
+      }
+      await this.completePayment(orderId);
       if (order.status === 'COMPLETED') return toOrder(order);
-      if (order.status !== 'SHIPPING') throw new ConflictException(`Không thể hoàn tất đơn ở trạng thái ${order.status}.`);
       const result = await this.orders.update({ id: orderId, status: 'SHIPPING' }, { status: 'COMPLETED' });
       if (result.affected !== 1) {
         const current = await this.orders.findOneBy({ id: orderId });
@@ -258,6 +267,21 @@ export class OrdersService {
     if (response.status === 404) throw new ConflictException('Chưa có giao dịch thanh toán hợp lệ cho đơn.');
     if (!response.ok) throw new ServiceUnavailableException('Không lấy được trạng thái thanh toán để xử lý đơn.');
     return await response.json() as PaymentDetails;
+  }
+
+  private async completePayment(orderId: string): Promise<void> {
+    const response = await serviceFetch(
+      new URL(
+        `/payments/internal/v1/by-order/${encodeURIComponent(orderId)}/complete`,
+        serviceOrigin('payment', 3009),
+      ),
+      { method: 'POST', headers: internalAuthHeaders() },
+    );
+    if (!response.ok) {
+      throw new ServiceUnavailableException(
+        'Không thể xác nhận thanh toán cho đơn khi giao hàng hoàn tất. Hãy đồng bộ lại trạng thái vận đơn.',
+      );
+    }
   }
 
   private async cancelShipment(orderId: string) {

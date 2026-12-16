@@ -19,7 +19,10 @@ export class ChangePasswordComponent {
     this.auth.changePassword(this.currentPassword, this.newPassword).subscribe({
       next: () => {
         this.busy.set(false); this.success.set(true);
-        const destination = this.auth.hasRole('OWNER') ? '/chat' : this.auth.hasRole('ADMIN') ? '/accounts' : '/account';
+        const destination = this.auth.hasRole('OWNER') ? '/chat'
+          : this.auth.hasRole('ADMIN') ? '/accounts'
+          : this.auth.hasRole('WAREHOUSE') ? '/dashboard'
+          : '/account';
         void this.router.navigateByUrl(destination);
       },
       error: (error: unknown) => { this.busy.set(false); this.error.set(apiErrorMessage(error, 'Không đổi được mật khẩu. Hãy kiểm tra mật khẩu hiện tại.')); },

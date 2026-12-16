@@ -440,12 +440,6 @@ const routes: RouteDefinition[] = [
   },
   {
     method: "GET",
-    path: /^\/(?:carriers|shipments\/tracking\/[A-Za-z0-9_-]+)$/,
-    service: "shipping",
-    port: 3005,
-  },
-  {
-    method: "GET",
     path: /^\/shipments$/,
     service: "shipping",
     port: 3005,
@@ -541,14 +535,6 @@ const routes: RouteDefinition[] = [
     roles: ["OWNER"],
   },
   {
-    method: "GET",
-    path: /^\/payment-reconciliation$/,
-    service: "payment",
-    port: 3009,
-    authenticated: true,
-    roles: ["OWNER"],
-  },
-  {
     method: "POST",
     path: /^\/refund-accounts$/,
     service: "payment",
@@ -567,14 +553,6 @@ const routes: RouteDefinition[] = [
   {
     method: "POST",
     path: /^\/refunds\/[0-9a-f-]{36}\/(decision|execute)$/,
-    service: "payment",
-    port: 3009,
-    authenticated: true,
-    roles: ["OWNER"],
-  },
-  {
-    method: "POST",
-    path: /^\/cod-settlements$/,
     service: "payment",
     port: 3009,
     authenticated: true,

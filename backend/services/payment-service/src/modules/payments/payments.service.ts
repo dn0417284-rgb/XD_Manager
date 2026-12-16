@@ -80,6 +80,38 @@ export class PaymentsService {
       return payment;
     });
   }
+  completeForOrder(orderId: string, actor: Actor) {
+    requireRole(actor, "INTERNAL");
+    return this.db.write(async (m) => {
+      const payment = await this.repo.byOrder(m, orderId);
+      if (!payment)
+        throw new NotFoundException("Không tìm thấy thanh toán cho đơn.");
+
+      if (payment.method === "COD") {
+        if (payment.status === "PAID") return payment;
+        if (payment.status !== "PENDING")
+          throw new ConflictException(
+            "Không thể hoàn tất COD ở trạng thái thanh toán hiện tại.",
+          );
+        payment.status = "PAID";
+        await this.repo.save(m, payment);
+        await this.journal.record(
+          m,
+          "payment.paid",
+          payment.id,
+          { orderId, method: "COD", source: "delivery.completed" },
+          actor,
+        );
+        return payment;
+      }
+
+      if (payment.status !== "PAID")
+        throw new ConflictException(
+          "Đơn chỉ được hoàn tất sau khi thanh toán trực tuyến thành công.",
+        );
+      return payment;
+    });
+  }
   close(id: string, dto: CancelPaymentDto, actor: Actor) {
     requireRole(actor, "INTERNAL");
     return this.db.write(async (m) => {

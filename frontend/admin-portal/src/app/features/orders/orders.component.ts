@@ -4,14 +4,20 @@ import { AuthState, apiErrorMessage } from '../../../../../shared/auth-state';
 import { Order } from '../../../../../shared/api';
 import { OrdersApiService } from './orders-api.service';
 
-const NEXT: Record<Order['status'], Order['status'][]> = {
+type AdminOrderStatus = 'PREPARING' | 'SHIPPING' | 'COMPLETED' | 'CANCELLED';
+
+const ADMIN_ORDER_STATUSES: readonly AdminOrderStatus[] = [
+  'PREPARING', 'SHIPPING', 'COMPLETED', 'CANCELLED',
+];
+
+const NEXT: Record<AdminOrderStatus, AdminOrderStatus[]> = {
   PREPARING: ['SHIPPING'],
   SHIPPING: [],
   COMPLETED: [],
   CANCELLED: [],
 };
 
-const LABEL: Record<Order['status'], string> = {
+const LABEL: Record<AdminOrderStatus, string> = {
   PREPARING: 'Đang chuẩn bị',
   SHIPPING: 'Đang giao',
   COMPLETED: 'Hoàn thành',
@@ -36,8 +42,15 @@ export class OrdersComponent {
   constructor() { this.load(); }
 
   isOwner() { return this.auth.hasRole('OWNER'); }
-  label(status: Order['status']) { return LABEL[status]; }
-  transitions(status: Order['status']) { return NEXT[status]; }
+  label(status: Order['status']) {
+    return this.isAdminOrderStatus(status) ? LABEL[status] : status;
+  }
+  transitions(status: Order['status']): Order['status'][] {
+    return this.isAdminOrderStatus(status) ? NEXT[status] : [];
+  }
+  private isAdminOrderStatus(status: Order['status']): status is AdminOrderStatus {
+    return ADMIN_ORDER_STATUSES.includes(status as AdminOrderStatus);
+  }
   shortId(id: string) { return id.slice(0, 8).toUpperCase(); }
   draft(order: Order) { return this.drafts()[order.id] ?? order.status; }
 
@@ -57,7 +70,7 @@ export class OrdersComponent {
 
   save(order: Order) {
     const status = this.draft(order);
-    if (this.savingId() || !NEXT[order.status].includes(status)) return;
+    if (this.savingId() || !this.transitions(order.status).includes(status)) return;
     this.savingId.set(order.id);
     this.error.set('');
     this.api.updateStatus(order.id, status).subscribe({

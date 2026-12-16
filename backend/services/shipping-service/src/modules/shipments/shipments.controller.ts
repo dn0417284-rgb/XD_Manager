@@ -8,10 +8,6 @@ import { ShipmentsService } from './shipments.service';
 export class ShipmentsController {
   constructor(private readonly service: ShipmentsService) {}
 
-  @Get('tracking/:trackingCode')
-  @UseGuards(ShippingAuthGuard)
-  track(@Param('trackingCode') code: string) { return this.service.track(code); }
-
   @Get()
   @UseGuards(ShipmentGatewayGuard)
   list(@Req() request: ShipmentRequest) {

@@ -2,7 +2,6 @@ import { ConflictException, Injectable, NotFoundException, ServiceUnavailableExc
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
 import { DataSource, Repository } from 'typeorm';
-import { GhnAdapter } from '../../integrations/ghn/ghn.adapter';
 import { internalAuthHeaders } from '../../../../../shared/internal-auth';
 import { serviceFetch, serviceOrigin } from '../../../../../shared/service-http';
 import type { CreateInternalShipmentInput, UpdateShipmentStatusInput } from './shipments.dto';
@@ -20,7 +19,6 @@ export class ShipmentsService {
   constructor(
     @InjectRepository(ShipmentEntity) private readonly shipments: Repository<ShipmentEntity>,
     private readonly dataSource: DataSource,
-    private readonly ghn: GhnAdapter,
   ) {}
 
   async create(input: CreateInternalShipmentInput) {
@@ -76,7 +74,10 @@ export class ShipmentsService {
       if (!shipment) throw new NotFoundException('Không tìm thấy đơn vận chuyển.');
       if (shipment.status !== input.status && !transitions[shipment.status].includes(input.status))
         throw new ConflictException(`Không thể chuyển trạng thái từ “${shipment.status}” sang “${input.status}”.`);
-      if (shipment.status === input.status) return toShipmentDto(shipment);
+      if (shipment.status === input.status) {
+        if (shipment.status !== 'DELIVERED') return toShipmentDto(shipment);
+        return toShipmentDto(shipment);
+      }
       shipment.status = input.status;
       const saved = await repo.save(shipment);
       const histories = manager.getRepository(ShipmentStatusHistoryEntity);
@@ -108,5 +109,4 @@ export class ShipmentsService {
     });
   }
 
-  track(code: string) { return this.ghn.track(code); }
 }

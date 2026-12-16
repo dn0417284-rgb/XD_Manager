@@ -30,7 +30,6 @@
     "migration:run:order-lifecycle": "npm run build:sales && npm run migration:run:sales && npm run migration:run:shipping && node scripts/reconcile-order-shipping-lifecycle.cjs",
     "build:shipping": "tsc -p backend/services/shipping-service/tsconfig.json",
     "start:shipping": "node --env-file-if-exists=backend/services/shipping-service/.env dist/backend/services/shipping-service/src/main.js",
-    "test:shipping": "npm run build:shipping && node --test backend/services/shipping-service/scripts/tracking.test.cjs",
     "dev:shipping": "npm run build:shipping && npm run start:shipping",
     "migration:run:shipping": "npm run build:shipping && node --env-file-if-exists=backend/services/shipping-service/.env node_modules/typeorm/cli.js -d dist/backend/services/shipping-service/src/database/data-source.js migration:run",
     "build:supply": "tsc -p backend/services/supply-service/tsconfig.json",

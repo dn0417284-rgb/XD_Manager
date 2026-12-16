@@ -51,6 +51,16 @@ export class PaymentsController {
     if (req.actor.role !== "INTERNAL") throw new ForbiddenException();
     return PaymentResponseDto.from(await this.service.getByOrder(orderId));
   }
+  @Post("internal/v1/by-order/:orderId/complete")
+  async completeForOrder(
+    @Param("orderId") orderId: string,
+    @Req() req: PaymentRequest,
+  ) {
+    if (req.actor.role !== "INTERNAL") throw new ForbiddenException();
+    return PaymentResponseDto.from(
+      await this.service.completeForOrder(orderId, req.actor),
+    );
+  }
   @Post("internal/v1/by-order/:orderId/attempts")
   async createAttempt(
     @Param("orderId") orderId: string,
