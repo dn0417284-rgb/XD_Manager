@@ -49,7 +49,7 @@ export class StockController {
 
   @Get('balances/:productId')
   async getBalance(
-    @Param('productId', new ParseUUIDPipe()) productId: string,
+    @Param('productId') productId: string,
     @CurrentActor() actor: ActorContext,
   ): Promise<ItemResponse<StockBalanceDto>> {
     requireRole(actor, READ_ROLES);
@@ -59,7 +59,7 @@ export class StockController {
 
   @Patch('balances/:productId/min-stock')
   async setMinStock(
-    @Param('productId', new ParseUUIDPipe()) productId: string,
+    @Param('productId') productId: string,
     @Body() dto: SetMinStockDto,
     @CurrentActor() actor: ActorContext,
   ): Promise<ItemResponse<StockBalanceDto>> {

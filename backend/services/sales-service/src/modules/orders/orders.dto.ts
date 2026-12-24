@@ -12,12 +12,12 @@ export interface UpdateOrderStatusDto {
 }
 
 export interface ShippingStatusUpdateDto {
-  status: 'READY_TO_PICK' | 'PICKED' | 'DELIVERING' | 'DELIVERED';
+  status: 'READY_TO_PICK' | 'PICKED' | 'DELIVERING' | 'DELIVERY_FAILED' | 'RETURNING' | 'RETURNED' | 'DELIVERED' | 'CANCELLED';
 }
 
 export function parseShippingStatusUpdate(body: unknown): ShippingStatusUpdateDto {
   const input = body as { status?: unknown } | null;
-  const statuses = ['READY_TO_PICK', 'PICKED', 'DELIVERING', 'DELIVERED'];
+  const statuses = ['READY_TO_PICK', 'PICKED', 'DELIVERING', 'DELIVERY_FAILED', 'RETURNING', 'RETURNED', 'DELIVERED', 'CANCELLED'];
   if (!input || Object.keys(input).length !== 1 || typeof input.status !== 'string' || !statuses.includes(input.status)) {
     throw new BadRequestException('Trạng thái vận chuyển không hợp lệ.');
   }

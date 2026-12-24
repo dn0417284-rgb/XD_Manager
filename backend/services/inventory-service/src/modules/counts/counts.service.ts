@@ -121,7 +121,7 @@ export class CountsService {
         return {
           countId,
           productId: line.productId,
-          systemQty: balance ? new Decimal(balance.onHand).toFixed(3) : '0.000',
+          systemQty: balance ? new Decimal(balance.onHand).toFixed(3) : '0',
           countedQty: line.countedQty ? new Decimal(line.countedQty).toFixed(3) : null,
           reason: line.reason ?? null,
           createdAt: now,

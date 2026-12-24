@@ -1,6 +1,6 @@
 import { Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, OneToMany, PrimaryColumn, UpdateDateColumn } from 'typeorm';
 
-export const SHIPMENT_STATUSES = ['READY_TO_PICK', 'PICKED', 'DELIVERING', 'DELIVERED'] as const;
+export const SHIPMENT_STATUSES = ['READY_TO_PICK', 'PICKED', 'DELIVERING', 'DELIVERY_FAILED', 'RETURNING', 'RETURNED', 'DELIVERED'] as const;
 export type ShipmentStatus = (typeof SHIPMENT_STATUSES)[number];
 
 @Entity('shipments')

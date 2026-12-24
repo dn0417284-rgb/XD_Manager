@@ -1,14 +1,23 @@
-import { createHash, randomUUID } from 'node:crypto';
-import { Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Decimal } from 'decimal.js';
-import { DataSource, EntityManager, Repository } from 'typeorm';
-import { conflict, unprocessable, ErrorCodes, notFound } from '../../common/api-error';
-import { listResponse, normalizePagination, type ListResponse } from '../../common/api-response';
-import type { ActorContext } from '../../common/current-actor.decorator';
-import { AuditService } from '../../infrastructure/audit/audit.service';
-import { OutboxService } from '../../infrastructure/outbox/outbox.service';
-import { InventoryLockEntity } from '../counts/counts.entity';
+import { createHash, randomUUID } from "node:crypto";
+import { Injectable } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Decimal } from "decimal.js";
+import { DataSource, EntityManager, Repository } from "typeorm";
+import {
+  conflict,
+  unprocessable,
+  ErrorCodes,
+  notFound,
+} from "../../common/api-error";
+import {
+  listResponse,
+  normalizePagination,
+  type ListResponse,
+} from "../../common/api-response";
+import type { ActorContext } from "../../common/current-actor.decorator";
+import { AuditService } from "../../infrastructure/audit/audit.service";
+import { OutboxService } from "../../infrastructure/outbox/outbox.service";
+import { InventoryLockEntity } from "../counts/counts.entity";
 import {
   toBalanceDto,
   toLegacyStockDto,
@@ -22,17 +31,17 @@ import {
   type SetMinStockDto,
   type StockBalanceDto,
   type StockMovementDto,
-} from './stock.dto';
+} from "./stock.dto";
 import {
   StockBalanceEntity,
   StockMovementEntity,
   StockOperationEntity,
   type MovementType,
   type OperationType,
-} from './stock.entity';
+} from "./stock.entity";
 
-export const STOCK_UPDATED_EVENT = 'inventory.stock.updated';
-export const REPORTING_EVENTS_PATH = '/internal/v1/events';
+export const STOCK_UPDATED_EVENT = "inventory.stock.updated";
+export const REPORTING_EVENTS_PATH = "/internal/v1/events";
 
 export interface BalanceDelta {
   readonly productId: string;
@@ -62,11 +71,6 @@ export interface OperationWriteResult {
   readonly existing?: StockOperationEntity;
 }
 
-
-
-
-
-
 @Injectable()
 export class StockService {
   constructor(
@@ -81,25 +85,29 @@ export class StockService {
     private readonly audit: AuditService,
   ) {}
 
-
-
-  async listBalances(query: ListBalancesQueryDto): Promise<ListResponse<StockBalanceDto>> {
-    const { page, pageSize, skip } = normalizePagination(query.page, query.pageSize);
-    const builder = this.balances.createQueryBuilder('balance');
-
+  async listBalances(
+    query: ListBalancesQueryDto,
+  ): Promise<ListResponse<StockBalanceDto>> {
+    const { page, pageSize, skip } = normalizePagination(
+      query.page,
+      query.pageSize,
+    );
+    const builder = this.balances.createQueryBuilder("balance");
 
     const productTerm = query.productId?.trim();
     if (productTerm) {
-      builder.andWhere('balance.productId LIKE :productTerm', { productTerm: `%${productTerm}%` });
+      builder.andWhere("balance.productId LIKE :productTerm", {
+        productTerm: `%${productTerm}%`,
+      });
     }
     if (query.lowStock) {
       builder.andWhere(
-        'balance.minStock > 0 AND (balance.onHand - balance.reserved) <= balance.minStock',
+        "balance.minStock > 0 AND (balance.onHand - balance.reserved) <= balance.minStock",
       );
     }
 
     const [rows, total] = await builder
-      .orderBy('balance.productId', 'ASC')
+      .orderBy("balance.productId", "ASC")
       .skip(skip)
       .take(pageSize)
       .getManyAndCount();
@@ -110,16 +118,25 @@ export class StockService {
   async getBalance(productId: string): Promise<StockBalanceDto> {
     const entity = await this.balances.findOne({ where: { productId } });
     if (!entity) {
-      throw notFound('Không tìm thấy số dư tồn của sản phẩm.');
+      throw notFound("Không tìm thấy số dư tồn của sản phẩm.");
     }
     return toBalanceDto(entity);
   }
 
-
-  async setMinStock(productId: string, dto: SetMinStockDto, actor: ActorContext): Promise<StockBalanceDto> {
+  async setMinStock(
+    productId: string,
+    dto: SetMinStockDto,
+    actor: ActorContext,
+  ): Promise<StockBalanceDto> {
     const entity = await this.ensureBalanceRow(productId);
-    if (dto.expectedVersion !== undefined && dto.expectedVersion !== entity.version) {
-      throw conflict(ErrorCodes.VERSION_CONFLICT, 'Số dư tồn đã thay đổi, vui lòng tải lại.');
+    if (
+      dto.expectedVersion !== undefined &&
+      dto.expectedVersion !== entity.version
+    ) {
+      throw conflict(
+        ErrorCodes.VERSION_CONFLICT,
+        "Số dư tồn đã thay đổi, vui lòng tải lại.",
+      );
     }
     const minStock = new Decimal(dto.minStock).toFixed(3);
     await this.balances.update(
@@ -128,45 +145,56 @@ export class StockService {
     );
     await this.audit.record({
       actorId: actor.id,
-      action: 'balance.set_min_stock',
-      entityType: 'stock_balance',
+      action: "balance.set_min_stock",
+      entityType: "stock_balance",
       entityId: productId,
-      result: 'SUCCESS',
+      result: "SUCCESS",
       detail: { minStock },
     });
     const saved = await this.balances.findOneOrFail({ where: { productId } });
     return toBalanceDto(saved);
   }
 
-  async listMovements(query: ListMovementsQueryDto): Promise<ListResponse<StockMovementDto>> {
-    const { page, pageSize, skip } = normalizePagination(query.page, query.pageSize);
-    const builder = this.movements.createQueryBuilder('movement');
-
+  async listMovements(
+    query: ListMovementsQueryDto,
+  ): Promise<ListResponse<StockMovementDto>> {
+    const { page, pageSize, skip } = normalizePagination(
+      query.page,
+      query.pageSize,
+    );
+    const builder = this.movements.createQueryBuilder("movement");
 
     const productTerm = query.productId?.trim();
     if (productTerm) {
-      builder.andWhere('(movement.productId LIKE :productTerm OR movement.note LIKE :productTerm)', {
-        productTerm: `%${productTerm}%`,
-      });
+      builder.andWhere(
+        "(movement.productId LIKE :productTerm OR movement.note LIKE :productTerm)",
+        {
+          productTerm: `%${productTerm}%`,
+        },
+      );
     }
     if (query.operationId) {
-      builder.andWhere('movement.operationId = :operationId', { operationId: query.operationId });
+      builder.andWhere("movement.operationId = :operationId", {
+        operationId: query.operationId,
+      });
     }
     if (query.movementType) {
-      builder.andWhere('movement.movementType = :movementType', {
+      builder.andWhere("movement.movementType = :movementType", {
         movementType: query.movementType,
       });
     }
     if (query.from) {
-      builder.andWhere('movement.occurredAt >= :from', { from: new Date(query.from) });
+      builder.andWhere("movement.occurredAt >= :from", {
+        from: new Date(query.from),
+      });
     }
     if (query.to) {
-      builder.andWhere('movement.occurredAt < :to', { to: new Date(query.to) });
+      builder.andWhere("movement.occurredAt < :to", { to: new Date(query.to) });
     }
 
     const [rows, total] = await builder
-      .orderBy('movement.occurredAt', 'DESC')
-      .addOrderBy('movement.id', 'ASC')
+      .orderBy("movement.occurredAt", "DESC")
+      .addOrderBy("movement.id", "ASC")
       .skip(skip)
       .take(pageSize)
       .getManyAndCount();
@@ -174,20 +202,21 @@ export class StockService {
     return listResponse(rows.map(toMovementDto), { page, pageSize, total });
   }
 
-
-
-
-
-  async createOpening(dto: CreateOpeningDto, actor: ActorContext): Promise<OpeningResultDto> {
+  async createOpening(
+    dto: CreateOpeningDto,
+    actor: ActorContext,
+  ): Promise<OpeningResultDto> {
     const normalized = this.normalizeOpeningLines(dto);
-    const digest = this.digest(normalized.map((l) => `${l.productId}:${l.quantity}`));
+    const digest = this.digest(
+      normalized.map((l) => `${l.productId}:${l.quantity}`),
+    );
     const now = new Date();
 
     return this.dataSource.transaction(async (manager) => {
       const write = await this.writeOperation(manager, {
-        sourceService: 'inventory',
+        sourceService: "inventory",
         sourceId: digest,
-        operationType: 'OPENING',
+        operationType: "OPENING",
         result: { lines: normalized },
       });
 
@@ -198,7 +227,7 @@ export class StockService {
           applied: false,
           duplicate: true,
           lines: Array.isArray(stored)
-            ? (stored as OpeningResultDto['lines'])
+            ? (stored as OpeningResultDto["lines"])
             : normalized,
         };
       }
@@ -208,7 +237,7 @@ export class StockService {
         normalized.map((line) => ({
           productId: line.productId,
           onHandDelta: line.quantity,
-          reservedDelta: '0',
+          reservedDelta: "0",
         })),
         now,
       );
@@ -219,7 +248,7 @@ export class StockService {
             .createQueryBuilder()
             .update(StockBalanceEntity)
             .set({ minStock: line.minStock, updatedAt: now })
-            .where('product_id = :productId', { productId: line.productId })
+            .where("product_id = :productId", { productId: line.productId })
             .execute();
         }
       }
@@ -229,9 +258,9 @@ export class StockService {
         write.operationId,
         normalized.map((line) => ({
           productId: line.productId,
-          movementType: 'OPENING' as MovementType,
+          movementType: "OPENING" as MovementType,
           onHandDelta: line.quantity,
-          reservedDelta: '0',
+          reservedDelta: "0",
           note: dto.note ?? null,
         })),
         now,
@@ -239,23 +268,23 @@ export class StockService {
 
       await this.emitStockUpdated(manager, {
         operationId: write.operationId,
-        sourceService: 'inventory',
+        sourceService: "inventory",
         occurredAt: now,
         changes: normalized.map((line) => ({
           productId: line.productId,
-          movementType: 'OPENING',
+          movementType: "OPENING",
           onHandDelta: line.quantity,
-          reservedDelta: '0',
+          reservedDelta: "0",
         })),
       });
 
       await this.audit.record(
         {
           actorId: actor.id,
-          action: 'inventory.opening',
-          entityType: 'stock_operation',
+          action: "inventory.opening",
+          entityType: "stock_operation",
           entityId: write.operationId,
-          result: 'SUCCESS',
+          result: "SUCCESS",
           detail: { lineCount: normalized.length },
         },
         manager,
@@ -270,16 +299,17 @@ export class StockService {
     });
   }
 
-
   async legacyList(): Promise<LegacyStockDto[]> {
-    const rows = await this.balances.find({ order: { productId: 'ASC' } });
+    const rows = await this.balances.find({ order: { productId: "ASC" } });
     return rows.map(toLegacyStockDto);
   }
 
   async getOperationById(operationId: string): Promise<StockOperationEntity> {
-    const entity = await this.operations.findOne({ where: { id: operationId } });
+    const entity = await this.operations.findOne({
+      where: { id: operationId },
+    });
     if (!entity) {
-      throw notFound('Không tìm thấy lệnh kho.');
+      throw notFound("Không tìm thấy lệnh kho.");
     }
     return entity;
   }
@@ -295,9 +325,6 @@ export class StockService {
       .findOne({ where: { sourceService, sourceId, operationType } });
   }
 
-
-
-
   async lockBalances(
     manager: EntityManager,
     productIds: readonly string[],
@@ -308,14 +335,13 @@ export class StockService {
     }
     const rows = await manager
       .getRepository(StockBalanceEntity)
-      .createQueryBuilder('balance')
-      .setLock('pessimistic_write')
-      .where('balance.productId IN (:...ids)', { ids: sorted })
-      .orderBy('balance.productId', 'ASC')
+      .createQueryBuilder("balance")
+      .setLock("pessimistic_write")
+      .where("balance.productId IN (:...ids)", { ids: sorted })
+      .orderBy("balance.productId", "ASC")
       .getMany();
     return new Map(rows.map((row) => [row.productId, row]));
   }
-
 
   async assertNoInventoryLock(
     manager: EntityManager,
@@ -328,23 +354,26 @@ export class StockService {
     }
     const locks = await manager
       .getRepository(InventoryLockEntity)
-      .createQueryBuilder('lock')
-      .where('lock.productId IN (:...ids)', { ids })
-      .andWhere('lock.leaseUntil > :now', { now })
+      .createQueryBuilder("lock")
+      .where("lock.productId IN (:...ids)", { ids })
+      .andWhere("lock.leaseUntil > :now", { now })
       .getMany();
     if (locks.length > 0) {
       throw conflict(
         ErrorCodes.INVENTORY_LOCKED,
         `Sản phẩm đang được kiểm kê, tạm thời không thể thay đổi tồn: ${locks
           .map((lock) => lock.productId)
-          .join(', ')}.`,
+          .join(", ")}.`,
         true,
       );
     }
   }
 
-
-  async applyDeltas(manager: EntityManager, deltas: readonly BalanceDelta[], now: Date): Promise<void> {
+  async applyDeltas(
+    manager: EntityManager,
+    deltas: readonly BalanceDelta[],
+    now: Date,
+  ): Promise<void> {
     for (const delta of deltas) {
       const onHand = new Decimal(delta.onHandDelta);
       const reserved = new Decimal(delta.reservedDelta);
@@ -355,12 +384,12 @@ export class StockService {
         .createQueryBuilder()
         .update(StockBalanceEntity)
         .set({
-          onHand: () => 'on_hand + :onHandDelta',
-          reserved: () => 'reserved + :reservedDelta',
-          version: () => 'version + 1',
+          onHand: () => "on_hand + :onHandDelta",
+          reserved: () => "reserved + :reservedDelta",
+          version: () => "version + 1",
           updatedAt: now,
         })
-        .where('product_id = :productId', { productId: delta.productId })
+        .where("product_id = :productId", { productId: delta.productId })
         .setParameters({
           onHandDelta: onHand.toFixed(3),
           reservedDelta: reserved.toFixed(3),
@@ -378,7 +407,7 @@ export class StockService {
           productId: delta.productId,
           onHand: onHand.toFixed(3),
           reserved: reserved.toFixed(3),
-          minStock: '0.000',
+          minStock: "0",
           version: 1,
           createdAt: now,
           updatedAt: now,
@@ -386,7 +415,6 @@ export class StockService {
       }
     }
   }
-
 
   async writeOperation(
     manager: EntityManager,
@@ -441,7 +469,6 @@ export class StockService {
     );
   }
 
-
   async emitStockUpdated(
     manager: EntityManager,
     input: {
@@ -457,10 +484,10 @@ export class StockService {
     },
   ): Promise<void> {
     await this.outbox.enqueue(manager, {
-      aggregateType: 'stock_operation',
+      aggregateType: "stock_operation",
       aggregateId: input.operationId,
       eventType: STOCK_UPDATED_EVENT,
-      targetService: 'reporting',
+      targetService: "reporting",
       targetPath: REPORTING_EVENTS_PATH,
       now: input.occurredAt,
       payload: {
@@ -480,9 +507,9 @@ export class StockService {
     });
   }
 
-
-
-  private async ensureBalanceRow(productId: string): Promise<StockBalanceEntity> {
+  private async ensureBalanceRow(
+    productId: string,
+  ): Promise<StockBalanceEntity> {
     const existing = await this.balances.findOne({ where: { productId } });
     if (existing) {
       return existing;
@@ -490,9 +517,9 @@ export class StockService {
     const now = new Date();
     await this.balances.insert({
       productId,
-      onHand: '0.000',
-      reserved: '0.000',
-      minStock: '0.000',
+      onHand: "0",
+      reserved: "0",
+      minStock: "0",
       version: 1,
       createdAt: now,
       updatedAt: now,
@@ -515,16 +542,18 @@ export class StockService {
       return {
         productId: line.productId,
         quantity: new Decimal(line.quantity).toFixed(3),
-        minStock: line.minStock !== undefined ? new Decimal(line.minStock).toFixed(3) : null,
+        minStock:
+          line.minStock !== undefined
+            ? new Decimal(line.minStock).toFixed(3)
+            : null,
       };
     });
     return lines.sort((a, b) => a.productId.localeCompare(b.productId));
   }
 
   private digest(parts: string[]): string {
-    return createHash('sha256').update(parts.join('|')).digest('hex');
+    return createHash("sha256").update(parts.join("|")).digest("hex");
   }
 }
-
 
 export { isLowStock };

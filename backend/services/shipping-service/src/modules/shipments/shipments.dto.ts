@@ -32,7 +32,7 @@ export function parseCreateInternalShipment(value: unknown): CreateInternalShipm
 }
 
 export function parseUpdateShipmentStatus(value: unknown): UpdateShipmentStatusInput {
-  const statuses = ['READY_TO_PICK', 'PICKED', 'DELIVERING', 'DELIVERED'];
+  const statuses = ['READY_TO_PICK', 'PICKED', 'DELIVERING', 'DELIVERY_FAILED', 'RETURNING', 'RETURNED', 'DELIVERED'];
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new BadRequestException('Thông tin trạng thái không hợp lệ.');
   const input = value as Record<string, unknown>;
   if (!['status', 'note'].every(key => key in input) || Object.keys(input).some(key => !['status', 'note'].includes(key)) ||

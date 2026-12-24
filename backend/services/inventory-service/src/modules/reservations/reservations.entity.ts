@@ -1,7 +1,7 @@
 import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
 
 
-export const RESERVATION_STATUSES = ['ACTIVE', 'CONSUMED', 'RELEASED'] as const;
+export const RESERVATION_STATUSES = ['ACTIVE', 'CONSUMED', 'RELEASED', 'RETURNED'] as const;
 export type ReservationStatus = (typeof RESERVATION_STATUSES)[number];
 
 

@@ -183,7 +183,7 @@ export class ReservationsService {
     if (current.status === 'RELEASED') {
       return this.buildDto(this.dataSource.manager, current);
     }
-    if (current.status === 'CONSUMED') {
+    if (current.status === 'CONSUMED' || current.status === 'RETURNED') {
       throw conflict(
         ErrorCodes.RESERVATION_STATE_CONFLICT,
         'Không thể giải phóng reservation đã xuất kho.',
@@ -196,7 +196,7 @@ export class ReservationsService {
       if (reservation.status === 'RELEASED') {
         return this.buildDto(manager, reservation);
       }
-      if (reservation.status === 'CONSUMED') {
+      if (reservation.status === 'CONSUMED' || reservation.status === 'RETURNED') {
         throw conflict(
           ErrorCodes.RESERVATION_STATE_CONFLICT,
           'Không thể giải phóng reservation đã xuất kho.',
@@ -280,7 +280,7 @@ export class ReservationsService {
 
   async consume(reservationId: string, actor: ActorContext): Promise<ReservationDto> {
     const current = await this.loadReservation(reservationId);
-    if (current.status === 'CONSUMED') {
+    if (current.status === 'CONSUMED' || current.status === 'RETURNED') {
       return this.buildDto(this.dataSource.manager, current);
     }
     if (current.status === 'RELEASED') {
@@ -293,7 +293,7 @@ export class ReservationsService {
     const now = new Date();
     return this.dataSource.transaction(async (manager) => {
       const reservation = await this.lockReservation(manager, reservationId);
-      if (reservation.status === 'CONSUMED') {
+      if (reservation.status === 'CONSUMED' || reservation.status === 'RETURNED') {
         return this.buildDto(manager, reservation);
       }
       if (reservation.status === 'RELEASED') {
@@ -378,6 +378,40 @@ export class ReservationsService {
       reservation.status = 'CONSUMED';
       reservation.version += 1;
       reservation.updatedAt = now;
+      return this.buildDto(manager, reservation);
+    });
+  }
+
+  async returnToStock(reservationId: string, actor: ActorContext): Promise<ReservationDto> {
+    const now = new Date();
+    return this.dataSource.transaction(async manager => {
+      const reservation = await this.lockReservation(manager, reservationId);
+      if (reservation.status === 'RETURNED') return this.buildDto(manager, reservation);
+      if (reservation.status !== 'CONSUMED' && reservation.status !== 'ACTIVE') throw conflict(ErrorCodes.RESERVATION_STATE_CONFLICT, 'Chỉ có thể nhập lại hàng từ reservation đang giữ hoặc đã xuất kho.');
+      const items = await manager.getRepository(ReservationItemEntity).find({ where: { reservationId } });
+      const lines = items.map(item => ({ productId: item.productId, quantity: item.quantity }));
+      const stillReserved = reservation.status === 'ACTIVE';
+      const write = await this.stock.writeOperation(manager, {
+        sourceService: reservation.sourceService,
+        sourceId: reservation.operationId,
+        operationType: 'RETURN_APPLY',
+        reservationId,
+        result: { reservationId, returnedAt: now.toISOString() },
+      });
+      if (!write.duplicate) {
+        await this.stock.lockBalances(manager, lines.map(line => line.productId));
+        await this.stock.applyDeltas(manager, lines.map(line => ({ productId: line.productId, onHandDelta: stillReserved ? '0' : line.quantity, reservedDelta: stillReserved ? new Decimal(line.quantity).negated().toFixed(3) : '0' })), now);
+        await this.stock.writeMovements(manager, write.operationId, lines.map(line => ({ productId: line.productId, movementType: stillReserved ? 'RELEASE' as const : 'RETURN' as const, onHandDelta: stillReserved ? '0' : line.quantity, reservedDelta: stillReserved ? new Decimal(line.quantity).negated().toFixed(3) : '0', note: stillReserved ? 'Giải phóng giữ hàng khi hàng hoàn về kho' : 'Nhập lại hàng hoàn từ đơn giao thất bại' })), now);
+        await this.stock.emitStockUpdated(manager, {
+          operationId: write.operationId, sourceService: reservation.sourceService, occurredAt: now,
+          changes: lines.map(line => ({ productId: line.productId, movementType: stillReserved ? 'RELEASE' as const : 'RETURN' as const, onHandDelta: stillReserved ? '0' : line.quantity, reservedDelta: stillReserved ? new Decimal(line.quantity).negated().toFixed(3) : '0' })),
+        });
+      }
+      reservation.status = 'RETURNED';
+      reservation.version += 1;
+      reservation.updatedAt = now;
+      await manager.save(reservation);
+      await this.audit.record({ actorId: actor.id, action: 'reservation.return', entityType: 'reservation', entityId: reservationId, result: 'SUCCESS' }, manager);
       return this.buildDto(manager, reservation);
     });
   }

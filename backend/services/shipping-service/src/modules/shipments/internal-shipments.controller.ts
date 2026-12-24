@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Delete,
+  Get,
   Param,
   Post,
   UseGuards,
@@ -26,5 +27,11 @@ export class InternalShipmentsController {
     if (!/^[0-9a-f-]{36}$/i.test(orderId))
       throw new BadRequestException("Mã đơn hàng không hợp lệ.");
     return this.shipments.cancelCreation(orderId);
+  }
+
+  @Get("by-order/:orderId")
+  findByOrder(@Param("orderId") orderId: string) {
+    if (!/^[0-9a-f-]{36}$/i.test(orderId)) throw new BadRequestException("Mã đơn hàng không hợp lệ.");
+    return this.shipments.findInternalByOrder(orderId);
   }
 }

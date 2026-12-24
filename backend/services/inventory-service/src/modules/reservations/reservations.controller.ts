@@ -33,6 +33,27 @@ const READ_ROLES = [RoleCodes.OWNER, RoleCodes.WAREHOUSE];
 export class InternalReservationsController {
   constructor(private readonly service: ReservationsService) {}
 
+  @Post('reservations/by-operation/:operationId/release')
+  @HttpCode(HttpStatus.OK)
+  async releaseByOperation(@Param('operationId', new ParseUUIDPipe()) operationId: string): Promise<ItemResponse<ReservationDto>> {
+    const reservation = await this.service.getByOperationId(operationId);
+    return itemResponse(await this.service.release(reservation.id, { id: null, role: null }));
+  }
+
+  @Post('reservations/by-operation/:operationId/consume')
+  @HttpCode(HttpStatus.OK)
+  async consumeByOperation(@Param('operationId', new ParseUUIDPipe()) operationId: string): Promise<ItemResponse<ReservationDto>> {
+    const reservation = await this.service.getByOperationId(operationId);
+    return itemResponse(await this.service.consume(reservation.id, { id: null, role: null }));
+  }
+
+  @Post('reservations/by-operation/:operationId/return')
+  @HttpCode(HttpStatus.OK)
+  async returnByOperation(@Param('operationId', new ParseUUIDPipe()) operationId: string): Promise<ItemResponse<ReservationDto>> {
+    const reservation = await this.service.getByOperationId(operationId);
+    return itemResponse(await this.service.returnToStock(reservation.id, { id: null, role: null }));
+  }
+
   @Post('reservations')
   @HttpCode(HttpStatus.OK)
   async reserve(@Body() dto: ReserveDto): Promise<ItemResponse<ReservationDto>> {
@@ -53,6 +74,12 @@ export class InternalReservationsController {
     @Param('id', new ParseUUIDPipe()) id: string,
   ): Promise<ItemResponse<ReservationDto>> {
     return itemResponse(await this.service.consume(id, { id: null, role: null }));
+  }
+
+  @Post('reservations/:id/return')
+  @HttpCode(HttpStatus.OK)
+  async returnToStock(@Param('id', new ParseUUIDPipe()) id: string): Promise<ItemResponse<ReservationDto>> {
+    return itemResponse(await this.service.returnToStock(id, { id: null, role: null }));
   }
 }
 

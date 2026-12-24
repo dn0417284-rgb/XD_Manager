@@ -1,22 +1,78 @@
-
-    <div class="admin-feature-page sales-report-page">
-      <header class="admin-page-heading sales-report-heading">
-        <div><span class="admin-page-eyebrow">PHÂN TÍCH CỬA HÀNG</span><h1>Báo cáo bán hàng</h1><p>Tổng hợp các đơn đã được Sales tiếp nhận và giá trị ghi nhận.</p></div>
-        <button class="admin-refresh-button" type="button" (click)="load()" [disabled]="loading()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3"/></svg>{{ loading() ? 'Đang cập nhật…' : 'Làm mới báo cáo' }}
-        </button>
-      </header>
-
-      @if (error()) {
-        <section class="sales-report-error" role="alert"><strong>Chưa tải được báo cáo</strong><p>{{ error() }}</p><button type="button" class="button" (click)="load()">Thử lại</button></section>
-      } @else if (report(); as data) {
-        <section class="sales-report-metrics" aria-label="Chỉ số bán hàng">
-          <article class="sales-report-card sales-report-card-orders"><span class="sales-report-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10l4 4v14H3V3h4ZM7 3v5h10V3M7 13h10M7 17h6"/></svg></span><p>Đơn đã tiếp nhận</p><strong>{{ data.orderCount | number }}</strong><small>Tổng số đơn đang có trong Sales</small></article>
-          <article class="sales-report-card sales-report-card-value"><span class="sales-report-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 14l4-4 4 3 6-7"/></svg></span><p>Tổng giá trị đơn</p><strong>{{ data.orderTotal | currency:'VND' }}</strong><small>Cộng tổng giá trị các đơn Sales trả về</small></article>
-        </section>
-        <section class="sales-report-note"><span class="sales-report-note-mark" aria-hidden="true">i</span><div><strong>Phạm vi báo cáo</strong><p>Đây là tổng giá trị đơn đã tiếp nhận, không phải doanh thu đã thu tiền. Báo cáo được tính trực tiếp từ danh sách đơn của Sales khi bạn tải trang.</p></div></section>
-        <footer class="sales-report-updated">Cập nhật lúc {{ refreshedAt() | date:'dd/MM/yyyy, HH:mm:ss' }}</footer>
-      } @else {
-        <section class="sales-report-loading" role="status"><span></span><span></span><p>Đang lấy số liệu từ Reporting…</p></section>
-      }
+<div class="admin-feature-page sales-report-page">
+  <header class="admin-page-heading sales-report-heading">
+    <div>
+      <span class="admin-page-eyebrow">PHÂN TÍCH CỬA HÀNG</span>
+      <h1>Báo cáo tổng hợp</h1>
+      <p>Doanh thu, đơn hàng, tồn kho, thanh toán và nhập hàng trong khoảng thời gian đã chọn.</p>
     </div>
+    <button class="admin-refresh-button" type="button" (click)="load()" [disabled]="loading()">
+      {{ loading() ? 'Đang cập nhật…' : 'Làm mới báo cáo' }}
+    </button>
+  </header>
+
+  <section class="report-filter surface" aria-label="Bộ lọc thời gian">
+    <label>Từ ngày <input type="date" [value]="from()" (change)="setFrom($any($event.target).value)"></label>
+    <label>Đến ngày <input type="date" [value]="to()" (change)="setTo($any($event.target).value)"></label>
+    <button class="button" type="button" [disabled]="loading()" (click)="load()">Áp dụng</button>
+  </section>
+
+  @if (error()) {
+    <section class="sales-report-error" role="alert"><strong>Chưa tải được báo cáo</strong><p>{{ error() }}</p><button type="button" class="button" (click)="load()">Thử lại</button></section>
+  } @else if (loading() && !orders()) {
+    <section class="sales-report-loading" role="status"><span></span><span></span><p>Đang tổng hợp dữ liệu từ các dịch vụ…</p></section>
+  } @else {
+    @if (warning()) { <p class="report-warning" role="status">{{ warning() }}</p> }
+    <section class="report-kpis" aria-label="Tổng quan">
+      <article class="report-kpi"><span>Doanh thu đơn hoàn tất</span><strong>{{ totalRevenue() | currency:'VND' }}</strong><small>{{ totalSuccessfulOrders() | number }} đơn hoàn tất</small></article>
+      <article class="report-kpi"><span>Tổng số đơn</span><strong>{{ orders()?.total | number }}</strong><small>{{ statusEntries(orders()?.byStatus).length }} trạng thái đơn</small></article>
+      <article class="report-kpi"><span>Thanh toán MoMo</span><strong>{{ payments()?.momoReconciliation?.paid | number }}</strong><small>{{ payments()?.momoReconciliation?.unresolved | number }} đang chờ xác nhận</small></article>
+      <article class="report-kpi"><span>Phiếu nhập xác nhận</span><strong>{{ receipts()?.confirmedCount | number }}</strong><small>{{ receipts()?.confirmedValue | currency:'VND' }}</small></article>
+    </section>
+
+    <section class="report-panel">
+      <header><div><span class="admin-page-eyebrow">DOANH THU</span><h2>Doanh thu theo ngày</h2></div><strong>{{ totalRevenue() | currency:'VND' }}</strong></header>
+      <div class="report-table-wrap"><table><thead><tr><th>Ngày</th><th>Đơn</th><th>Hoàn tất</th><th>Hủy</th><th>Hoàn tiền</th><th class="numeric">Doanh thu</th></tr></thead><tbody>
+        @for (row of revenue(); track row.period) { <tr><td>{{ row.period }}</td><td>{{ row.orderCount | number }}</td><td>{{ row.successfulCount | number }}</td><td>{{ row.cancelledCount | number }}</td><td>{{ row.refundedCount | number }}</td><td class="numeric">{{ row.revenue | currency:'VND' }}</td></tr> }
+        @empty { <tr><td colspan="6" class="empty-cell">Không có dữ liệu trong khoảng thời gian này.</td></tr> }
+      </tbody></table></div>
+    </section>
+
+    <div class="report-grid">
+      <section class="report-panel"><header><div><span class="admin-page-eyebrow">ĐƠN HÀNG</span><h2>Theo trạng thái</h2></div></header>
+        <div class="report-breakdown">@for (entry of statusEntries(orders()?.byStatus); track entry[0]) { <div><span>{{ entry[0] }}</span><strong>{{ entry[1] | number }}</strong></div> } @empty { <p class="empty-cell">Chưa có đơn hàng.</p> }</div>
+        <h3>Phương thức thanh toán</h3><div class="report-breakdown">@for (entry of statusEntries(orders()?.byPaymentMethod); track entry[0]) { <div><span>{{ entry[0] }}</span><strong>{{ entry[1] | number }}</strong></div> }</div>
+      </section>
+      <section class="report-panel"><header><div><span class="admin-page-eyebrow">THANH TOÁN</span><h2>Trạng thái giao dịch</h2></div></header>
+        <div class="report-breakdown">@for (entry of statusEntries(payments()?.byStatus); track entry[0]) { <div><span>{{ entry[0] }}</span><strong>{{ entry[1] | number }} · {{ payments()?.amountByStatus?.[entry[0]] | currency:'VND' }}</strong></div> }</div>
+        <p class="report-caption">MoMo: {{ payments()?.momoReconciliation?.momoPayments | number }} giao dịch · {{ payments()?.momoReconciliation?.refunded | number }} đã hoàn tiền.</p>
+      </section>
+    </div>
+
+    <section class="report-panel"><header><div><span class="admin-page-eyebrow">HIỆU QUẢ SẢN PHẨM</span><h2>Sản phẩm bán chạy</h2></div></header>
+      <div class="report-table-wrap"><table><thead><tr><th>Sản phẩm</th><th>Mã</th><th class="numeric">Số lượng</th><th class="numeric">Doanh thu</th></tr></thead><tbody>
+        @for (product of orders()?.products ?? []; track product.productId) { <tr><td>{{ product.name }}</td><td>{{ product.productId }}</td><td class="numeric">{{ product.quantity | number }}</td><td class="numeric">{{ product.revenue | currency:'VND' }}</td></tr> }
+        @empty { <tr><td colspan="4" class="empty-cell">Chưa có sản phẩm bán hoàn tất.</td></tr> }
+      </tbody></table></div>
+    </section>
+
+    <div class="report-grid">
+      <section class="report-panel"><header><div><span class="admin-page-eyebrow">TỒN KHO</span><h2>Hiện trạng kho</h2></div></header>
+        <div class="report-stock-summary"><div><span>Mặt hàng</span><strong>{{ inventory()?.itemCount | number }}</strong></div><div><span>Sắp hết hàng</span><strong>{{ inventory()?.lowStock | number }}</strong></div></div>
+        <div class="report-table-wrap"><table><thead><tr><th>Sản phẩm</th><th class="numeric">Tồn</th><th class="numeric">Khả dụng</th><th>Cảnh báo</th></tr></thead><tbody>
+          @for (row of inventory()?.balances ?? []; track row.productId) { <tr><td>{{ row.productId }}</td><td class="numeric">{{ row.onHand }}</td><td class="numeric">{{ row.available }}</td><td>{{ row.lowStock ? 'Sắp hết' : 'Bình thường' }}</td></tr> }
+          @empty { <tr><td colspan="4" class="empty-cell">Không có dữ liệu tồn kho.</td></tr> }
+        </tbody></table></div>
+        <h3>Biến động theo loại</h3><div class="report-breakdown">@for (entry of movementEntries(inventory()?.byMovementType); track entry[0]) { <div><span>{{ entry[0] }}</span><strong>{{ entry[1].count }} lần · {{ entry[1].onHandDelta | number:'1.0-3' }}</strong></div> }</div>
+      </section>
+      <section class="report-panel"><header><div><span class="admin-page-eyebrow">NHẬP HÀNG</span><h2>Nhà cung cấp</h2></div></header>
+        <div class="report-table-wrap"><table><thead><tr><th>Nhà cung cấp</th><th class="numeric">Phiếu</th><th class="numeric">Giá trị xác nhận</th></tr></thead><tbody>
+          @for (supplier of suppliers(); track supplier.supplierId) { <tr><td>{{ supplier.supplierName }}</td><td class="numeric">{{ supplier.receiptCount | number }}</td><td class="numeric">{{ supplier.confirmedValue | currency:'VND' }}</td></tr> }
+          @empty { <tr><td colspan="3" class="empty-cell">Chưa có dữ liệu nhà cung cấp.</td></tr> }
+        </tbody></table></div>
+        <p class="report-caption">{{ receipts()?.confirmedCount | number }} / {{ receipts()?.receiptCount | number }} phiếu đã xác nhận.</p>
+      </section>
+    </div>
+
+    <footer class="sales-report-updated">Cập nhật lúc {{ refreshedAt() | date:'dd/MM/yyyy, HH:mm:ss' }}</footer>
+  }
+</div>

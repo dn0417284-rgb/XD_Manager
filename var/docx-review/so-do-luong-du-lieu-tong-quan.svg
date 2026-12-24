@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="820" viewBox="0 0 1400 820">
+<defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#52657a"/></marker></defs>
+<rect width="1400" height="820" fill="#fff"/><text x="700" y="45" text-anchor="middle" font-family="Arial" font-size="27" font-weight="bold" fill="#17365d">SƠ ĐỒ LUỒNG DỮ LIỆU TỔNG QUAN – XD MANAGER</text>
+<g font-family="Arial" fill="#17365d" stroke="#3d658c" stroke-width="2">
+<rect x="55" y="155" width="220" height="100" rx="12" fill="#e8f1fb"/><text x="165" y="195" text-anchor="middle" stroke="none" font-size="21" font-weight="bold">KHÁCH HÀNG</text><text x="165" y="225" text-anchor="middle" stroke="none" font-size="15">Tác nhân ngoài</text>
+<rect x="55" y="370" width="220" height="100" rx="12" fill="#e8f1fb"/><text x="165" y="410" text-anchor="middle" stroke="none" font-size="21" font-weight="bold">NHÂN VIÊN</text><text x="165" y="440" text-anchor="middle" stroke="none" font-size="15">Tác nhân ngoài</text>
+<rect x="55" y="585" width="220" height="100" rx="12" fill="#e8f1fb"/><text x="165" y="625" text-anchor="middle" stroke="none" font-size="21" font-weight="bold">QUẢN LÝ</text><text x="165" y="655" text-anchor="middle" stroke="none" font-size="15">Tác nhân ngoài</text>
+<ellipse cx="700" cy="405" rx="235" ry="190" fill="#f3f8fc"/><text x="700" y="270" text-anchor="middle" stroke="none" font-size="23" font-weight="bold">HỆ THỐNG</text><text x="700" y="300" text-anchor="middle" stroke="none" font-size="20" font-weight="bold">XD MANAGER</text>
+<rect x="1060" y="130" width="270" height="90" rx="12" fill="#fff4e5"/><text x="1195" y="168" text-anchor="middle" stroke="none" font-size="19" font-weight="bold">DỊCH VỤ THANH TOÁN</text><text x="1195" y="195" text-anchor="middle" stroke="none" font-size="15">MoMo / COD</text>
+<rect x="1060" y="330" width="270" height="90" rx="12" fill="#fff4e5"/><text x="1195" y="368" text-anchor="middle" stroke="none" font-size="19" font-weight="bold">ĐƠN VỊ VẬN CHUYỂN</text><text x="1195" y="395" text-anchor="middle" stroke="none" font-size="15">Thông tin và trạng thái giao</text>
+<rect x="1060" y="530" width="270" height="90" rx="12" fill="#fff4e5"/><text x="1195" y="568" text-anchor="middle" stroke="none" font-size="19" font-weight="bold">NHÀ CUNG CẤP</text><text x="1195" y="595" text-anchor="middle" stroke="none" font-size="15">Thông tin hàng nhập</text>
+</g>
+<g font-family="Arial" font-size="15" fill="#263746" stroke="#52657a" stroke-width="2" marker-end="url(#a)">
+<path d="M275 180 C390 180 390 330 500 330" fill="none"/><path d="M500 350 C390 350 390 220 275 220" fill="none"/>
+<path d="M275 400 C400 400 400 405 490 405" fill="none"/><path d="M490 430 C400 450 400 450 275 450" fill="none"/>
+<path d="M275 615 C400 615 410 505 500 490" fill="none"/><path d="M500 515 C400 660 390 660 275 660" fill="none"/>
+<path d="M900 315 C990 250 980 180 1060 180" fill="none"/><path d="M1060 205 C980 270 990 340 900 350" fill="none"/>
+<path d="M900 405 L1060 375" fill="none"/><path d="M1060 400 L900 440" fill="none"/>
+<path d="M900 495 C990 540 980 575 1060 575" fill="none"/><path d="M1060 600 C980 610 990 530 900 520" fill="none"/>
+</g>
+<g font-family="Arial" font-size="14" fill="#263746">
+<text x="335" y="150">Đăng ký/đăng nhập, tìm sản phẩm, giỏ hàng,</text><text x="335" y="169">đặt hàng, thanh toán, chat, tra cứu đơn</text><text x="335" y="250">Thông tin sản phẩm, xác nhận đơn,</text><text x="335" y="269">kết quả thanh toán và giao hàng</text>
+<text x="335" y="380">Quản lý sản phẩm, đơn, kho, vận chuyển;</text><text x="335" y="399">cập nhật trạng thái, nhập hàng, hỗ trợ chat</text><text x="335" y="475">Danh sách đơn, dữ liệu kho, yêu cầu hỗ trợ</text>
+<text x="335" y="600">Quản lý tài khoản, phân quyền;</text><text x="335" y="619">yêu cầu báo cáo</text><text x="335" y="685">Báo cáo doanh số, đơn hàng, tồn kho</text>
+<text x="915" y="245">Yêu cầu thanh toán</text><text x="915" y="285">Kết quả thanh toán</text><text x="915" y="385">Thông tin giao hàng</text><text x="915" y="430">Trạng thái giao</text><text x="915" y="550">Đơn đặt hàng nhập</text><text x="915" y="630">Thông tin nhà cung cấp/hàng nhập</text>
+</g></svg>

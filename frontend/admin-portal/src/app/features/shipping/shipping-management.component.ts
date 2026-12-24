@@ -6,12 +6,15 @@ import type { ShipmentStatus } from '../../../../../shared/api';
 import { ShippingApiService, type OwnerShipment } from './shipping-api.service';
 
 const labels: Record<ShipmentStatus, string> = {
-  READY_TO_PICK: 'Chờ lấy hàng', PICKED: 'Đã lấy hàng', DELIVERING: 'Đang giao', DELIVERED: 'Hoàn tất đơn',
+  READY_TO_PICK: 'Chờ lấy hàng', PICKED: 'Đã lấy hàng', DELIVERING: 'Đang giao', DELIVERY_FAILED: 'Giao thất bại', RETURNING: 'Đang hoàn về kho', RETURNED: 'Đã về kho', DELIVERED: 'Hoàn tất đơn',
 };
 const transitions: Record<ShipmentStatus, ShipmentStatus[]> = {
   READY_TO_PICK: ['PICKED'],
-  PICKED: ['DELIVERING'],
-  DELIVERING: ['DELIVERED'],
+  PICKED: ['DELIVERING', 'DELIVERY_FAILED'],
+  DELIVERING: ['DELIVERED', 'DELIVERY_FAILED'],
+  DELIVERY_FAILED: ['RETURNING'],
+  RETURNING: ['RETURNED'],
+  RETURNED: [],
   DELIVERED: [],
 };
 
@@ -34,10 +37,10 @@ export class ShippingManagementComponent {
 
   constructor() { this.load(); }
 
-  isOwner() { return this.auth.hasRole('OWNER'); }
+  canManage() { return this.auth.hasRole('OWNER') || this.auth.hasRole('WAREHOUSE'); }
   label(status: ShipmentStatus) { return labels[status]; }
   statusClass(status: ShipmentStatus) {
-    return status === 'DELIVERED' ? 'status complete' : 'status active';
+    return ['DELIVERED', 'RETURNED'].includes(status) ? 'status complete' : 'status active';
   }
   options(shipment: OwnerShipment) { return transitions[shipment.status]; }
   draft(shipment: OwnerShipment) { return this.drafts()[shipment.id] ?? shipment.status; }

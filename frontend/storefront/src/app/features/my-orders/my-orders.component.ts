@@ -43,7 +43,7 @@ export class MyOrdersComponent {
   constructor() { this.load(); }
 
   statusLabel(status: Order['status']) {
-    return ({ PREPARING: 'Đang chuẩn bị', SHIPPING: 'Đang giao', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã hủy', CANCELLATION_REQUESTED: 'Chờ xác nhận hủy', REFUNDED: 'Đã hoàn tiền' } as const)[status];
+    return ({ PREPARING: 'Đang chuẩn bị', SHIPPING: 'Đang giao', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã hủy', CANCELLATION_REQUESTED: 'Chờ xác nhận hủy', REFUNDED: 'Đã hoàn tiền', RETURNED: 'Hàng đã hoàn về kho' } as const)[status];
   }
 
   statusClass(status: Order['status']) {
@@ -91,7 +91,7 @@ export class MyOrdersComponent {
 
   paymentMethodLabel(method: 'MOMO' | 'COD') { return method === 'MOMO' ? 'Ví MoMo' : 'Thanh toán khi nhận hàng (COD)'; }
   paymentStatusLabel(status: 'PENDING' | 'PAID' | 'EXPIRED' | 'CANCELLED' | 'REFUNDED') {
-    return ({ PENDING: 'Chưa thanh toán', PAID: 'Đã thanh toán', EXPIRED: 'Thanh toán hết hạn', CANCELLED: 'Thanh toán đã hủy', REFUNDED: 'Đã hoàn tiền' } as const)[status];
+    return ({ PENDING: 'Chưa thanh toán', PAID: 'Đã thanh toán', EXPIRED: 'Thanh toán hết hạn', CANCELLED: 'Thanh toán đã hủy', REFUNDED: 'Đã hoàn tiền', RETURNED: 'RETURNED' } as const)[status];
   }
 
   retryPayment(orderId: string) {

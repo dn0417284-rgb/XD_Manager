@@ -10,7 +10,7 @@ import { OrderEntity, OrderItemEntity, toOrder, type Order, type OrderStatus } f
 import type { MomoRefundRequestDto } from './momo-refund.dto';
 
 type DeliveryAddress = { recipient: string; phone: string; addressText: string };
-type PaymentDetails = { method?: unknown; status?: unknown };
+type PaymentDetails = { id?: string; method?: unknown; status?: unknown };
 
 @Injectable()
 export class OrdersService {
@@ -104,13 +104,15 @@ export class OrdersService {
       const repository = manager.getRepository(OrderEntity);
       const order = await repository.findOne({ where: { id, userId }, relations: { items: true }, lock: { mode: 'pessimistic_write' } });
       if (!order) throw new NotFoundException('Không tìm thấy đơn hàng.');
-      if (order.status !== 'PREPARING') {
-        throw new ConflictException('Chỉ được hủy đơn khi trạng thái còn PREPARING. Đơn đã chuyển sang giao vận không thể hủy tại đây.');
+      const shipment = order.status === 'SHIPPING' ? await this.shipmentDetails(id) : null;
+      if (order.status !== 'PREPARING' && !(order.status === 'SHIPPING' && shipment?.status === 'READY_TO_PICK')) {
+        throw new ConflictException('Chỉ được hủy đơn trước khi hãng vận chuyển lấy hàng.');
       }
 
       const payment = await this.paymentDetails(id);
       if (payment.method === 'MOMO') {
         if (payment.status === 'PAID') {
+          if (shipment) await this.cancelShipment(id);
           order.status = 'CANCELLATION_REQUESTED';
           return toOrder(await repository.save(order));
         }
@@ -118,6 +120,7 @@ export class OrdersService {
           throw new ConflictException('Không xác định được trạng thái thanh toán MoMo; vui lòng liên hệ cửa hàng.');
         }
         await this.releaseStock(id);
+        if (shipment) await this.cancelShipment(id);
         if (payment.status === 'PENDING') await this.cancelPayment(id, 'customer-cancelled-unpaid-momo-order');
         order.status = 'CANCELLED';
         return toOrder(await repository.save(order));
@@ -128,6 +131,7 @@ export class OrdersService {
       }
 
       await this.releaseStock(id);
+      if (shipment) await this.cancelShipment(id);
       if (payment.status === 'PENDING') await this.cancelPayment(id, 'customer-cancelled-cod-order');
       order.status = 'CANCELLED';
       return toOrder(await repository.save(order));
@@ -137,10 +141,25 @@ export class OrdersService {
   async syncShippingStatus(orderId: string, input: ShippingStatusUpdateDto): Promise<Order> {
     const order = await this.orders.findOneBy({ id: orderId });
     if (!order) throw new NotFoundException('Không tìm thấy đơn hàng tương ứng với vận đơn.');
+    if (input.status === 'PICKED') {
+      if (order.status !== 'SHIPPING') throw new ConflictException(`Không thể xuất kho khi đơn ở trạng thái ${order.status}.`);
+      await this.consumeStock(orderId);
+      return toOrder(order);
+    }
+    if (input.status === 'RETURNED') {
+      if (order.status !== 'SHIPPING') throw new ConflictException(`Không thể nhận hàng hoàn khi đơn ở trạng thái ${order.status}.`);
+      await this.returnStock(orderId);
+      const payment = await this.paymentDetails(orderId);
+      if (payment.method === 'COD' && payment.status === 'PENDING') await this.cancelPayment(orderId, 'shipment-returned-before-delivery');
+      const result = await this.orders.update({ id: orderId, status: 'SHIPPING' }, { status: 'RETURNED' });
+      if (result.affected !== 1 && (await this.orders.findOneBy({ id: orderId }))?.status !== 'RETURNED') throw new ConflictException('Trạng thái đơn đã thay đổi; cần đồng bộ lại vận đơn.');
+      return toOrder({ ...order, status: 'RETURNED' });
+    }
     if (input.status === 'DELIVERED') {
       if (order.status !== 'SHIPPING' && order.status !== 'COMPLETED') {
         throw new ConflictException(`Không thể hoàn tất đơn ở trạng thái ${order.status}.`);
       }
+      await this.consumeStock(orderId);
       await this.completePayment(orderId);
       if (order.status === 'COMPLETED') return toOrder(order);
       const result = await this.orders.update({ id: orderId, status: 'SHIPPING' }, { status: 'COMPLETED' });
@@ -291,6 +310,13 @@ export class OrdersService {
     if (!response.ok && response.status !== 404) throw new ServiceUnavailableException('Đơn không tạo được nhưng chưa hủy được vận đơn nội bộ. Cần đối soát theo mã đơn.');
   }
 
+  private async shipmentDetails(orderId: string): Promise<{ status?: string } | null> {
+    const response = await serviceFetch(new URL(`/internal/shipments/by-order/${encodeURIComponent(orderId)}`, serviceOrigin('shipping', 3005)), { headers: internalAuthHeaders() });
+    if (response.status === 404) return null;
+    if (!response.ok) throw new ServiceUnavailableException('Không xác minh được trạng thái vận đơn để hủy đơn.');
+    return response.json() as Promise<{ status?: string }>;
+  }
+
   private async reserveStock(orderId: string, lines: { productId: string; quantity: string }[]) {
     const response = await serviceFetch(new URL('/internal/v1/reservations', serviceOrigin('inventory', 3003)), {
       method: 'POST', headers: { 'content-type': 'application/json', ...internalAuthHeaders() },
@@ -301,10 +327,25 @@ export class OrdersService {
   }
 
   private async releaseStock(orderId: string) {
-    const response = await serviceFetch(new URL(`/internal/v1/reservations/${orderId}/release`, serviceOrigin('inventory', 3003)), {
+    const response = await serviceFetch(new URL(`/internal/v1/reservations/by-operation/${orderId}/release`, serviceOrigin('inventory', 3003)), {
       method: 'POST', headers: internalAuthHeaders(), body: '{}',
     });
     if (!response.ok && response.status !== 404) throw new ServiceUnavailableException('Đơn lỗi nhưng chưa giải phóng được tồn kho; cần đối soát reservation.');
+  }
+
+  private async consumeStock(orderId: string) {
+    const response = await serviceFetch(new URL(`/internal/v1/reservations/by-operation/${orderId}/consume`, serviceOrigin('inventory', 3003)), {
+      method: 'POST', headers: internalAuthHeaders(), body: '{}',
+    });
+    if (!response.ok && response.status !== 404) throw new ServiceUnavailableException('Đơn đã giao nhưng chưa chốt xuất kho; cần đồng bộ lại trạng thái vận đơn.');
+    if (response.status === 404) throw new ServiceUnavailableException('Đơn đã giao nhưng không tìm thấy reservation để chốt xuất kho; cần đối soát tồn kho.');
+  }
+
+  private async returnStock(orderId: string) {
+    const response = await serviceFetch(new URL(`/internal/v1/reservations/by-operation/${orderId}/return`, serviceOrigin('inventory', 3003)), {
+      method: 'POST', headers: internalAuthHeaders(), body: '{}',
+    });
+    if (!response.ok) throw new ServiceUnavailableException('Hàng hoàn đã về kho nhưng chưa nhập lại tồn; hãy đồng bộ lại vận đơn.');
   }
 
   private async createPayment(orderId: string, customerId: string, amount: number, method: 'MOMO' | 'COD') {
@@ -347,6 +388,18 @@ export class OrdersService {
     if (payment.method !== 'MOMO' || payment.status !== 'EXPIRED') {
       throw new ConflictException('Chỉ có thể thanh toán lại cho đơn MoMo đã hết hạn.');
     }
+    if (!payment.id) throw new BadGatewayException('Payment không trả về mã hợp lệ.');
+    const detailsResponse = await serviceFetch(new URL(`/payments/${encodeURIComponent(payment.id)}`, serviceOrigin('payment', 3009)), { headers: internalAuthHeaders() });
+    if (!detailsResponse.ok) throw new BadGatewayException('Không lấy được lần thử thanh toán MoMo.');
+    const details = await detailsResponse.json() as { attempts?: { id: string; status: string }[] };
+    for (const attempt of details.attempts ?? []) {
+      if (!['CREATING', 'PENDING', 'UNKNOWN'].includes(attempt.status)) continue;
+      const queryResponse = await serviceFetch(new URL(`/payment-attempts/${encodeURIComponent(attempt.id)}/query`, serviceOrigin('payment', 3009)), { method: 'POST', headers: internalAuthHeaders() });
+      if (!queryResponse.ok) {
+        const message = await queryResponse.text().catch(() => '');
+        throw new ConflictException(message || 'Chưa xác định được kết quả MoMo; vui lòng thử lại sau.');
+      }
+    }
     const response = await serviceFetch(new URL(`/payments/internal/v1/by-order/${encodeURIComponent(orderId)}/retry`, serviceOrigin('payment', 3009)), {
       method: 'POST', headers: { 'content-type': 'application/json', ...internalAuthHeaders() },
       body: JSON.stringify({ requestId: randomUUID() }),
@@ -363,7 +416,7 @@ export class OrdersService {
       const repository = manager.getRepository(OrderEntity);
       const order = await repository.findOne({ where: { id: input.orderId }, lock: { mode: 'pessimistic_write' } });
       if (!order) throw new NotFoundException('Không tìm thấy đơn hàng.');
-      if (order.status !== 'PREPARING' && order.status !== 'CANCELLATION_REQUESTED' && order.status !== 'REFUNDED') {
+      if (order.status !== 'PREPARING' && order.status !== 'CANCELLATION_REQUESTED' && order.status !== 'REFUNDED' && order.status !== 'RETURNED') {
         throw new ConflictException('Chỉ hoàn tiền cho đơn đang chờ xử lý hoặc đã gửi yêu cầu hủy.');
       }
 
@@ -400,7 +453,7 @@ export class OrdersService {
       }
 
       if (order.status !== 'REFUNDED') {
-        await this.releaseStock(order.id);
+        if (order.status !== 'RETURNED') await this.releaseStock(order.id);
         order.status = 'REFUNDED';
         await repository.save(order);
       }

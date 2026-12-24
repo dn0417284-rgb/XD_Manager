@@ -27,19 +27,19 @@ export class TrackingComponent {
   }
 
   statusLabel(status: Order['status']) {
-    return ({ PREPARING: 'Đang chuẩn bị', SHIPPING: 'Đang giao', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã hủy', CANCELLATION_REQUESTED: 'Chờ xác nhận hủy', REFUNDED: 'Đã hoàn tiền' } as const)[status];
+    return ({ PREPARING: 'Đang chuẩn bị', SHIPPING: 'Đang giao', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã hủy', CANCELLATION_REQUESTED: 'Chờ xác nhận hủy', REFUNDED: 'Đã hoàn tiền', RETURNED: 'Hàng đã hoàn về kho' } as const)[status];
   }
 
   statusClass(status: Order['status']) {
-    return status === 'CANCELLED' ? 'status-label status-label-cancelled' : status === 'CANCELLATION_REQUESTED' ? 'status-label status-label-cancel-requested' : status === 'REFUNDED' || status === 'COMPLETED' ? 'status-label status-label-complete' : 'status-label status-label-active';
+    return status === 'CANCELLED' ? 'status-label status-label-cancelled' : status === 'CANCELLATION_REQUESTED' ? 'status-label status-label-cancel-requested' : status === 'REFUNDED' || status === 'COMPLETED' || status === 'RETURNED' ? 'status-label status-label-complete' : 'status-label status-label-active';
   }
 
   shipmentStatusLabel(status: ShipmentStatus) {
-    return ({ READY_TO_PICK: 'Chờ lấy hàng', PICKED: 'Đã lấy hàng', DELIVERING: 'Đang giao', DELIVERED: 'Hoàn tất đơn' } as const)[status];
+    return ({ READY_TO_PICK: 'Chờ lấy hàng', PICKED: 'Đã lấy hàng', DELIVERING: 'Đang giao', DELIVERY_FAILED: 'Giao thất bại', RETURNING: 'Đang hoàn về kho', RETURNED: 'Đã về kho', DELIVERED: 'Hoàn tất đơn' } as const)[status];
   }
 
   shipmentStatusClass(status: ShipmentStatus) {
-    return status === 'DELIVERED' ? 'status-label status-label-complete' : 'status-label status-label-active';
+    return ['DELIVERED', 'RETURNED'].includes(status) ? 'status-label status-label-complete' : 'status-label status-label-active';
   }
 
   lookup(code: string) {
@@ -64,7 +64,7 @@ export class TrackingComponent {
   private loadShipment(order: Order) {
     this.order.set(order);
     this.cancelError.set('');
-    if (order.status === 'PREPARING' || order.status === 'CANCELLED' || order.status === 'CANCELLATION_REQUESTED' || order.status === 'REFUNDED') {
+    if (order.status === 'PREPARING' || order.status === 'CANCELLED' || order.status === 'CANCELLATION_REQUESTED' || order.status === 'REFUNDED' || order.status === 'RETURNED') {
       this.busy.set(false);
       return;
     }
@@ -76,7 +76,7 @@ export class TrackingComponent {
   }
 
   cancelOrder(order: Order) {
-    if (this.cancelling() || order.status !== 'PREPARING') return;
+    if (this.cancelling() || (order.status !== 'PREPARING' && !(order.status === 'SHIPPING' && this.shipment()?.status === 'READY_TO_PICK'))) return;
     this.cancelling.set(true);
     this.cancelError.set('');
     this.api.cancelOrder(order.id).subscribe({

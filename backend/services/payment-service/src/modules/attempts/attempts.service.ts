@@ -156,13 +156,32 @@ export class AttemptsService {
         a.paymentId,
         actor,
       );
+      const returnedOrderId = data.orderId;
+      const returnedRequestId = data.requestId;
+      const returnedAmount =
+        typeof data.amount === "number"
+          ? data.amount
+          : typeof data.amount === "string" && /^\d+$/.test(data.amount)
+            ? Number(data.amount)
+            : NaN;
+      const isQueryNotFound =
+        !verifyRequest &&
+        returnedOrderId === a.id &&
+        Number.isInteger(data.resultCode) &&
+        [1003, 1004, 1005, 1006].includes(data.resultCode as number) &&
+        data.amount === undefined;
+      if (isQueryNotFound) {
+        a.status = "FAILED";
+        await this.repo.save(m, a);
+        return a;
+      }
       if (
-        data.orderId !== a.id ||
-        (verifyRequest && data.requestId !== a.requestId) ||
-        data.amount !== p.amount
+        returnedOrderId !== a.id ||
+        (verifyRequest && returnedRequestId !== a.requestId) ||
+        (data.amount !== undefined && returnedAmount !== p.amount)
       )
         throw new ConflictException(
-          "Kết quả không khớp mã tham chiếu hoặc số tiền.",
+          `Kết quả MoMo không khớp (orderId=${String(returnedOrderId)}, amount=${String(data.amount)}).`,
         );
       if (data.resultCode !== 0) {
         if (a.status !== "SUCCEEDED") {

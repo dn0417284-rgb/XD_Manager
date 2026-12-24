@@ -64,7 +64,7 @@
               }}</strong>
             </div>
           </div>
-          @if (isOwner() && options(shipment).length) {
+          @if (canManage() && options(shipment).length) {
             <div class="status-editor">
               <label
                 >Trạng thái tiếp theo<select

@@ -12,7 +12,7 @@ export interface Product {
 
 export interface Order {
   id: string;
-  status: 'PREPARING' | 'SHIPPING' | 'COMPLETED' | 'CANCELLED' | 'CANCELLATION_REQUESTED' | 'REFUNDED';
+  status: 'PREPARING' | 'SHIPPING' | 'COMPLETED' | 'CANCELLED' | 'CANCELLATION_REQUESTED' | 'REFUNDED' | 'RETURNED';
   createdAt: string;
   total: number;
   items: { productId: string; name: string; quantity: number; unitPrice: number }[];
@@ -22,7 +22,7 @@ export interface Order {
   shipment?: { trackingCode: string; status: ShipmentStatus };
 }
 
-export type ShipmentStatus = 'READY_TO_PICK' | 'PICKED' | 'DELIVERING' | 'DELIVERED';
+export type ShipmentStatus = 'READY_TO_PICK' | 'PICKED' | 'DELIVERING' | 'DELIVERY_FAILED' | 'RETURNING' | 'RETURNED' | 'DELIVERED';
 
 export interface Shipment {
   id: string;

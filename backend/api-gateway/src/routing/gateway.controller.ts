@@ -480,7 +480,7 @@ const routes: RouteDefinition[] = [
   },
   {
     method: "GET",
-    path: /^\/sales-reports$/,
+    path: /^\/sales-reports(?:\/(revenue|orders|products|inventory|payments|receipts|suppliers))?$/,
     service: "reporting",
     port: 3007,
     authenticated: true,

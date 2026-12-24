@@ -9,8 +9,11 @@ import { ShipmentEntity, ShipmentStatusHistoryEntity, toOwnerShipmentDto, toShip
 
 const transitions: Record<ShipmentStatus, ShipmentStatus[]> = {
   READY_TO_PICK: ['PICKED'],
-  PICKED: ['DELIVERING'],
-  DELIVERING: ['DELIVERED'],
+  PICKED: ['DELIVERING', 'DELIVERY_FAILED'],
+  DELIVERING: ['DELIVERED', 'DELIVERY_FAILED'],
+  DELIVERY_FAILED: ['RETURNING'],
+  RETURNING: ['RETURNED'],
+  RETURNED: [],
   DELIVERED: [],
 };
 
@@ -67,6 +70,12 @@ export class ShipmentsService {
     return toShipmentDto(shipment, true);
   }
 
+  async findInternalByOrder(salesOrderId: string) {
+    const shipment = await this.shipments.findOneBy({ salesOrderId });
+    if (!shipment) throw new NotFoundException('Không tìm thấy vận đơn.');
+    return toShipmentDto(shipment);
+  }
+
   async updateStatus(id: string, input: UpdateShipmentStatusInput, actorId: string) {
     const shipment = await this.dataSource.transaction(async manager => {
       const repo = manager.getRepository(ShipmentEntity);
@@ -74,19 +83,19 @@ export class ShipmentsService {
       if (!shipment) throw new NotFoundException('Không tìm thấy đơn vận chuyển.');
       if (shipment.status !== input.status && !transitions[shipment.status].includes(input.status))
         throw new ConflictException(`Không thể chuyển trạng thái từ “${shipment.status}” sang “${input.status}”.`);
-      if (shipment.status === input.status) {
-        if (shipment.status !== 'DELIVERED') return toShipmentDto(shipment);
-        return toShipmentDto(shipment);
+      if (shipment.status !== input.status) {
+        shipment.status = input.status;
+        const saved = await repo.save(shipment);
+        const histories = manager.getRepository(ShipmentStatusHistoryEntity);
+        await histories.save(histories.create({
+          id: randomUUID(), shipmentId: shipment.id, status: input.status, note: input.note, changedBy: actorId,
+        }));
+        await this.syncOrderStatus(shipment.salesOrderId, shipment.status);
+        return toShipmentDto(saved);
       }
-      shipment.status = input.status;
-      const saved = await repo.save(shipment);
-      const histories = manager.getRepository(ShipmentStatusHistoryEntity);
-      await histories.save(histories.create({
-        id: randomUUID(), shipmentId: shipment.id, status: input.status, note: input.note, changedBy: actorId,
-      }));
-      return toShipmentDto(saved);
+      await this.syncOrderStatus(shipment.salesOrderId, shipment.status);
+      return toShipmentDto(shipment);
     });
-    await this.syncOrderStatus(shipment.salesOrderId, shipment.status);
     return shipment;
   }
 
@@ -95,7 +104,7 @@ export class ShipmentsService {
       method: 'POST', headers: { 'content-type': 'application/json', ...internalAuthHeaders() },
       body: JSON.stringify({ status }),
     });
-    if (!response.ok) throw new ServiceUnavailableException(`Vận đơn đã cập nhật thành ${status}, nhưng Sales chưa xác nhận được trạng thái đơn. Bấm cập nhật lại cùng trạng thái để đồng bộ lại.`);
+    if (!response.ok) throw new ServiceUnavailableException(`Sales/Inventory chưa xác nhận xử lý trạng thái ${status}. Trạng thái vận đơn chưa được lưu; hãy thử cập nhật lại.`);
   }
 
   async cancelCreation(salesOrderId: string) {
