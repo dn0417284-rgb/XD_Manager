@@ -1,0 +1,21 @@
+.return-requests-card { padding: 0 1.25rem; }
+.return-request-row { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; padding: 1.1rem 0; border-top: 1px solid #e8eee9; }
+.return-request-info { min-width: 0; flex: 1; }
+.return-request-title { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; color: #30483d; }
+.return-request-info p { margin: .55rem 0; color: #66766c; font-size: .86rem; }
+.return-request-meta { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; color: #77877e; font-size: .73rem; }
+.return-status-chip { display: inline-flex; border-radius: 999px; background: #fff2df; padding: .3rem .65rem; color: #89551e; font-size: .7rem; font-weight: 750; }
+.status-RECEIVED, .status-REFUNDED { background: #e9f5ed; color: #326848; }
+.status-REJECTED { background: #fff0ef; color: #9a423c; }
+.return-request-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .5rem; }
+.return-request-actions input { min-height: 2.5rem; width: min(16rem, 100%); border: 1px solid #dbe5dd; border-radius: .65rem; padding: .55rem .7rem; color: #30483d; }
+.return-request-actions button { min-height: 2.5rem; border: 0; border-radius: .65rem; padding: .55rem .85rem; font-size: .75rem; font-weight: 750; cursor: pointer; }
+.button-primary { background: #a6532d; color: #fff; }
+.button-primary:hover:not(:disabled) { background: #854323; }
+.button-secondary { border: 1px solid #dce5df !important; background: #fff; color: #5f6f65; }
+.return-request-actions button:disabled { cursor: wait; opacity: .65; }
+.return-empty-state { display: grid; justify-items: center; gap: .5rem; padding: 3rem 1rem; color: #66766c; text-align: center; }
+.return-empty-state > span { display: grid; width: 2.5rem; height: 2.5rem; place-items: center; border-radius: 50%; background: #e9f5ed; color: #326848; font-weight: 800; }
+.return-empty-state strong { color: #30483d; }
+.return-empty-state small { font-size: .78rem; }
+@media (max-width: 760px) { .return-request-row { align-items: stretch; flex-direction: column; } .return-request-actions { justify-content: flex-start; } }

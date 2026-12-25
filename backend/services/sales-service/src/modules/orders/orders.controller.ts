@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { SalesAccessGuard, SalesRoles, type SalesAuthenticatedRequest } from '../../auth/sales-access.guard';
-import { parseCreateOrder, parseUpdateOrderStatus } from './orders.dto';
+import { parseCreateOrder, parseRequestOrderReturn, parseResolveOrderReturn, parseUpdateOrderStatus } from './orders.dto';
 import { OrdersService } from './orders.service';
 
 @Controller('orders')
@@ -12,6 +12,13 @@ export class OrdersController {
   @SalesRoles('CUSTOMER')
   listMine(@Req() request: SalesAuthenticatedRequest) {
     return this.orders.listMine(request.gatewayIdentity!.userId);
+  }
+
+  @Get('returns')
+  @UseGuards(SalesAccessGuard)
+  @SalesRoles('OWNER')
+  listReturns() {
+    return this.orders.listReturnRequests();
   }
 
   @Get()
@@ -58,10 +65,31 @@ export class OrdersController {
     return this.orders.cancelByCustomer(id, request.gatewayIdentity!.userId);
   }
 
+  @Post(':id/return')
+  @UseGuards(SalesAccessGuard)
+  @SalesRoles('CUSTOMER')
+  requestReturn(@Param('id') id: string, @Body() body: unknown, @Req() request: SalesAuthenticatedRequest) {
+    return this.orders.requestReturn(id, request.gatewayIdentity!.userId, parseRequestOrderReturn(body));
+  }
+
+  @Patch(':id/return')
+  @UseGuards(SalesAccessGuard)
+  @SalesRoles('OWNER')
+  resolveReturn(@Param('id') id: string, @Body() body: unknown) {
+    return this.orders.resolveReturn(id, parseResolveOrderReturn(body));
+  }
+
   @Patch(':id/status')
   @UseGuards(SalesAccessGuard)
   @SalesRoles('OWNER')
   updateStatus(@Param('id') id: string, @Body() body: unknown) {
     return this.orders.updateStatus(id, parseUpdateOrderStatus(body).status);
+  }
+
+  @Post(':id/payment/confirm-cod')
+  @UseGuards(SalesAccessGuard)
+  @SalesRoles('OWNER')
+  confirmCodPayment(@Param('id') id: string, @Req() request: SalesAuthenticatedRequest) {
+    return this.orders.confirmCodPayment(id, request.gatewayIdentity!.userId);
   }
 }

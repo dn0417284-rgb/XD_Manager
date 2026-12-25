@@ -1,4 +1,4 @@
-<section class="my-orders-page">
+﻿<section class="my-orders-page">
   <header class="orders-hero">
     <div class="hero-copy">
       <a class="back-link" routerLink="/"
@@ -93,11 +93,13 @@
               </div>
             } @else if (row.order.status === "CANCELLATION_REQUESTED") {
               <div class="cancelled-note">
-                <span aria-hidden="true">◷</span> Cửa hàng đã nhận yêu cầu hủy. Khoản MoMo sẽ được hoàn sau khi cửa hàng xử lý.
+                <span aria-hidden="true">◷</span> Cửa hàng đã nhận yêu cầu hủy.
+                Khoản MoMo sẽ được hoàn sau khi cửa hàng xử lý.
               </div>
             } @else if (row.order.status === "REFUNDED") {
               <div class="refunded-note">
-                <span aria-hidden="true">✓</span> Đơn hàng đã hủy và MoMo xác nhận hoàn tiền thành công.
+                <span aria-hidden="true">✓</span> Đơn hàng đã hủy và MoMo xác
+                nhận hoàn tiền thành công.
               </div>
             } @else {
               <div class="order-progress" aria-label="Tiến trình đơn hàng">
@@ -145,21 +147,85 @@
               <div class="meta-item">
                 <div>
                   <span class="field-label">HÌNH THỨC THANH TOÁN</span>
-                  <strong>{{ row.payment ? paymentMethodLabel(row.payment.method) : 'Không tải được' }}</strong>
+                  <strong>{{
+                    row.payment
+                      ? paymentMethodLabel(row.payment.method)
+                      : "Không tải được"
+                  }}</strong>
                 </div>
               </div>
               <div class="meta-item">
                 <div>
                   <span class="field-label">TRẠNG THÁI THANH TOÁN</span>
-                  <strong>{{ row.payment ? paymentStatusLabel(row.payment.status) : 'Không tải được' }}</strong>
+                  <strong>{{
+                    row.payment
+                      ? paymentStatusLabel(row.payment.status, row.payment.method, row.order.status)
+                      : "Không tải được"
+                  }}</strong>
                 </div>
               </div>
             </div>
 
-            @if (row.order.status === 'PREPARING' && row.payment?.method === 'MOMO' && row.payment?.status === 'EXPIRED') {
-              <button class="button retry-payment-button" type="button" [disabled]="retryingOrderId() !== ''" (click)="retryPayment(row.order.id)">
-                {{ retryingOrderId() === row.order.id ? 'Đang tạo phiên…' : 'Thanh toán lại qua MoMo' }}
+            @if (
+              row.order.status === "PREPARING" &&
+              row.payment?.method === "MOMO" &&
+              row.payment?.status === "EXPIRED"
+            ) {
+              <button
+                class="button retry-payment-button"
+                type="button"
+                [disabled]="retryingOrderId() !== ''"
+                (click)="retryPayment(row.order.id)"
+              >
+                {{
+                  retryingOrderId() === row.order.id
+                    ? "Đang tạo phiên…"
+                    : "Thanh toán lại qua MoMo"
+                }}
               </button>
+            }
+
+            @if (canRequestReturn(row.order, row.payment)) {
+              @if (returnFormOrderId() === row.order.id) {
+                <div class="order-return-form">
+                  <label
+                    >Lý do trả hàng<textarea
+                      rows="3"
+                      maxlength="500"
+                      [value]="returnReason()"
+                      (input)="returnReason.set($any($event.target).value)"
+                    ></textarea>
+                  </label>
+                  @if (row.payment?.method === "COD") {
+                    <label
+                      >Tài khoản nhận hoàn tiền<input
+                        maxlength="300"
+                        [value]="returnAccount()"
+                        (input)="returnAccount.set($any($event.target).value)"
+                        placeholder="Ngân hàng - số tài khoản - chủ tài khoản"
+                    /></label>
+                  }
+                  <button
+                    type="button"
+                    [disabled]="returnBusy()"
+                    (click)="submitReturn(row)"
+                  >
+                    {{ returnBusy() ? "Đang gửi…" : "Gửi yêu cầu trả hàng" }}
+                  </button>
+                </div>
+              } @else {
+                <button
+                  class="button request-return-button"
+                  type="button"
+                  (click)="openReturnForm(row.order.id)"
+                >
+                  Hoàn hàng
+                </button>
+              }
+            } @else if (row.order.returnStatus) {
+              <p class="return-status-note">
+                {{ returnStatusLabel(row.order.returnStatus) }}.
+              </p>
             }
 
             <div class="order-items">

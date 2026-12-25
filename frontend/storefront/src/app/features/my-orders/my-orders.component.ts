@@ -25,6 +25,10 @@ export class MyOrdersComponent {
   readonly error = signal('');
   readonly copiedCode = signal('');
   readonly retryingOrderId = signal('');
+  readonly returnFormOrderId = signal('');
+  readonly returnReason = signal('');
+  readonly returnAccount = signal('');
+  readonly returnBusy = signal(false);
   readonly summary = computed(() => {
     const orders = this.rows() ?? [];
     return {
@@ -43,7 +47,7 @@ export class MyOrdersComponent {
   constructor() { this.load(); }
 
   statusLabel(status: Order['status']) {
-    return ({ PREPARING: 'Đang chuẩn bị', SHIPPING: 'Đang giao', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã hủy', CANCELLATION_REQUESTED: 'Chờ xác nhận hủy', REFUNDED: 'Đã hoàn tiền', RETURNED: 'Hàng đã hoàn về kho' } as const)[status];
+    return ({ PREPARING: 'Đang chuẩn bị', SHIPPING: 'Đang giao', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã hủy', CANCELLATION_REQUESTED: 'Chờ xác nhận hủy', REFUNDED: 'Đã hoàn tiền', RETURNED: 'Đã hoàn hàng' } as const)[status];
   }
 
   statusClass(status: Order['status']) {
@@ -90,8 +94,39 @@ export class MyOrdersComponent {
   }
 
   paymentMethodLabel(method: 'MOMO' | 'COD') { return method === 'MOMO' ? 'Ví MoMo' : 'Thanh toán khi nhận hàng (COD)'; }
-  paymentStatusLabel(status: 'PENDING' | 'PAID' | 'EXPIRED' | 'CANCELLED' | 'REFUNDED') {
-    return ({ PENDING: 'Chưa thanh toán', PAID: 'Đã thanh toán', EXPIRED: 'Thanh toán hết hạn', CANCELLED: 'Thanh toán đã hủy', REFUNDED: 'Đã hoàn tiền', RETURNED: 'RETURNED' } as const)[status];
+  paymentStatusLabel(status: 'PENDING' | 'PAID' | 'EXPIRED' | 'CANCELLED' | 'REFUNDED', method: 'MOMO' | 'COD', orderStatus: Order['status']) {
+    if (status === 'PENDING' && method === 'COD') {
+      return orderStatus === 'COMPLETED' ? 'Chờ cửa hàng xác nhận đã thu COD' : 'Thanh toán khi nhận hàng';
+    }
+    return ({ PENDING: 'Chưa thanh toán', PAID: 'Đã thanh toán', EXPIRED: 'Thanh toán hết hạn', CANCELLED: 'Thanh toán đã hủy', REFUNDED: 'Đã hoàn tiền' } as const)[status];
+  }
+
+  canRequestReturn(order: Order, payment: CustomerOrderRow['payment']) {
+    return order.status === 'COMPLETED' && payment?.status === 'PAID' && !order.returnStatus && !!order.deliveredAt && Date.now() <= new Date(order.deliveredAt).getTime() + 3 * 24 * 60 * 60 * 1000;
+  }
+
+  returnStatusLabel(status: NonNullable<Order['returnStatus']>) {
+    return ({ REQUESTED: 'Chờ cửa hàng duyệt', APPROVED: 'Đã duyệt, chờ gửi hàng', REJECTED: 'Yêu cầu bị từ chối', RECEIVED: 'Đã nhận hàng, chờ hoàn tiền', REFUNDED: 'Đã hoàn tiền' } as const)[status];
+  }
+
+  openReturnForm(orderId: string) {
+    this.returnFormOrderId.set(orderId);
+    this.returnReason.set('');
+    this.returnAccount.set('');
+  }
+
+  submitReturn(row: CustomerOrderRow) {
+    if (this.returnBusy() || !this.returnReason().trim()) return;
+    if (row.payment?.method === 'COD' && !this.returnAccount().trim()) {
+      this.error.set('Cần thông tin tài khoản ngân hàng để nhận hoàn tiền COD.');
+      return;
+    }
+    this.returnBusy.set(true);
+    this.error.set('');
+    this.api.requestReturn(row.order.id, this.returnReason().trim(), this.returnAccount().trim() || undefined).subscribe({
+      next: () => { this.returnBusy.set(false); this.returnFormOrderId.set(''); this.load(); },
+      error: error => { this.returnBusy.set(false); this.error.set(apiErrorMessage(error, 'Không gửi được yêu cầu trả hàng.')); },
+    });
   }
 
   retryPayment(orderId: string) {

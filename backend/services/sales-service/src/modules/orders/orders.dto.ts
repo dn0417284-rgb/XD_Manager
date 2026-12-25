@@ -15,10 +15,35 @@ export interface ShippingStatusUpdateDto {
   status: 'READY_TO_PICK' | 'PICKED' | 'DELIVERING' | 'DELIVERY_FAILED' | 'RETURNING' | 'RETURNED' | 'DELIVERED' | 'CANCELLED';
 }
 
+export interface RequestOrderReturnDto { reason: string; refundAccount: string | null }
+export type ResolveOrderReturnAction = 'APPROVE' | 'REJECT' | 'RECEIVED' | 'REFUNDED';
+export interface ResolveOrderReturnDto { action: ResolveOrderReturnAction; refundReference: string | null }
+
+export function parseRequestOrderReturn(body: unknown): RequestOrderReturnDto {
+  const input = body as { reason?: unknown; refundAccount?: unknown } | null;
+  if (!input || typeof input.reason !== 'string' || !input.reason.trim() || input.reason.trim().length > 500 ||
+      (input.refundAccount !== undefined && input.refundAccount !== null && (typeof input.refundAccount !== 'string' || input.refundAccount.trim().length > 300)) ||
+      Object.keys(input).some(key => !['reason', 'refundAccount'].includes(key))) {
+    throw new BadRequestException('LÃ½ do tráº£ hÃ ng hoáº·c thÃ´ng tin nháº­n hoÃ n tiá»n khÃ´ng há»£p lá»‡.');
+  }
+  return { reason: input.reason.trim(), refundAccount: typeof input.refundAccount === 'string' ? input.refundAccount.trim() || null : null };
+}
+
+export function parseResolveOrderReturn(body: unknown): ResolveOrderReturnDto {
+  const input = body as { action?: unknown; refundReference?: unknown } | null;
+  const actions = ['APPROVE', 'REJECT', 'RECEIVED', 'REFUNDED'];
+  if (!input || typeof input.action !== 'string' || !actions.includes(input.action) ||
+      (input.refundReference !== undefined && input.refundReference !== null && (typeof input.refundReference !== 'string' || input.refundReference.trim().length > 100)) ||
+      Object.keys(input).some(key => !['action', 'refundReference'].includes(key))) {
+    throw new BadRequestException('Thao tÃ¡c xá»­ lÃ½ tráº£ hÃ ng khÃ´ng há»£p lá»‡.');
+  }
+  return { action: input.action as ResolveOrderReturnAction, refundReference: typeof input.refundReference === 'string' ? input.refundReference.trim() || null : null };
+}
+
 export function parseShippingStatusUpdate(body: unknown): ShippingStatusUpdateDto {
   const input = body as { status?: unknown } | null;
   const statuses = ['READY_TO_PICK', 'PICKED', 'DELIVERING', 'DELIVERY_FAILED', 'RETURNING', 'RETURNED', 'DELIVERED', 'CANCELLED'];
-  if (!input || Object.keys(input).length !== 1 || typeof input.status !== 'string' || !statuses.includes(input.status)) {
+  if (!input || Object.keys(input).some(key => key !== 'status') || typeof input.status !== 'string' || !statuses.includes(input.status)) {
     throw new BadRequestException('Trạng thái vận chuyển không hợp lệ.');
   }
   return { status: input.status as ShippingStatusUpdateDto['status'] };

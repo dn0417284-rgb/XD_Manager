@@ -2,6 +2,8 @@ import { Column, Entity, Index, JoinColumn, ManyToOne, OneToMany, PrimaryColumn 
 
 export const ORDER_STATUSES = ['PREPARING', 'SHIPPING', 'COMPLETED', 'CANCELLED', 'CANCELLATION_REQUESTED', 'REFUNDED', 'RETURNED'] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
+export const ORDER_RETURN_STATUSES = ['REQUESTED', 'APPROVED', 'REJECTED', 'RECEIVED', 'REFUNDED'] as const;
+export type OrderReturnStatus = (typeof ORDER_RETURN_STATUSES)[number];
 
 
 @Entity('orders')
@@ -32,6 +34,24 @@ export class OrderEntity {
 
   @Column({ name: 'delivery_address_text', type: 'text', nullable: true })
   deliveryAddressText!: string | null;
+
+  @Column({ name: 'delivered_at', type: 'datetime', precision: 3, nullable: true })
+  deliveredAt!: Date | null;
+
+  @Column({ name: 'return_status', type: 'varchar', length: 24, nullable: true })
+  returnStatus!: OrderReturnStatus | null;
+
+  @Column({ name: 'return_reason', type: 'varchar', length: 500, nullable: true })
+  returnReason!: string | null;
+
+  @Column({ name: 'return_refund_account', type: 'varchar', length: 300, nullable: true })
+  returnRefundAccount!: string | null;
+
+  @Column({ name: 'return_requested_at', type: 'datetime', precision: 3, nullable: true })
+  returnRequestedAt!: Date | null;
+
+  @Column({ name: 'return_refund_reference', type: 'varchar', length: 100, nullable: true })
+  returnRefundReference!: string | null;
 
   @OneToMany(() => OrderItemEntity, (item) => item.order, { cascade: ['insert'] })
   items!: OrderItemEntity[];
@@ -74,8 +94,15 @@ export interface Order {
   items: OrderLine[];
   paymentId?: string;
   paymentMethod?: 'MOMO' | 'COD';
+  paymentStatus?: 'PENDING' | 'PAID' | 'EXPIRED' | 'CANCELLED' | 'REFUNDED';
   checkoutUrl?: string | null;
   shipment?: { trackingCode: string; status: string };
+  deliveredAt?: string | null;
+  returnStatus?: OrderReturnStatus | null;
+  returnReason?: string | null;
+  returnRefundAccount?: string | null;
+  returnRequestedAt?: string | null;
+  returnRefundReference?: string | null;
 }
 
 export function toOrder(entity: OrderEntity): Order {
@@ -84,6 +111,12 @@ export function toOrder(entity: OrderEntity): Order {
     status: entity.status,
     createdAt: entity.createdAt.toISOString(),
     total: Number(entity.total),
+    deliveredAt: entity.deliveredAt?.toISOString() ?? null,
+    returnStatus: entity.returnStatus ?? null,
+    returnReason: entity.returnReason ?? null,
+    returnRefundAccount: entity.returnRefundAccount ?? null,
+    returnRequestedAt: entity.returnRequestedAt?.toISOString() ?? null,
+    returnRefundReference: entity.returnRefundReference ?? null,
     items: (entity.items ?? []).map((item) => ({
       productId: item.productId,
       name: item.name,

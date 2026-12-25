@@ -9,7 +9,7 @@ import { ShipmentEntity, ShipmentStatusHistoryEntity, toOwnerShipmentDto, toShip
 
 const transitions: Record<ShipmentStatus, ShipmentStatus[]> = {
   READY_TO_PICK: ['PICKED'],
-  PICKED: ['DELIVERING', 'DELIVERY_FAILED'],
+  PICKED: ['DELIVERING'],
   DELIVERING: ['DELIVERED', 'DELIVERY_FAILED'],
   DELIVERY_FAILED: ['RETURNING'],
   RETURNING: ['RETURNED'],
@@ -88,9 +88,9 @@ export class ShipmentsService {
         const saved = await repo.save(shipment);
         const histories = manager.getRepository(ShipmentStatusHistoryEntity);
         await histories.save(histories.create({
-          id: randomUUID(), shipmentId: shipment.id, status: input.status, note: input.note, changedBy: actorId,
+          id: randomUUID(), shipmentId: shipment.id, status: input.status, note: input.note, failureReason: input.failureReason, changedBy: actorId,
         }));
-        await this.syncOrderStatus(shipment.salesOrderId, shipment.status);
+          await this.syncOrderStatus(shipment.salesOrderId, shipment.status);
         return toShipmentDto(saved);
       }
       await this.syncOrderStatus(shipment.salesOrderId, shipment.status);

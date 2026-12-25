@@ -7,7 +7,7 @@ export interface Page {
   endpoint: string;
   icon: 'catalog' | 'inventory' | 'orders' | 'shipping' | 'supply' | 'reports';
   roles: AppRole[];
-  component?: 'catalog' | 'balances' | 'movements' | 'counts' | 'suppliers' | 'receipts' | 'sales-report' | 'orders' | 'shipping';
+  component?: 'catalog' | 'balances' | 'movements' | 'counts' | 'suppliers' | 'receipts' | 'sales-report' | 'orders' | 'shipping' | 'returns';
   columns: { field: string; label: string; currency?: boolean }[];
 }
 
@@ -28,6 +28,9 @@ export const pages: Page[] = [
   { path: 'orders', title: 'Đơn hàng', endpoint: 'orders', component: 'orders', icon: 'orders', columns: [
     { field: 'id', label: 'Mã đơn' }, { field: 'total', label: 'Tổng tiền', currency: true },
   ], roles: ['OWNER', 'WAREHOUSE'] },
+  { path: 'returns', title: 'Yêu cầu trả hàng', endpoint: 'orders/returns', component: 'returns', icon: 'orders', columns: [
+    { field: 'id', label: 'Mã đơn' }, { field: 'returnStatus', label: 'Trạng thái' },
+  ], roles: ['OWNER'] },
   { path: 'shipping', title: 'Vận chuyển', endpoint: 'shipments', component: 'shipping', icon: 'shipping', columns: [
     { field: 'id', label: 'Mã' }, { field: 'name', label: 'Đơn vị vận chuyển' },
   ], roles: ['OWNER', 'WAREHOUSE'] },
@@ -70,6 +73,8 @@ export const routes: Routes = [
               ? import('./features/supply/receipts/receipt-list.component').then(m => m.ReceiptListComponent)
       : page.component === 'orders'
           ? import('./features/orders/orders.component').then(m => m.OrdersComponent)
+        : page.component === 'returns'
+          ? import('./features/returns/return-requests.component').then(m => m.ReturnRequestsComponent)
         : page.component === 'sales-report'
           ? import('./features/reports/sales-report.component').then(m => m.SalesReportComponent)
               : import('./shared/resource.component').then(m => m.ResourceComponent),

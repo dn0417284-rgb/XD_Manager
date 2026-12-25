@@ -1,34 +1,37 @@
-import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
-import { AuthState, apiErrorMessage } from '../../../../../shared/auth-state';
-import { Order } from '../../../../../shared/api';
-import { OrdersApiService } from './orders-api.service';
+import { CurrencyPipe, DatePipe } from "@angular/common";
+import { Component, inject, signal } from "@angular/core";
+import { AuthState, apiErrorMessage } from "../../../../../shared/auth-state";
+import { Order } from "../../../../../shared/api";
+import { OrdersApiService } from "./orders-api.service";
 
-type AdminOrderStatus = 'PREPARING' | 'SHIPPING' | 'COMPLETED' | 'CANCELLED';
+type AdminOrderStatus = "PREPARING" | "SHIPPING" | "COMPLETED" | "CANCELLED";
 
 const ADMIN_ORDER_STATUSES: readonly AdminOrderStatus[] = [
-  'PREPARING', 'SHIPPING', 'COMPLETED', 'CANCELLED',
+  "PREPARING",
+  "SHIPPING",
+  "COMPLETED",
+  "CANCELLED",
 ];
 
 const NEXT: Record<AdminOrderStatus, AdminOrderStatus[]> = {
-  PREPARING: ['SHIPPING'],
+  PREPARING: ["SHIPPING"],
   SHIPPING: [],
   COMPLETED: [],
   CANCELLED: [],
 };
 
 const LABEL: Record<AdminOrderStatus, string> = {
-  PREPARING: 'Đang chuẩn bị',
-  SHIPPING: 'Đang giao',
-  COMPLETED: 'Hoàn thành',
-  CANCELLED: 'Đã hủy',
+  PREPARING: "Đang chuẩn bị",
+  SHIPPING: "Đang giao",
+  COMPLETED: "Hoàn thành",
+  CANCELLED: "Đã hủy",
 };
 
 @Component({
   standalone: true,
   imports: [CurrencyPipe, DatePipe],
-  templateUrl: './orders.component.html',
-  styleUrl: './orders.component.css',
+  templateUrl: "./orders.component.html",
+  styleUrl: "./orders.component.css",
 })
 export class OrdersComponent {
   private readonly api = inject(OrdersApiService);
@@ -36,50 +39,113 @@ export class OrdersComponent {
   readonly orders = signal<Order[] | null>(null);
   readonly loading = signal(true);
   readonly savingId = signal<string | null>(null);
-  readonly error = signal('');
-  private readonly drafts = signal<Record<string, Order['status']>>({});
+  readonly error = signal("");
+  readonly paymentSavingId = signal("");
+  private readonly drafts = signal<Record<string, Order["status"]>>({});
 
-  constructor() { this.load(); }
-
-  isOwner() { return this.auth.hasRole('OWNER'); }
-  label(status: Order['status']) {
-    return this.isAdminOrderStatus(status) ? LABEL[status] : status;
+  constructor() {
+    this.load();
   }
-  transitions(status: Order['status']): Order['status'][] {
+
+  isOwner() {
+    return this.auth.hasRole("OWNER");
+  }
+  pendingCodPayments() {
+    return (this.orders() ?? []).filter(
+      (order) =>
+        order.status === "COMPLETED" &&
+        order.paymentMethod === "COD" &&
+        order.paymentStatus === "PENDING",
+    );
+  }
+  label(status: Order["status"]) {
+    if (this.isAdminOrderStatus(status)) return LABEL[status];
+    const extraLabels: Partial<Record<Order["status"], string>> = {
+      CANCELLATION_REQUESTED: "Chờ xử lý hủy",
+      REFUNDED: "Đã hoàn tiền",
+      RETURNED: "Đã hoàn hàng",
+    };
+    return extraLabels[status] ?? status;
+  }
+  transitions(status: Order["status"]): Order["status"][] {
     return this.isAdminOrderStatus(status) ? NEXT[status] : [];
   }
-  private isAdminOrderStatus(status: Order['status']): status is AdminOrderStatus {
+  private isAdminOrderStatus(
+    status: Order["status"],
+  ): status is AdminOrderStatus {
     return ADMIN_ORDER_STATUSES.includes(status as AdminOrderStatus);
   }
-  shortId(id: string) { return id.slice(0, 8).toUpperCase(); }
-  draft(order: Order) { return this.drafts()[order.id] ?? order.status; }
+  shortId(id: string) {
+    return id.slice(0, 8).toUpperCase();
+  }
+  draft(order: Order) {
+    return this.drafts()[order.id] ?? order.status;
+  }
 
   setDraft(id: string, event: Event) {
-    const status = (event.target as HTMLSelectElement).value as Order['status'];
-    this.drafts.update(drafts => ({ ...drafts, [id]: status }));
+    const status = (event.target as HTMLSelectElement).value as Order["status"];
+    this.drafts.update((drafts) => ({ ...drafts, [id]: status }));
   }
 
   load() {
     this.loading.set(true);
-    this.error.set('');
+    this.error.set("");
     this.api.list().subscribe({
-      next: orders => { this.orders.set(orders); this.drafts.set({}); this.loading.set(false); },
-      error: error => { this.error.set(apiErrorMessage(error, 'Không tải được danh sách đơn hàng.')); this.loading.set(false); },
+      next: (orders) => {
+        this.orders.set(orders);
+        this.drafts.set({});
+        this.loading.set(false);
+      },
+      error: (error) => {
+        this.error.set(
+          apiErrorMessage(error, "Không tải được danh sách đơn hàng."),
+        );
+        this.loading.set(false);
+      },
+    });
+  }
+  save(order: Order) {
+    const status = this.draft(order);
+    if (this.savingId() || !this.transitions(order.status).includes(status))
+      return;
+    this.savingId.set(order.id);
+    this.error.set("");
+    this.api.updateStatus(order.id, status).subscribe({
+      next: (updated) => {
+        this.orders.update((orders) =>
+          (orders ?? []).map((row) => (row.id === updated.id ? updated : row)),
+        );
+        this.drafts.update((drafts) => {
+          const next = { ...drafts };
+          delete next[order.id];
+          return next;
+        });
+        this.savingId.set(null);
+      },
+      error: (error) => {
+        this.error.set(
+          apiErrorMessage(error, "Không cập nhật được trạng thái đơn hàng."),
+        );
+        this.savingId.set(null);
+      },
     });
   }
 
-  save(order: Order) {
-    const status = this.draft(order);
-    if (this.savingId() || !this.transitions(order.status).includes(status)) return;
-    this.savingId.set(order.id);
-    this.error.set('');
-    this.api.updateStatus(order.id, status).subscribe({
-      next: updated => {
-        this.orders.update(orders => (orders ?? []).map(row => row.id === updated.id ? updated : row));
-        this.drafts.update(drafts => { const next = { ...drafts }; delete next[order.id]; return next; });
-        this.savingId.set(null);
+  confirmCodPayment(order: Order) {
+    if (this.paymentSavingId()) return;
+    this.paymentSavingId.set(order.id);
+    this.error.set("");
+    this.api.confirmCodPayment(order.id).subscribe({
+      next: (updated) => {
+        this.orders.update((orders) =>
+          (orders ?? []).map((row) => row.id === updated.id ? { ...row, ...updated } : row),
+        );
+        this.paymentSavingId.set("");
       },
-      error: error => { this.error.set(apiErrorMessage(error, 'Không cập nhật được trạng thái đơn hàng.')); this.savingId.set(null); },
+      error: (error) => {
+        this.error.set(apiErrorMessage(error, "Không xác nhận được khoản COD đã thu."));
+        this.paymentSavingId.set("");
+      },
     });
   }
 }

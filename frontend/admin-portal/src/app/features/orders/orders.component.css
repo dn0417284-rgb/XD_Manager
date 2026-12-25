@@ -7,3 +7,17 @@
 .order-state-SHIPPING { background: #eaf2ff; color: #375b91; }
 .order-state-COMPLETED { background: #e9f5ed; color: #326848; }
 .order-state-CANCELLED { background: #fff0ef; color: #9a423c; }
+.order-state-RETURNED { background: #fff2df; color: #89551e; }
+.order-state-REFUNDED { background: #e9f5ed; color: #326848; }
+.order-state-CANCELLATION_REQUESTED { background: #fff2df; color: #89551e; }
+.return-requests-card { padding: 16px; } .return-request-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px 0; border-top: 1px solid #e8eee9; } .return-request-row > div { display: grid; gap: 4px; flex: 1; min-width: 220px; } .return-request-row span, .return-request-row small { color: #66766c; font-size: 12px; } .return-request-row input { min-height: 38px; padding: 8px; border: 1px solid #dbe5dd; border-radius: 8px; }
+.order-return-status { display: block; margin-top: 4px; color: #66766c; font-size: .7rem; }
+.refund-confirmation-hint { flex-basis: 100%; }
+.cod-confirmation-card { padding: 16px; }
+.cod-confirmation-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 12px 0; border-top: 1px solid #e8eee9; }
+.cod-confirmation-row > div { display: grid; gap: 4px; }
+.cod-confirmation-row span { color: #66766c; font-size: .78rem; }
+.confirm-cod-button { min-height: 2.25rem; border: 0; border-radius: .55rem; background: #a6532d; padding: .4rem .7rem; color: #fff; font-size: .74rem; font-weight: 750; cursor: pointer; }
+.confirm-cod-button:hover:not(:disabled) { background: #854323; }
+.confirm-cod-button:disabled { background: #aab4b1; cursor: wait; }
+.cod-paid-label { display: inline-block; border-radius: 999px; background: #e9f5ed; padding: .35rem .65rem; color: #326848; font-size: .72rem; font-weight: 750; }

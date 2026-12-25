@@ -18,8 +18,15 @@ export interface Order {
   items: { productId: string; name: string; quantity: number; unitPrice: number }[];
   paymentId?: string;
   paymentMethod?: 'MOMO' | 'COD';
+  paymentStatus?: 'PENDING' | 'PAID' | 'EXPIRED' | 'CANCELLED' | 'REFUNDED';
   checkoutUrl?: string | null;
   shipment?: { trackingCode: string; status: ShipmentStatus };
+  deliveredAt?: string | null;
+  returnStatus?: 'REQUESTED' | 'APPROVED' | 'REJECTED' | 'RECEIVED' | 'REFUNDED' | null;
+  returnReason?: string | null;
+  returnRefundAccount?: string | null;
+  returnRequestedAt?: string | null;
+  returnRefundReference?: string | null;
 }
 
 export type ShipmentStatus = 'READY_TO_PICK' | 'PICKED' | 'DELIVERING' | 'DELIVERY_FAILED' | 'RETURNING' | 'RETURNED' | 'DELIVERED';
@@ -31,5 +38,5 @@ export interface Shipment {
   status: ShipmentStatus;
   createdAt: string;
   updatedAt: string;
-  history?: { status: ShipmentStatus; note: string | null; createdAt: string }[];
+  history?: { status: ShipmentStatus; note: string | null; failureReason?: string | null; changedBy?: string | null; createdAt: string }[];
 }

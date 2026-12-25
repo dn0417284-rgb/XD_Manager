@@ -11,7 +11,7 @@ export interface CreateInternalShipmentInput {
   orderTotal: number;
 }
 
-export interface UpdateShipmentStatusInput { status: ShipmentStatus; note: string | null }
+export interface UpdateShipmentStatusInput { status: ShipmentStatus; note: string | null; failureReason: string | null }
 
 export function parseCreateInternalShipment(value: unknown): CreateInternalShipmentInput {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new BadRequestException('Thông tin vận chuyển không hợp lệ.');
@@ -35,11 +35,14 @@ export function parseUpdateShipmentStatus(value: unknown): UpdateShipmentStatusI
   const statuses = ['READY_TO_PICK', 'PICKED', 'DELIVERING', 'DELIVERY_FAILED', 'RETURNING', 'RETURNED', 'DELIVERED'];
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new BadRequestException('Thông tin trạng thái không hợp lệ.');
   const input = value as Record<string, unknown>;
-  if (!['status', 'note'].every(key => key in input) || Object.keys(input).some(key => !['status', 'note'].includes(key)) ||
+  if (!['status', 'note'].every(key => key in input) || Object.keys(input).some(key => !['status', 'note', 'failureReason'].includes(key)) ||
       typeof input.status !== 'string' || !statuses.includes(input.status) ||
-      (input.note !== null && input.note !== undefined && (typeof input.note !== 'string' || input.note.trim().length > 500)))
+      (input.note !== null && input.note !== undefined && (typeof input.note !== 'string' || input.note.trim().length > 500)) ||
+      (input.failureReason !== undefined && input.failureReason !== null && (typeof input.failureReason !== 'string' || input.failureReason.trim().length > 500)))
     throw new BadRequestException('Trạng thái hoặc ghi chú vận chuyển không hợp lệ.');
-  return { status: input.status as ShipmentStatus, note: typeof input.note === 'string' ? input.note.trim() || null : null };
+  const failureReason = typeof input.failureReason === 'string' ? input.failureReason.trim() || null : null;
+  if (input.status === 'DELIVERY_FAILED' && !failureReason) throw new BadRequestException('Cáº§n nháº­p lÃ½ do giao tháº¥t báº¡i.');
+  return { status: input.status as ShipmentStatus, note: typeof input.note === 'string' ? input.note.trim() || null : null, failureReason };
 }
 
 function text(value: unknown, maxLength: number): value is string {

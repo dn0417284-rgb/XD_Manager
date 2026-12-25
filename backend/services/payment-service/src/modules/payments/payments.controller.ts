@@ -18,6 +18,7 @@ import { PaymentDetailResponseDto } from "./dto/payment-detail-response.dto";
 import { CreateAttemptDto } from "../attempts/dto/create-attempt.dto";
 import { AttemptsService } from "../attempts/attempts.service";
 import { CancelPaymentDto } from "./dto/cancel-payment.dto";
+import { RefundCodDto } from "./dto/refund-cod.dto";
 @Controller("payments")
 @UseGuards(PaymentAuthGuard)
 @UsePipes(
@@ -54,12 +55,18 @@ export class PaymentsController {
   @Post("internal/v1/by-order/:orderId/complete")
   async completeForOrder(
     @Param("orderId") orderId: string,
+    @Body() body: { confirmedBy?: unknown },
     @Req() req: PaymentRequest,
   ) {
     if (req.actor.role !== "INTERNAL") throw new ForbiddenException();
     return PaymentResponseDto.from(
-      await this.service.completeForOrder(orderId, req.actor),
+      await this.service.completeForOrder(orderId, req.actor, typeof body?.confirmedBy === 'string' ? body.confirmedBy : undefined),
     );
+  }
+  @Post("internal/v1/by-order/:orderId/refund-cod")
+  async refundCodForOrder(@Param("orderId") orderId: string, @Body() dto: RefundCodDto, @Req() req: PaymentRequest) {
+    if (req.actor.role !== "INTERNAL") throw new ForbiddenException();
+    return PaymentResponseDto.from(await this.service.refundCodForOrder(orderId, dto.reference, req.actor));
   }
   @Post("internal/v1/by-order/:orderId/attempts")
   async createAttempt(

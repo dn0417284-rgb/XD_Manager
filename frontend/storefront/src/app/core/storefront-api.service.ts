@@ -56,6 +56,10 @@ export class StorefrontApiService {
     return this.http.post<Order>(`/api/orders/${encodeURIComponent(id)}/cancel`, {});
   }
 
+  requestReturn(id: string, reason: string, refundAccount?: string) {
+    return this.http.post<Order>(`/api/orders/${encodeURIComponent(id)}/return`, { reason, refundAccount });
+  }
+
   shipmentByOrder(id: string) {
     return this.http.get<Shipment>(`/api/shipments/by-order/${encodeURIComponent(id)}`);
   }

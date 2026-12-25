@@ -1,4 +1,4 @@
-<section class="shipping-page">
+﻿<section class="shipping-page">
   <header class="page-heading">
     <div>
       <span class="eyebrow">THEO DÕI ĐƠN HÀNG</span>
@@ -84,7 +84,17 @@
                   maxlength="500"
                   (input)="setNote(shipment.id, $event)"
                   placeholder="Ghi chú cập nhật (không bắt buộc)" /></label
-              ><button
+              >@if (draft(shipment) === 'DELIVERY_FAILED') {
+                <label
+                  >Lý do giao thất bại<input
+                    [value]="failureReason(shipment)"
+                    maxlength="500"
+                    required
+                    (input)="setFailureReason(shipment.id, $event)"
+                    placeholder="Nhập lý do giao thất bại" />
+                </label>
+              }
+              <button
                 type="button"
                 [disabled]="
                   savingId() === shipment.id ||
@@ -108,3 +118,4 @@
     </div>
   }
 </section>
+

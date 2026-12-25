@@ -5,12 +5,13 @@ import { Repository } from 'typeorm';
 import { serviceFetch, serviceOrigin } from '../../../../../shared/service-http';
 import { internalAuthHeaders } from '../../../../../shared/internal-auth';
 import { signGatewayIdentity } from '../../../../../shared/gateway-assertion';
-import type { CreateOrderDto, ShippingStatusUpdateDto } from './orders.dto';
+import type { CreateOrderDto, RequestOrderReturnDto, ResolveOrderReturnDto, ShippingStatusUpdateDto } from './orders.dto';
 import { OrderEntity, OrderItemEntity, toOrder, type Order, type OrderStatus } from './orders.entity';
 import type { MomoRefundRequestDto } from './momo-refund.dto';
 
 type DeliveryAddress = { recipient: string; phone: string; addressText: string };
 type PaymentDetails = { id?: string; method?: unknown; status?: unknown };
+type OrderPaymentStatus = 'PENDING' | 'PAID' | 'EXPIRED' | 'CANCELLED' | 'REFUNDED';
 
 @Injectable()
 export class OrdersService {
@@ -21,7 +22,18 @@ export class OrdersService {
 
   async list(): Promise<Order[]> {
     const rows = await this.orders.find({ relations: { items: true }, order: { createdAt: 'DESC', id: 'DESC' } });
-    return rows.map(toOrder);
+    let payments = new Map<string, { paymentMethod: 'COD' | 'MOMO'; paymentStatus: OrderPaymentStatus }>();
+    try {
+      const response = await serviceFetch(new URL('/payments', serviceOrigin('payment', 3009)), { headers: internalAuthHeaders() });
+      if (response.ok) {
+        const payload = await response.json() as { orderId?: unknown; method?: unknown; status?: unknown }[];
+        if (Array.isArray(payload)) payments = new Map(payload.filter(payment =>
+          typeof payment.orderId === 'string' && (payment.method === 'COD' || payment.method === 'MOMO') &&
+          ['PENDING', 'PAID', 'EXPIRED', 'CANCELLED', 'REFUNDED'].includes(String(payment.status)),
+        ).map(payment => [payment.orderId as string, { paymentMethod: payment.method as 'COD' | 'MOMO', paymentStatus: payment.status as OrderPaymentStatus }]));
+      }
+    } catch { /* payment metadata is optional for the order list */ }
+    return rows.map(entity => ({ ...toOrder(entity), ...payments.get(entity.id) }));
   }
 
   async listMine(userId: string): Promise<Order[]> {
@@ -30,12 +42,6 @@ export class OrdersService {
       relations: { items: true },
       order: { createdAt: 'DESC', id: 'DESC' },
     });
-    await Promise.all(rows.filter(order => order.status === 'COMPLETED').map(async order => {
-      const payment = await this.paymentDetails(order.id);
-      if (payment.method === 'COD' && payment.status === 'PENDING') {
-        await this.completePayment(order.id);
-      }
-    }));
     return rows.map(toOrder);
   }
 
@@ -55,6 +61,59 @@ export class OrdersService {
       .andWhere('order.status = :status', { status: 'COMPLETED' })
       .getOne();
     return { eligible: !!order };
+  }
+
+  async requestReturn(orderId: string, userId: string, input: RequestOrderReturnDto): Promise<Order> {
+    const order = await this.orders.findOne({ where: { id: orderId, userId }, relations: { items: true } });
+    if (!order) throw new NotFoundException('KhÃ´ng tÃ¬m tháº¥y Ä‘Æ¡n hÃ ng.');
+    if (order.status !== 'COMPLETED' || !order.deliveredAt) throw new ConflictException('Chá»‰ yÃªu cáº§u tráº£ hÃ ng cho Ä‘Æ¡n Ä‘Ã£ giao thÃ nh cÃ´ng.');
+    if (Date.now() > order.deliveredAt.getTime() + 3 * 24 * 60 * 60 * 1000) throw new ConflictException('ÄÃ£ quÃ¡ thá»i háº¡n tráº£ hÃ ng 3 ngÃ y ká»ƒ tá»« lÃºc giao.');
+    if (order.returnStatus) throw new ConflictException('ÄÆ¡n hÃ ng Ä‘Ã£ cÃ³ yÃªu cáº§u tráº£ hÃ ng.');
+    const payment = await this.paymentDetails(orderId);
+    if (payment.status !== 'PAID') throw new ConflictException('Chá»‰ yÃªu cáº§u tráº£ hÃ ng cho Ä‘Æ¡n Ä‘Ã£ thanh toÃ¡n.');
+    if (payment.method === 'COD' && !input.refundAccount) throw new BadRequestException('Vui lÃ²ng cung cáº¥p ngÃ¢n hÃ ng, sá»‘ tÃ i khoáº£n vÃ  tÃªn chá»§ tÃ i khoáº£n Ä‘á»ƒ nháº­n hoÃ n tiá»n COD.');
+    order.returnStatus = 'REQUESTED';
+    order.returnReason = input.reason;
+    order.returnRefundAccount = input.refundAccount;
+    order.returnRequestedAt = new Date();
+    return toOrder(await this.orders.save(order));
+  }
+
+  async listReturnRequests(): Promise<Order[]> {
+    const rows = await this.orders.find({ where: [{ returnStatus: 'REQUESTED' }, { returnStatus: 'APPROVED' }, { returnStatus: 'REJECTED' }, { returnStatus: 'RECEIVED' }, { returnStatus: 'REFUNDED' }], relations: { items: true }, order: { returnRequestedAt: 'DESC' } });
+    return rows.map(toOrder);
+  }
+
+  async resolveReturn(orderId: string, input: ResolveOrderReturnDto): Promise<Order> {
+    const order = await this.orders.findOne({ where: { id: orderId }, relations: { items: true } });
+    if (!order || !order.returnStatus) throw new NotFoundException('KhÃ´ng tÃ¬m tháº¥y yÃªu cáº§u tráº£ hÃ ng.');
+    if (input.action === 'APPROVE' || input.action === 'REJECT') {
+      if (order.returnStatus !== 'REQUESTED') throw new ConflictException('YÃªu cáº§u nÃ y Ä‘Ã£ Ä‘Æ°á»£c xá»­ lÃ½.');
+      order.returnStatus = input.action === 'APPROVE' ? 'APPROVED' : 'REJECTED';
+      return toOrder(await this.orders.save(order));
+    }
+    if (input.action === 'RECEIVED') {
+      if (order.returnStatus !== 'APPROVED') throw new ConflictException('Chá»‰ nháº­n hÃ ng sau khi duyá»‡t yÃªu cáº§u tráº£.');
+      await this.returnStock(orderId);
+      order.returnStatus = 'RECEIVED';
+      order.status = 'RETURNED';
+      return toOrder(await this.orders.save(order));
+    }
+    if (order.returnStatus !== 'RECEIVED') throw new ConflictException('Chá»‰ hoÃ n tiá»n sau khi Ä‘Ã£ nháº­n vÃ  kiá»ƒm tra hÃ ng tráº£.');
+    const payment = await this.paymentDetails(orderId);
+    if (payment.method === 'COD') {
+      if (!input.refundReference) throw new BadRequestException('Cáº§n mÃ£ tham chiáº¿u chuyá»ƒn khoáº£n trÆ°á»›c khi xÃ¡c nháº­n hoÃ n tiá»n COD.');
+      const response = await serviceFetch(new URL(`/payments/internal/v1/by-order/${encodeURIComponent(orderId)}/refund-cod`, serviceOrigin('payment', 3009)), {
+        method: 'POST', headers: { 'content-type': 'application/json', ...internalAuthHeaders() }, body: JSON.stringify({ reference: input.refundReference }),
+      });
+      if (!response.ok) throw new ServiceUnavailableException('Payment chÆ°a ghi nháº­n Ä‘Æ°á»£c hoÃ n tiá»n COD.');
+      order.returnRefundReference = input.refundReference;
+    } else {
+      await this.refundMomo({ orderId, refundAmount: Number(order.total), description: `Customer return for order ${orderId}` });
+    }
+    order.returnStatus = 'REFUNDED';
+    order.status = 'REFUNDED';
+    return toOrder(await this.orders.save(order));
   }
 
   async updateStatus(id: string, status: OrderStatus): Promise<Order> {
@@ -99,20 +158,26 @@ export class OrdersService {
     }
   }
 
+  async confirmCodPayment(orderId: string, ownerId: string): Promise<Order> {
+    const order = await this.orders.findOne({ where: { id: orderId }, relations: { items: true } });
+    if (!order) throw new NotFoundException('Không tìm thấy đơn hàng.');
+    if (order.status !== 'COMPLETED') throw new ConflictException('Chỉ xác nhận COD sau khi đơn giao hoàn thành.');
+    const payment = await this.paymentDetails(orderId);
+    if (payment.method !== 'COD') throw new ConflictException('Thao tác này chỉ áp dụng cho đơn COD.');
+    if (payment.status !== 'PENDING' && payment.status !== 'PAID') throw new ConflictException('Thanh toán COD không ở trạng thái chờ xác nhận.');
+    await this.completePayment(orderId, ownerId);
+    return { ...toOrder(order), paymentMethod: 'COD', paymentStatus: 'PAID' };
+  }
+
   async cancelByCustomer(id: string, userId: string): Promise<Order> {
     return this.orders.manager.transaction(async manager => {
       const repository = manager.getRepository(OrderEntity);
       const order = await repository.findOne({ where: { id, userId }, relations: { items: true }, lock: { mode: 'pessimistic_write' } });
       if (!order) throw new NotFoundException('Không tìm thấy đơn hàng.');
-      const shipment = order.status === 'SHIPPING' ? await this.shipmentDetails(id) : null;
-      if (order.status !== 'PREPARING' && !(order.status === 'SHIPPING' && shipment?.status === 'READY_TO_PICK')) {
-        throw new ConflictException('Chỉ được hủy đơn trước khi hãng vận chuyển lấy hàng.');
-      }
-
+      if (order.status !== 'PREPARING') throw new ConflictException('Chỉ được hủy đơn khi còn chờ lấy hàng.');
       const payment = await this.paymentDetails(id);
       if (payment.method === 'MOMO') {
         if (payment.status === 'PAID') {
-          if (shipment) await this.cancelShipment(id);
           order.status = 'CANCELLATION_REQUESTED';
           return toOrder(await repository.save(order));
         }
@@ -120,7 +185,6 @@ export class OrdersService {
           throw new ConflictException('Không xác định được trạng thái thanh toán MoMo; vui lòng liên hệ cửa hàng.');
         }
         await this.releaseStock(id);
-        if (shipment) await this.cancelShipment(id);
         if (payment.status === 'PENDING') await this.cancelPayment(id, 'customer-cancelled-unpaid-momo-order');
         order.status = 'CANCELLED';
         return toOrder(await repository.save(order));
@@ -131,7 +195,6 @@ export class OrdersService {
       }
 
       await this.releaseStock(id);
-      if (shipment) await this.cancelShipment(id);
       if (payment.status === 'PENDING') await this.cancelPayment(id, 'customer-cancelled-cod-order');
       order.status = 'CANCELLED';
       return toOrder(await repository.save(order));
@@ -156,13 +219,15 @@ export class OrdersService {
       return toOrder({ ...order, status: 'RETURNED' });
     }
     if (input.status === 'DELIVERED') {
+      const payment = await this.paymentDetails(orderId);
       if (order.status !== 'SHIPPING' && order.status !== 'COMPLETED') {
         throw new ConflictException(`Không thể hoàn tất đơn ở trạng thái ${order.status}.`);
       }
       await this.consumeStock(orderId);
-      await this.completePayment(orderId);
+      if (payment.method === 'MOMO') await this.completePayment(orderId);
       if (order.status === 'COMPLETED') return toOrder(order);
-      const result = await this.orders.update({ id: orderId, status: 'SHIPPING' }, { status: 'COMPLETED' });
+      const deliveredAt = order.deliveredAt ?? new Date();
+      const result = await this.orders.update({ id: orderId, status: 'SHIPPING' }, { status: 'COMPLETED', deliveredAt });
       if (result.affected !== 1) {
         const current = await this.orders.findOneBy({ id: orderId });
         if (current?.status !== 'COMPLETED') throw new ConflictException('Trạng thái đơn đã thay đổi; cần đồng bộ lại vận đơn.');
@@ -288,13 +353,13 @@ export class OrdersService {
     return await response.json() as PaymentDetails;
   }
 
-  private async completePayment(orderId: string): Promise<void> {
+  private async completePayment(orderId: string, confirmedBy?: string): Promise<void> {
     const response = await serviceFetch(
       new URL(
         `/payments/internal/v1/by-order/${encodeURIComponent(orderId)}/complete`,
         serviceOrigin('payment', 3009),
       ),
-      { method: 'POST', headers: internalAuthHeaders() },
+      { method: 'POST', headers: { ...(confirmedBy ? { 'content-type': 'application/json' } : {}), ...internalAuthHeaders() }, ...(confirmedBy ? { body: JSON.stringify({ confirmedBy }) } : {}) },
     );
     if (!response.ok) {
       throw new ServiceUnavailableException(
@@ -416,7 +481,7 @@ export class OrdersService {
       const repository = manager.getRepository(OrderEntity);
       const order = await repository.findOne({ where: { id: input.orderId }, lock: { mode: 'pessimistic_write' } });
       if (!order) throw new NotFoundException('Không tìm thấy đơn hàng.');
-      if (order.status !== 'PREPARING' && order.status !== 'CANCELLATION_REQUESTED' && order.status !== 'REFUNDED' && order.status !== 'RETURNED') {
+      if (order.status !== 'PREPARING' && order.status !== 'CANCELLATION_REQUESTED' && order.status !== 'REFUNDED' && order.status !== 'RETURNED' && !(order.status === 'COMPLETED' && order.returnStatus === 'RECEIVED')) {
         throw new ConflictException('Chỉ hoàn tiền cho đơn đang chờ xử lý hoặc đã gửi yêu cầu hủy.');
       }
 

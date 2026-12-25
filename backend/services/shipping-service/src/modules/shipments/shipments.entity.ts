@@ -67,6 +67,9 @@ export class ShipmentStatusHistoryEntity {
   @Column({ type: 'varchar', length: 500, nullable: true })
   note!: string | null;
 
+  @Column({ name: 'failure_reason', type: 'varchar', length: 500, nullable: true })
+  failureReason!: string | null;
+
   @Column({ name: 'changed_by', type: 'char', length: 36, nullable: true })
   changedBy!: string | null;
 
@@ -96,7 +99,7 @@ export interface OwnerShipmentDto extends ShipmentDto {
 export function toShipmentDto(entity: ShipmentEntity, includeHistory = false): ShipmentDto {
   return { id: entity.id, salesOrderId: entity.salesOrderId, trackingCode: entity.trackingCode,
     status: entity.status, createdAt: entity.createdAt.toISOString(), updatedAt: entity.updatedAt.toISOString(),
-    ...(includeHistory ? { history: [...(entity.history ?? [])].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()).map(row => ({ status: row.status, note: row.note, createdAt: row.createdAt.toISOString() })) } : {}) };
+    ...(includeHistory ? { history: [...(entity.history ?? [])].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()).map(row => ({ status: row.status, note: row.note, failureReason: row.failureReason, changedBy: row.changedBy, createdAt: row.createdAt.toISOString() })) } : {}) };
 }
 
 export function toOwnerShipmentDto(entity: ShipmentEntity): OwnerShipmentDto {

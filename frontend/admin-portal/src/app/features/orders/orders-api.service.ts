@@ -11,4 +11,13 @@ export class OrdersApiService {
   updateStatus(id: string, status: Order['status']) {
     return this.http.patch<Order>(`/api/orders/${encodeURIComponent(id)}/status`, { status });
   }
+
+  confirmCodPayment(id: string) {
+    return this.http.post<Order>(`/api/orders/${encodeURIComponent(id)}/payment/confirm-cod`, {});
+  }
+
+  listReturns() { return this.http.get<Order[]>('/api/orders/returns'); }
+  resolveReturn(id: string, action: 'APPROVE' | 'REJECT' | 'RECEIVED' | 'REFUNDED', refundReference?: string) {
+    return this.http.patch<Order>(`/api/orders/${encodeURIComponent(id)}/return`, { action, refundReference });
+  }
 }

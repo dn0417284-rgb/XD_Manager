@@ -33,3 +33,4 @@
 .empty-card strong { color: #375241; }
 @media (max-width: 760px) { .shipment-details { grid-template-columns: repeat(2, minmax(0, 1fr)); } .status-editor { grid-template-columns: 1fr; } .status-editor button { grid-column: 1; } }
 @media (max-width: 520px) { .page-heading { align-items: flex-start; flex-direction: column; } .shipment-card { padding: 15px; } .shipment-details { grid-template-columns: 1fr; } .shipment-heading { flex-direction: column; } }
+.status-editor .cod-collected-confirm { display: flex; align-items: center; gap: 8px; grid-column: 1 / -1; color: #365a43; } .status-editor .cod-collected-confirm input { width: 18px; min-height: 18px; padding: 0; }

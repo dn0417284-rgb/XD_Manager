@@ -80,7 +80,7 @@ export class PaymentsService {
       return payment;
     });
   }
-  completeForOrder(orderId: string, actor: Actor) {
+  completeForOrder(orderId: string, actor: Actor, confirmedBy?: string) {
     requireRole(actor, "INTERNAL");
     return this.db.write(async (m) => {
       const payment = await this.repo.byOrder(m, orderId);
@@ -99,7 +99,7 @@ export class PaymentsService {
           m,
           "payment.paid",
           payment.id,
-          { orderId, method: "COD", source: "delivery.completed" },
+          { orderId, method: "COD", source: "owner.cod_collection_confirmed", confirmedBy: confirmedBy ?? null },
           actor,
         );
         return payment;
@@ -109,6 +109,20 @@ export class PaymentsService {
         throw new ConflictException(
           "Đơn chỉ được hoàn tất sau khi thanh toán trực tuyến thành công.",
         );
+      return payment;
+    });
+  }
+  refundCodForOrder(orderId: string, reference: string, actor: Actor) {
+    requireRole(actor, "INTERNAL");
+    return this.db.write(async (m) => {
+      const payment = await this.repo.byOrder(m, orderId);
+      if (!payment) throw new NotFoundException("Payment not found for order.");
+      if (payment.method !== "COD") throw new ConflictException("Only COD payments can use manual transfer refund confirmation.");
+      if (payment.status === "REFUNDED") return payment;
+      if (payment.status !== "PAID") throw new ConflictException("COD must be collected before it can be refunded.");
+      payment.status = "REFUNDED";
+      await this.repo.save(m, payment);
+      await this.journal.record(m, "payment.refunded", payment.id, { orderId, method: "COD", reference }, actor);
       return payment;
     });
   }
