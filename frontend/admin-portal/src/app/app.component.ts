@@ -16,7 +16,7 @@ export class AppComponent {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   get operationsPages() {
-    return pages.filter(page => ['catalog', 'inventory', 'movements', 'counts', 'orders', 'returns', 'shipping', 'purchasing', 'receipts'].includes(page.path) && page.roles.some(role => this.auth.hasRole(role)));
+    return pages.filter(page => ['catalog', 'inventory', 'movements', 'counts', 'orders', 'returns', 'damaged-returns', 'shipping', 'purchasing', 'receipts'].includes(page.path) && page.roles.some(role => this.auth.hasRole(role)));
   }
   get insightPages() {
     return pages.filter(page => page.path === 'reports' && page.roles.some(role => this.auth.hasRole(role)));

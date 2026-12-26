@@ -20,7 +20,7 @@
     <section class="admin-data-card return-requests-card">
       <div class="admin-data-card-heading">
         <div><strong>Danh sách yêu cầu</strong><small>{{ rows().length }} yêu cầu</small></div>
-        <span class="admin-record-indicator"><i></i>OWNER</span>
+        <span class="admin-record-indicator"><i></i>OWNER · WAREHOUSE</span>
       </div>
       @for (order of rows(); track order.id) {
         <article class="return-request-row">
@@ -35,6 +35,21 @@
               @if (order.returnRequestedAt) { <span>Gửi {{ order.returnRequestedAt | date: "dd/MM/yyyy HH:mm" }}</span> }
               @if (order.returnRefundAccount) { <span>Tài khoản nhận COD: {{ order.returnRefundAccount }}</span> }
             </div>
+            @if (order.returnStatus === "APPROVED") {
+              <div class="return-condition-picker">
+                <small>Chọn tình trạng hàng nhận về từng sản phẩm</small>
+                @for (item of order.items; track item.productId) {
+                  <label class="return-condition-row">
+                    <span>{{ item.name }} · SL {{ item.quantity }}</span>
+                    <select [value]="conditionFor(order, item.productId)" (change)="setCondition(order, item.productId, $event)">
+                      <option value="GOOD">Nguyên vẹn · nhập lại kho</option>
+                      <option value="DAMAGED">Hư hỏng · không nhập bán</option>
+                      <option value="OBSOLETE">Lỗi thời · không nhập bán</option>
+                    </select>
+                  </label>
+                }
+              </div>
+            }
           </div>
           <div class="return-request-actions">
             @if (order.returnStatus === "REQUESTED") {

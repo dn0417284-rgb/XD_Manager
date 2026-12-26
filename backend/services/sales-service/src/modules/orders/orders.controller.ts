@@ -16,7 +16,7 @@ export class OrdersController {
 
   @Get('returns')
   @UseGuards(SalesAccessGuard)
-  @SalesRoles('OWNER')
+  @SalesRoles('OWNER', 'WAREHOUSE')
   listReturns() {
     return this.orders.listReturnRequests();
   }
@@ -74,7 +74,7 @@ export class OrdersController {
 
   @Patch(':id/return')
   @UseGuards(SalesAccessGuard)
-  @SalesRoles('OWNER')
+  @SalesRoles('OWNER', 'WAREHOUSE')
   resolveReturn(@Param('id') id: string, @Body() body: unknown) {
     return this.orders.resolveReturn(id, parseResolveOrderReturn(body));
   }

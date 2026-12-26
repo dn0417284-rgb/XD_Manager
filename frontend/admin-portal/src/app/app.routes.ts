@@ -7,7 +7,7 @@ export interface Page {
   endpoint: string;
   icon: 'catalog' | 'inventory' | 'orders' | 'shipping' | 'supply' | 'reports';
   roles: AppRole[];
-  component?: 'catalog' | 'balances' | 'movements' | 'counts' | 'suppliers' | 'receipts' | 'sales-report' | 'orders' | 'shipping' | 'returns';
+  component?: 'catalog' | 'balances' | 'movements' | 'counts' | 'suppliers' | 'receipts' | 'sales-report' | 'orders' | 'shipping' | 'returns' | 'damaged-returns';
   columns: { field: string; label: string; currency?: boolean }[];
 }
 
@@ -30,7 +30,11 @@ export const pages: Page[] = [
   ], roles: ['OWNER', 'WAREHOUSE'] },
   { path: 'returns', title: 'Yêu cầu trả hàng', endpoint: 'orders/returns', component: 'returns', icon: 'orders', columns: [
     { field: 'id', label: 'Mã đơn' }, { field: 'returnStatus', label: 'Trạng thái' },
-  ], roles: ['OWNER'] },
+  ], roles: ['OWNER', 'WAREHOUSE'] },
+  { path: 'damaged-returns', title: 'Hàng hoàn hỏng/lỗi thời', endpoint: 'v1/inventory/damaged-returns', component: 'damaged-returns', icon: 'inventory', columns: [
+    { field: 'orderId', label: 'Mã đơn' }, { field: 'productId', label: 'Mã sản phẩm' },
+    { field: 'quantity', label: 'Số lượng' }, { field: 'condition', label: 'Tình trạng' },
+  ], roles: ['OWNER', 'WAREHOUSE'] },
   { path: 'shipping', title: 'Vận chuyển', endpoint: 'shipments', component: 'shipping', icon: 'shipping', columns: [
     { field: 'id', label: 'Mã' }, { field: 'name', label: 'Đơn vị vận chuyển' },
   ], roles: ['OWNER', 'WAREHOUSE'] },
@@ -75,6 +79,8 @@ export const routes: Routes = [
           ? import('./features/orders/orders.component').then(m => m.OrdersComponent)
         : page.component === 'returns'
           ? import('./features/returns/return-requests.component').then(m => m.ReturnRequestsComponent)
+        : page.component === 'damaged-returns'
+          ? import('./features/inventory/damaged-returns/damaged-returns-list.component').then(m => m.DamagedReturnsListComponent)
         : page.component === 'sales-report'
           ? import('./features/reports/sales-report.component').then(m => m.SalesReportComponent)
               : import('./shared/resource.component').then(m => m.ResourceComponent),

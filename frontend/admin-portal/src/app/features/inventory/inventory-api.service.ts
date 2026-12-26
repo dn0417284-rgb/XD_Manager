@@ -44,6 +44,21 @@ export interface StockMovement {
   readonly occurredAt: string;
 }
 
+export const DAMAGED_RETURN_CONDITIONS = ['DAMAGED', 'OBSOLETE'] as const;
+export type DamagedReturnCondition = (typeof DAMAGED_RETURN_CONDITIONS)[number];
+
+// Hàng hoàn trả hư hỏng / lỗi thời: không nhập lại tồn bán, chỉ ghi nhận để báo cáo.
+export interface DamagedReturn {
+  readonly id: string;
+  readonly reservationId: string | null;
+  readonly orderId: string | null;
+  readonly productId: string;
+  readonly quantity: string;
+  readonly condition: DamagedReturnCondition;
+  readonly note: string | null;
+  readonly createdAt: string;
+}
+
 export interface OpeningLine {
   productId: string;
   quantity: string;
@@ -153,6 +168,10 @@ export class InventoryApiService {
 
   listMovements(query: QueryParams): Observable<ListResult<StockMovement>> {
     return this.api.list<StockMovement>(`${BASE}/movements`, query);
+  }
+
+  listDamagedReturns(query: QueryParams): Observable<ListResult<DamagedReturn>> {
+    return this.api.list<DamagedReturn>(`${BASE}/damaged-returns`, query);
   }
 
   listCounts(query: QueryParams): Observable<ListResult<StockCount>> {

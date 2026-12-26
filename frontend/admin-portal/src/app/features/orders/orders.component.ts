@@ -67,6 +67,16 @@ export class OrdersComponent {
     };
     return extraLabels[status] ?? status;
   }
+  // Chú thích đơn bị treo/hủy do quá hạn thanh toán online (MoMo).
+  paymentNote(order: Order): string {
+    if (order.paymentMethod !== "MOMO" || order.paymentStatus !== "EXPIRED")
+      return "";
+    if (order.status === "CANCELLED")
+      return "Tự động hủy do quá hạn thanh toán MoMo";
+    if (order.status === "PREPARING")
+      return "Quá hạn thanh toán MoMo · sẽ tự hủy";
+    return "";
+  }
   transitions(status: Order["status"]): Order["status"][] {
     return this.isAdminOrderStatus(status) ? NEXT[status] : [];
   }

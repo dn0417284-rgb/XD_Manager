@@ -89,7 +89,17 @@
 
             @if (row.order.status === "CANCELLED") {
               <div class="cancelled-note">
-                <span aria-hidden="true">!</span> Đơn hàng này đã được hủy.
+                <span aria-hidden="true">!</span>
+                @if (
+                  row.payment?.method === "MOMO" &&
+                  (row.payment?.status === "EXPIRED" ||
+                    row.payment?.status === "CANCELLED")
+                ) {
+                  Đơn hàng đã tự động hủy do quá hạn thanh toán MoMo. Bạn có thể
+                  đặt lại đơn hàng mới.
+                } @else {
+                  Đơn hàng này đã được hủy.
+                }
               </div>
             } @else if (row.order.status === "CANCELLATION_REQUESTED") {
               <div class="cancelled-note">

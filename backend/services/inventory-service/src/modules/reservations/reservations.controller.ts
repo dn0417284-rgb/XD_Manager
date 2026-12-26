@@ -16,8 +16,11 @@ import { CurrentActor, type ActorContext } from '../../common/current-actor.deco
 import { InventoryGatewayGuard } from '../../common/gateway-auth.guard';
 import { InternalSecretGuard } from '../../common/internal-secret.guard';
 import {
+  ListDamagedReturnsQueryDto,
   ListReservationsQueryDto,
   ReserveDto,
+  ReturnReservationDto,
+  type DamagedReturnDto,
   type ReservationDto,
 } from './reservations.dto';
 import { ReservationsService } from './reservations.service';
@@ -49,9 +52,12 @@ export class InternalReservationsController {
 
   @Post('reservations/by-operation/:operationId/return')
   @HttpCode(HttpStatus.OK)
-  async returnByOperation(@Param('operationId', new ParseUUIDPipe()) operationId: string): Promise<ItemResponse<ReservationDto>> {
+  async returnByOperation(
+    @Param('operationId', new ParseUUIDPipe()) operationId: string,
+    @Body() dto: ReturnReservationDto,
+  ): Promise<ItemResponse<ReservationDto>> {
     const reservation = await this.service.getByOperationId(operationId);
-    return itemResponse(await this.service.returnToStock(reservation.id, { id: null, role: null }));
+    return itemResponse(await this.service.returnToStock(reservation.id, { id: null, role: null }, dto.items ?? []));
   }
 
   @Post('reservations')
@@ -78,8 +84,11 @@ export class InternalReservationsController {
 
   @Post('reservations/:id/return')
   @HttpCode(HttpStatus.OK)
-  async returnToStock(@Param('id', new ParseUUIDPipe()) id: string): Promise<ItemResponse<ReservationDto>> {
-    return itemResponse(await this.service.returnToStock(id, { id: null, role: null }));
+  async returnToStock(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: ReturnReservationDto,
+  ): Promise<ItemResponse<ReservationDto>> {
+    return itemResponse(await this.service.returnToStock(id, { id: null, role: null }, dto.items ?? []));
   }
 }
 
@@ -105,5 +114,22 @@ export class InventoryReservationsController {
   ): Promise<ItemResponse<ReservationDto>> {
     requireRole(actor, READ_ROLES);
     return itemResponse(await this.service.getByOperationId(operationId));
+  }
+}
+
+
+// Báo cáo hàng hoàn trả hư hỏng / lỗi thời (không nhập lại tồn bán) cho OWNER / WAREHOUSE.
+@Controller('api/v1/inventory/damaged-returns')
+@UseGuards(InventoryGatewayGuard)
+export class InventoryDamagedReturnsController {
+  constructor(private readonly service: ReservationsService) {}
+
+  @Get()
+  async list(
+    @Query() query: ListDamagedReturnsQueryDto,
+    @CurrentActor() actor: ActorContext,
+  ): Promise<ListResponse<DamagedReturnDto>> {
+    requireRole(actor, READ_ROLES);
+    return this.service.listDamagedReturns(query);
   }
 }

@@ -5,7 +5,7 @@ import { Repository } from 'typeorm';
 import { serviceFetch, serviceOrigin } from '../../../../../shared/service-http';
 import { internalAuthHeaders } from '../../../../../shared/internal-auth';
 import { signGatewayIdentity } from '../../../../../shared/gateway-assertion';
-import type { CreateOrderDto, RequestOrderReturnDto, ResolveOrderReturnDto, ShippingStatusUpdateDto } from './orders.dto';
+import type { CreateOrderDto, RequestOrderReturnDto, ResolveOrderReturnDto, ReturnConditionItemDto, ShippingStatusUpdateDto } from './orders.dto';
 import { OrderEntity, OrderItemEntity, toOrder, type Order, type OrderStatus } from './orders.entity';
 import type { MomoRefundRequestDto } from './momo-refund.dto';
 
@@ -22,18 +22,25 @@ export class OrdersService {
 
   async list(): Promise<Order[]> {
     const rows = await this.orders.find({ relations: { items: true }, order: { createdAt: 'DESC', id: 'DESC' } });
-    let payments = new Map<string, { paymentMethod: 'COD' | 'MOMO'; paymentStatus: OrderPaymentStatus }>();
+    const payments = await this.fetchPaymentIndex();
+    return rows.map(entity => ({ ...toOrder(entity), ...payments.get(entity.id) }));
+  }
+
+  private async fetchPaymentIndex(): Promise<Map<string, { paymentMethod: 'COD' | 'MOMO'; paymentStatus: OrderPaymentStatus }>> {
+    const index = new Map<string, { paymentMethod: 'COD' | 'MOMO'; paymentStatus: OrderPaymentStatus }>();
     try {
       const response = await serviceFetch(new URL('/payments', serviceOrigin('payment', 3009)), { headers: internalAuthHeaders() });
       if (response.ok) {
         const payload = await response.json() as { orderId?: unknown; method?: unknown; status?: unknown }[];
-        if (Array.isArray(payload)) payments = new Map(payload.filter(payment =>
-          typeof payment.orderId === 'string' && (payment.method === 'COD' || payment.method === 'MOMO') &&
-          ['PENDING', 'PAID', 'EXPIRED', 'CANCELLED', 'REFUNDED'].includes(String(payment.status)),
-        ).map(payment => [payment.orderId as string, { paymentMethod: payment.method as 'COD' | 'MOMO', paymentStatus: payment.status as OrderPaymentStatus }]));
+        if (Array.isArray(payload)) for (const payment of payload) {
+          if (typeof payment.orderId === 'string' && (payment.method === 'COD' || payment.method === 'MOMO') &&
+              ['PENDING', 'PAID', 'EXPIRED', 'CANCELLED', 'REFUNDED'].includes(String(payment.status))) {
+            index.set(payment.orderId, { paymentMethod: payment.method as 'COD' | 'MOMO', paymentStatus: payment.status as OrderPaymentStatus });
+          }
+        }
       }
     } catch { /* payment metadata is optional for the order list */ }
-    return rows.map(entity => ({ ...toOrder(entity), ...payments.get(entity.id) }));
+    return index;
   }
 
   async listMine(userId: string): Promise<Order[]> {
@@ -94,7 +101,7 @@ export class OrdersService {
     }
     if (input.action === 'RECEIVED') {
       if (order.returnStatus !== 'APPROVED') throw new ConflictException('Chá»‰ nháº­n hÃ ng sau khi duyá»‡t yÃªu cáº§u tráº£.');
-      await this.returnStock(orderId);
+      await this.returnStock(orderId, input.items);
       order.returnStatus = 'RECEIVED';
       order.status = 'RETURNED';
       return toOrder(await this.orders.save(order));
@@ -201,6 +208,37 @@ export class OrdersService {
     });
   }
 
+  // Scheduler: hủy tự động các đơn thanh toán online (MoMo) còn chờ thanh toán quá 30 phút để tránh treo đơn nợ ảo.
+  async autoCancelExpiredOnlineOrders(olderThanMinutes = 30, now: Date = new Date()): Promise<number> {
+    const cutoff = new Date(now.getTime() - olderThanMinutes * 60_000);
+    const candidates = await this.orders.find({ where: { status: 'PREPARING' } });
+    const stale = candidates.filter(order => order.createdAt.getTime() <= cutoff.getTime());
+    if (stale.length === 0) return 0;
+    const payments = await this.fetchPaymentIndex();
+    let cancelled = 0;
+    for (const order of stale) {
+      const payment = payments.get(order.id);
+      if (!payment || payment.paymentMethod !== 'MOMO') continue;
+      if (payment.paymentStatus !== 'PENDING' && payment.paymentStatus !== 'EXPIRED') continue;
+      const done = await this.cancelExpiredOnlineOrder(order.id, payment.paymentStatus);
+      if (done) cancelled += 1;
+    }
+    return cancelled;
+  }
+
+  private async cancelExpiredOnlineOrder(orderId: string, paymentStatus: OrderPaymentStatus): Promise<boolean> {
+    return this.orders.manager.transaction(async manager => {
+      const repository = manager.getRepository(OrderEntity);
+      const order = await repository.findOne({ where: { id: orderId }, lock: { mode: 'pessimistic_write' } });
+      if (!order || order.status !== 'PREPARING') return false;
+      await this.releaseStock(orderId);
+      if (paymentStatus === 'PENDING') await this.cancelPayment(orderId, 'auto-cancel-unpaid-online-order-expired');
+      order.status = 'CANCELLED';
+      await repository.save(order);
+      return true;
+    });
+  }
+
   async syncShippingStatus(orderId: string, input: ShippingStatusUpdateDto): Promise<Order> {
     const order = await this.orders.findOneBy({ id: orderId });
     if (!order) throw new NotFoundException('Không tìm thấy đơn hàng tương ứng với vận đơn.');
@@ -267,7 +305,7 @@ export class OrdersService {
     if (input.paymentMethod === 'MOMO' && (total < 1_000 || total > 50_000_000)) {
       throw new BadRequestException('MoMo sandbox hỗ trợ đơn hàng từ 1.000 đến 50.000.000 VND.');
     }
-    await this.reserveStock(id, items.map(({ productId, quantity }) => ({ productId, quantity: String(quantity) })));
+    await this.reserveStock(id, items.map(({ productId, quantity }) => ({ productId, quantity: String(quantity) })), input.paymentMethod === 'MOMO');
     const order = this.orders.create({
       id,
       userId,
@@ -382,10 +420,10 @@ export class OrdersService {
     return response.json() as Promise<{ status?: string }>;
   }
 
-  private async reserveStock(orderId: string, lines: { productId: string; quantity: string }[]) {
+  private async reserveStock(orderId: string, lines: { productId: string; quantity: string }[], requiresPayment = false) {
     const response = await serviceFetch(new URL('/internal/v1/reservations', serviceOrigin('inventory', 3003)), {
       method: 'POST', headers: { 'content-type': 'application/json', ...internalAuthHeaders() },
-      body: JSON.stringify({ orderId, operationId: orderId, sourceService: 'sales', lines }),
+      body: JSON.stringify({ orderId, operationId: orderId, sourceService: 'sales', requiresPayment, lines }),
     });
     if (response.status === 409 || response.status === 400) throw new ConflictException('Không đủ tồn kho để giữ các sản phẩm trong đơn.');
     if (!response.ok) throw new ServiceUnavailableException('Inventory chưa thể giữ hàng; đơn hàng chưa được tạo.');
@@ -406,9 +444,9 @@ export class OrdersService {
     if (response.status === 404) throw new ServiceUnavailableException('Đơn đã giao nhưng không tìm thấy reservation để chốt xuất kho; cần đối soát tồn kho.');
   }
 
-  private async returnStock(orderId: string) {
+  private async returnStock(orderId: string, items: ReturnConditionItemDto[] = []) {
     const response = await serviceFetch(new URL(`/internal/v1/reservations/by-operation/${orderId}/return`, serviceOrigin('inventory', 3003)), {
-      method: 'POST', headers: internalAuthHeaders(), body: '{}',
+      method: 'POST', headers: { 'content-type': 'application/json', ...internalAuthHeaders() }, body: JSON.stringify({ items }),
     });
     if (!response.ok) throw new ServiceUnavailableException('Hàng hoàn đã về kho nhưng chưa nhập lại tồn; hãy đồng bộ lại vận đơn.');
   }

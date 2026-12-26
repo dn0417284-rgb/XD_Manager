@@ -388,7 +388,7 @@ const routes: RouteDefinition[] = [
     service: "sales",
     port: 3004,
     authenticated: true,
-    roles: ["OWNER"],
+    roles: ["OWNER", "WAREHOUSE"],
   },
   {
     method: "GET",
@@ -444,7 +444,7 @@ const routes: RouteDefinition[] = [
     service: "sales",
     port: 3004,
     authenticated: true,
-    roles: ["OWNER"],
+    roles: ["OWNER", "WAREHOUSE"],
   },
   {
     method: "POST",

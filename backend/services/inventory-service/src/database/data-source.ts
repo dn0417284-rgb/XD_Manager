@@ -9,7 +9,7 @@ import {
   StockMovementEntity,
   StockOperationEntity,
 } from '../modules/stock/stock.entity';
-import { ReservationEntity, ReservationItemEntity } from '../modules/reservations/reservations.entity';
+import { DamagedReturnEntity, ReservationEntity, ReservationItemEntity } from '../modules/reservations/reservations.entity';
 import {
   InventoryLockEntity,
   StockAdjustmentEntity,
@@ -24,6 +24,7 @@ export const inventoryEntities = [
   StockOperationEntity,
   ReservationEntity,
   ReservationItemEntity,
+  DamagedReturnEntity,
   StockCountEntity,
   StockCountItemEntity,
   StockAdjustmentEntity,

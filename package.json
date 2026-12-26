@@ -23,6 +23,7 @@
     "build:inventory": "tsc -p backend/services/inventory-service/tsconfig.json",
     "start:inventory": "node --env-file=backend/services/inventory-service/.env dist/backend/services/inventory-service/src/main.js",
     "dev:inventory": "npm run build:inventory && npm run start:inventory",
+    "migration:run:inventory": "node --env-file-if-exists=backend/services/inventory-service/.env node_modules/typeorm/cli.js -d dist/backend/services/inventory-service/src/database/data-source.js migration:run",
     "build:sales": "tsc -p backend/services/sales-service/tsconfig.json",
     "start:sales": "node --env-file-if-exists=backend/services/sales-service/.env dist/backend/services/sales-service/src/main.js",
     "dev:sales": "npm run build:sales && npm run start:sales",

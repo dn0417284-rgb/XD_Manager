@@ -90,6 +90,9 @@
                     [class]="'order-state-chip order-state-' + order.status"
                     >{{ label(order.status) }}</span
                   >
+                  @if (paymentNote(order); as note) {
+                    <small class="order-cancel-note">{{ note }}</small>
+                  }
                 </td>
                 <td class="numeric">
                   <strong>{{ order.total | currency: "VND" }}</strong>

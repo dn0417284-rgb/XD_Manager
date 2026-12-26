@@ -17,7 +17,12 @@ export class OrdersApiService {
   }
 
   listReturns() { return this.http.get<Order[]>('/api/orders/returns'); }
-  resolveReturn(id: string, action: 'APPROVE' | 'REJECT' | 'RECEIVED' | 'REFUNDED', refundReference?: string) {
-    return this.http.patch<Order>(`/api/orders/${encodeURIComponent(id)}/return`, { action, refundReference });
+  resolveReturn(
+    id: string,
+    action: 'APPROVE' | 'REJECT' | 'RECEIVED' | 'REFUNDED',
+    refundReference?: string,
+    items?: { productId: string; condition: 'GOOD' | 'DAMAGED' | 'OBSOLETE' }[],
+  ) {
+    return this.http.patch<Order>(`/api/orders/${encodeURIComponent(id)}/return`, { action, refundReference, items });
   }
 }

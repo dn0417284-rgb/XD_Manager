@@ -17,7 +17,11 @@ export interface ShippingStatusUpdateDto {
 
 export interface RequestOrderReturnDto { reason: string; refundAccount: string | null }
 export type ResolveOrderReturnAction = 'APPROVE' | 'REJECT' | 'RECEIVED' | 'REFUNDED';
-export interface ResolveOrderReturnDto { action: ResolveOrderReturnAction; refundReference: string | null }
+// Tình trạng hàng khi nhận hoàn về: đạt chuẩn (nhập lại tồn bán) hoặc hư hỏng / lỗi thời (không nhập lại tồn bán).
+export type ReturnCondition = 'GOOD' | 'DAMAGED' | 'OBSOLETE';
+export interface ReturnConditionItemDto { productId: string; condition: ReturnCondition }
+export const RETURN_CONDITIONS: readonly ReturnCondition[] = ['GOOD', 'DAMAGED', 'OBSOLETE'];
+export interface ResolveOrderReturnDto { action: ResolveOrderReturnAction; refundReference: string | null; items: ReturnConditionItemDto[] }
 
 export function parseRequestOrderReturn(body: unknown): RequestOrderReturnDto {
   const input = body as { reason?: unknown; refundAccount?: unknown } | null;
@@ -30,14 +34,38 @@ export function parseRequestOrderReturn(body: unknown): RequestOrderReturnDto {
 }
 
 export function parseResolveOrderReturn(body: unknown): ResolveOrderReturnDto {
-  const input = body as { action?: unknown; refundReference?: unknown } | null;
+  const input = body as { action?: unknown; refundReference?: unknown; items?: unknown } | null;
   const actions = ['APPROVE', 'REJECT', 'RECEIVED', 'REFUNDED'];
   if (!input || typeof input.action !== 'string' || !actions.includes(input.action) ||
       (input.refundReference !== undefined && input.refundReference !== null && (typeof input.refundReference !== 'string' || input.refundReference.trim().length > 100)) ||
-      Object.keys(input).some(key => !['action', 'refundReference'].includes(key))) {
-    throw new BadRequestException('Thao tÃ¡c xá»­ lÃ½ tráº£ hÃ ng khÃ´ng há»£p lá»‡.');
+      Object.keys(input).some(key => !['action', 'refundReference', 'items'].includes(key))) {
+    throw new BadRequestException('Thao tác xử lý trả hàng không hợp lệ.');
   }
-  return { action: input.action as ResolveOrderReturnAction, refundReference: typeof input.refundReference === 'string' ? input.refundReference.trim() || null : null };
+  return {
+    action: input.action as ResolveOrderReturnAction,
+    refundReference: typeof input.refundReference === 'string' ? input.refundReference.trim() || null : null,
+    items: parseReturnConditionItems(input.items),
+  };
+}
+
+function parseReturnConditionItems(value: unknown): ReturnConditionItemDto[] {
+  if (value === undefined || value === null) {
+    return [];
+  }
+  if (!Array.isArray(value) || value.length > 200) {
+    throw new BadRequestException('Tình trạng hàng hoàn không hợp lệ.');
+  }
+  const seen = new Set<string>();
+  return value.map(entry => {
+    const item = entry as { productId?: unknown; condition?: unknown } | null;
+    if (typeof item?.productId !== 'string' || !item.productId.trim() ||
+        typeof item.condition !== 'string' || !RETURN_CONDITIONS.includes(item.condition as ReturnCondition) ||
+        seen.has(item.productId)) {
+      throw new BadRequestException('Tình trạng hàng hoàn không hợp lệ.');
+    }
+    seen.add(item.productId);
+    return { productId: item.productId, condition: item.condition as ReturnCondition };
+  });
 }
 
 export function parseShippingStatusUpdate(body: unknown): ShippingStatusUpdateDto {

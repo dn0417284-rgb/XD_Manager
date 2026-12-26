@@ -1,0 +1,99 @@
+<div class="page-head">
+  <div>
+    <h1>Hàng hoàn hỏng / lỗi thời</h1>
+    <p class="subtitle">
+      Hàng hoàn trả không đạt chuẩn (hư hỏng, rách bao, lỗi thời) không nhập lại tồn bán;
+      ghi nhận tại đây để OWNER theo dõi và xử lý.
+    </p>
+  </div>
+</div>
+
+@if (isAdmin()) {
+  <p class="notice" role="alert">{{ notice }}</p>
+}
+
+<div class="filters filters-end">
+  <input
+    type="text"
+    placeholder="Tìm theo mã sản phẩm..."
+    [value]="productFilter()"
+    (input)="onProductInput($event)"
+    (keydown.enter)="onSearchNow()"
+    aria-label="Tìm theo mã sản phẩm"
+  />
+  <select [value]="conditionFilter()" (change)="onConditionChange($event)" aria-label="Lọc theo tình trạng hàng">
+    <option value="">Tất cả tình trạng</option>
+    @for (condition of conditions; track condition) {
+      <option [value]="condition">{{ conditionLabel(condition) }}</option>
+    }
+  </select>
+</div>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+@if (loading()) {
+  <p class="muted">Đang tải danh sách hàng hoàn hỏng/lỗi thời…</p>
+} @else {
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Thời gian</th>
+          <th scope="col">Mã đơn</th>
+          <th scope="col">Mã sản phẩm</th>
+          <th scope="col" class="num">Số lượng</th>
+          <th scope="col">Tình trạng</th>
+          <th scope="col">Ghi chú</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.id) {
+          <tr>
+            <td>{{ row.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+            <td>{{ shortId(row.orderId) }}</td>
+            <td><app-uuid-cell [id]="row.productId" /></td>
+            <td class="num">{{ row.quantity }}</td>
+            <td>
+              <span
+                class="badge"
+                [class.badge-danger]="row.condition === 'DAMAGED'"
+                [class.badge-warn]="row.condition === 'OBSOLETE'"
+              >
+                {{ conditionLabel(row.condition) }}
+              </span>
+            </td>
+            <td>{{ row.note || '—' }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" class="empty">Chưa có hàng hoàn hỏng/lỗi thời.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (meta(); as pageMeta) {
+    <div class="pagination">
+      <button
+        type="button"
+        class="secondary btn-sm"
+        (click)="goToPage(pageMeta.page - 1)"
+        [disabled]="pageMeta.page <= 1 || loading()"
+      >
+        ‹ Trang trước
+      </button>
+      <span>Trang {{ pageMeta.page }} · {{ pageMeta.total }} bản ghi</span>
+      <button
+        type="button"
+        class="secondary btn-sm"
+        (click)="goToPage(pageMeta.page + 1)"
+        [disabled]="pageMeta.page * pageMeta.pageSize >= pageMeta.total || loading()"
+      >
+        Trang sau ›
+      </button>
+    </div>
+  }
+}
