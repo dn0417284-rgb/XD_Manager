@@ -6,7 +6,7 @@ export class ProductReviews1767000000000 implements MigrationInterface {
   async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`CREATE TABLE IF NOT EXISTS \`product_reviews\` (
       \`id\` CHAR(36) NOT NULL,
-      \`product_id\` VARCHAR(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL,
+      \`product_id\` VARCHAR(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_cs NOT NULL,
       \`user_id\` CHAR(36) NOT NULL,
       \`rating\` TINYINT NOT NULL,
       \`comment\` VARCHAR(1000) NULL,

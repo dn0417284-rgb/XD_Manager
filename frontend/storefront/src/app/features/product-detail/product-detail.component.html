@@ -177,6 +177,37 @@
           </div>
         </section>
       }
+      @if (personal().length) {
+        <section
+          class="product-related product-personalized"
+          aria-label="Gợi ý dành riêng cho bạn"
+        >
+          <div class="product-related-head">
+            <h2>Gợi ý dành riêng cho bạn</h2>
+            <span>Từ đơn hàng, giỏ hàng và tìm kiếm gần đây</span>
+          </div>
+          <div class="product-related-grid">
+            @for (personalProduct of personal(); track personalProduct.id) {
+              <a
+                class="product-related-card"
+                [routerLink]="['/product', personalProduct.id]"
+              >
+                <span class="product-related-thumb"
+                  ><app-material-artwork
+                    [kind]="personalProduct.kind ?? 'cement'"
+                    [decorative]="true"
+                /></span>
+                <strong>{{ personalProduct.name }}</strong>
+                <small>Mã {{ personalProduct.id }}</small>
+                <span class="product-related-price"
+                  >{{ personalProduct.price | currency: "VND" }}
+                  <i>/ {{ personalProduct.unit }}</i></span
+                >
+              </a>
+            }
+          </div>
+        </section>
+      }
       <app-product-reviews [productId]="item.id" />
     }
 

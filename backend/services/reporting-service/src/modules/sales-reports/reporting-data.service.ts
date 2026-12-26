@@ -92,9 +92,21 @@ export class ReportingDataService {
     return [...buckets.values()].sort((a, b) => a.period.localeCompare(b.period));
   }
 
+  private async productNames(): Promise<Map<string, string>> {
+    const products = await this.all('/products', 'catalog', 3002);
+    const names = new Map<string, string>();
+    for (const product of products) names.set(String(product.id), String(product.name));
+    return names;
+  }
+
   async inventory(from?: string, to?: string) {
-    const balances = await this.all('/api/v1/inventory/balances?page=1&pageSize=100', 'inventory', 3003);
-    const movements = await this.all(`/api/v1/inventory/movements?page=1&pageSize=100${from ? `&from=${encodeURIComponent(from)}` : ''}${to ? `&to=${encodeURIComponent(to)}` : ''}`, 'inventory', 3003);
+    const query = `page=1&pageSize=100${from ? `&from=${encodeURIComponent(from)}` : ''}${to ? `&to=${encodeURIComponent(to)}` : ''}`;
+    const [balances, movements, allMovements, names] = await Promise.all([
+      this.all('/api/v1/inventory/balances?page=1&pageSize=100', 'inventory', 3003),
+      this.all(`/api/v1/inventory/movements?${query}`, 'inventory', 3003),
+      this.all('/api/v1/inventory/movements?page=1&pageSize=100', 'inventory', 3003),
+      this.productNames(),
+    ]);
     const byMovementType: Record<string, { count: number; onHandDelta: number }> = {};
     for (const movement of movements) {
       const bucket = byMovementType[movement.movementType] ?? { count: 0, onHandDelta: 0 };
@@ -102,7 +114,100 @@ export class ReportingDataService {
       bucket.onHandDelta += Number(movement.onHandDelta) || 0;
       byMovementType[movement.movementType] = bucket;
     }
-    return { itemCount: balances.length, lowStock: balances.filter(row => row.lowStock).length, byMovementType, balances, movements };
+    const lastOut = new Map<string, string>();
+    for (const movement of allMovements) {
+      if ((Number(movement.onHandDelta) || 0) >= 0) continue;
+      const productId = String(movement.productId);
+      const at = String(movement.occurredAt ?? '');
+      const current = lastOut.get(productId);
+      if (at && (!current || at > current)) lastOut.set(productId, at);
+    }
+    const now = Date.now();
+    const enrichedBalances: AnyRow[] = balances.map((row) => ({
+      ...row,
+      name: names.get(String(row.productId)) ?? String(row.productId),
+    }));
+    const staleProducts = enrichedBalances
+      .filter((row) => (Number(row.available) || 0) > 0)
+      .map((row) => {
+        const last = lastOut.get(String(row.productId)) ?? null;
+        const daysSinceLastOut = last ? Math.floor((now - Date.parse(last)) / 86_400_000) : null;
+        return {
+          productId: row.productId,
+          name: row.name,
+          available: row.available,
+          lastOutAt: last,
+          daysSinceLastOut,
+          stale: daysSinceLastOut === null || daysSinceLastOut >= 30,
+        };
+      })
+      .filter((row) => row.stale)
+      .sort((a, b) => (b.daysSinceLastOut ?? 9999) - (a.daysSinceLastOut ?? 9999));
+    return { itemCount: balances.length, lowStock: balances.filter(row => row.lowStock).length, byMovementType, balances: enrichedBalances, movements, staleProducts };
+  }
+
+  async customers(from?: string, to?: string) {
+    const rows = (await this.all('/orders', 'sales', 3004)).filter(row => this.within(row, from, to));
+    const grouped = new Map<string, { userId: string; orderCount: number; completedCount: number; totalSpent: number; lastOrderAt: string | null; recentOrders: { id: string; status: string; total: number; createdAt: string }[] }>();
+    for (const order of rows) {
+      const userId = typeof order.userId === 'string' && order.userId ? order.userId : null;
+      if (!userId) continue;
+      const row = grouped.get(userId) ?? { userId, orderCount: 0, completedCount: 0, totalSpent: 0, lastOrderAt: null, recentOrders: [] };
+      row.orderCount++;
+      if (order.status === 'COMPLETED') {
+        row.completedCount++;
+        row.totalSpent += Number(order.total) || 0;
+      }
+      const createdAt = String(order.createdAt ?? '');
+      if (createdAt && (!row.lastOrderAt || createdAt > row.lastOrderAt)) row.lastOrderAt = createdAt;
+      row.recentOrders.push({ id: order.id, status: order.status, total: Number(order.total) || 0, createdAt });
+      grouped.set(userId, row);
+    }
+    return [...grouped.values()]
+      .map((row) => ({ ...row, recentOrders: row.recentOrders.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 10) }))
+      .sort((a, b) => b.totalSpent - a.totalSpent);
+  }
+
+  async restockRecommendations(from?: string, to?: string) {
+    const [balances, names, sales, demands] = await Promise.all([
+      this.all('/api/v1/inventory/balances?page=1&pageSize=100', 'inventory', 3003),
+      this.productNames(),
+      this.orders(from, to),
+      this.all('/product-demands?limit=100', 'catalog', 3002),
+    ]);
+    const soldByProduct = new Map(sales.products.map((item) => [String(item.productId), item]));
+    const lowStock = balances
+      .map((row) => {
+        const minStock = Number(row.minStock) || 0;
+        const available = Number(row.available) || 0;
+        return { row, minStock, available };
+      })
+      .filter(({ minStock, available }) => minStock > 0 && available <= minStock * 1.2)
+      .map(({ row, minStock, available }) => {
+        const sold = soldByProduct.get(String(row.productId));
+        const severity = available <= 0 ? 'OUT' : available <= minStock ? 'LOW' : 'NEAR';
+        return {
+          productId: row.productId,
+          name: names.get(String(row.productId)) ?? String(row.productId),
+          onHand: row.onHand,
+          reserved: row.reserved,
+          available: row.available,
+          minStock: row.minStock,
+          soldQuantity: sold?.quantity ?? 0,
+          severity,
+          suggestedQuantity: Math.max(1, Math.ceil(minStock * 2 - available)),
+        };
+      })
+      .sort((a, b) => {
+        const rank = { OUT: 0, LOW: 1, NEAR: 2 } as Record<string, number>;
+        return (rank[a.severity] ?? 3) - (rank[b.severity] ?? 3) || b.soldQuantity - a.soldQuantity;
+      });
+    const demanded = (demands ?? []).map((row) => ({
+      keyword: String(row.keyword),
+      searchCount: Number(row.searchCount) || 0,
+      lastRequestedAt: String(row.lastRequestedAt ?? ''),
+    }));
+    return { generatedAt: new Date().toISOString(), lowStock, demanded };
   }
 
   async payments(from?: string, to?: string) {

@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink, RouterLinkActive, RouterOutlet } fr
 import { MaterialArtworkComponent } from '../../../shared/material-artwork.component';
 import { Product } from '../../../shared/api';
 import { CartService } from './core/cart.service';
+import { pushRecentSearch } from './core/search-history';
 import { StorefrontApiService } from './core/storefront-api.service';
 import { AuthState } from '../../../shared/auth-state';
 
@@ -58,7 +59,9 @@ export class AppComponent {
 
   submitSearch() {
     this.hideSuggestions();
-    void this.router.navigate(['/'], { queryParams: this.searchText.trim() ? { q: this.searchText.trim() } : {} });
+    const term = this.searchText.trim();
+    if (term) pushRecentSearch(this.auth.user()?.id ?? null, term);
+    void this.router.navigate(['/'], { queryParams: term ? { q: term } : {} });
   }
 
   // Gợi ý tức thì khi gõ từ khóa, chờ 250ms sau lần gõ cuối mới gọi API (debounce).

@@ -89,6 +89,7 @@ export interface OrderLine {
 export interface Order {
   id: string;
   status: OrderStatus;
+  userId: string | null;
   createdAt: string;
   total: number;
   items: OrderLine[];
@@ -109,6 +110,7 @@ export function toOrder(entity: OrderEntity): Order {
   return {
     id: entity.id,
     status: entity.status,
+    userId: entity.userId ?? null,
     createdAt: entity.createdAt.toISOString(),
     total: Number(entity.total),
     deliveredAt: entity.deliveredAt?.toISOString() ?? null,

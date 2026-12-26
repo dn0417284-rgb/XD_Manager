@@ -7,7 +7,7 @@ export class ProductReviewEntity {
   @PrimaryColumn({ type: 'char', length: 36 })
   id!: string;
 
-  @Column({ name: "product_id", type: "varchar", length: 32, charset: "utf8mb4", collation: "utf8mb4_0900_ai_ci" })
+  @Column({ name: "product_id", type: "varchar", length: 32, charset: "utf8mb4", collation: "utf8mb4_0900_as_cs" })
   productId!: string;
 
   @Column({ name: 'user_id', type: 'char', length: 36 })

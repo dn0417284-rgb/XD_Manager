@@ -15,6 +15,8 @@ import { AuthService } from "./auth.service";
 import { hashPassword, validatePassword } from "./password";
 import { UserEntity } from "./user.entity";
 
+type ManagedRole = "OWNER" | "WAREHOUSE" | "CUSTOMER";
+
 @Injectable()
 export class AccountsService {
   constructor(
@@ -25,7 +27,7 @@ export class AccountsService {
   ) {}
 
   async list(
-    role: "OWNER" | "WAREHOUSE",
+    role: ManagedRole,
     pageValue?: string,
     pageSizeValue?: string,
   ): Promise<{
@@ -96,7 +98,7 @@ export class AccountsService {
 
   async update(
     actor: AuthContext,
-    role: "OWNER" | "WAREHOUSE",
+    role: ManagedRole,
     id: string,
     input: UpdateManagedUserDto,
   ): Promise<Record<string, unknown>> {

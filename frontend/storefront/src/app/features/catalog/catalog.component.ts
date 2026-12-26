@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from "@angular/core";
+import { Component, computed, effect, inject, signal } from "@angular/core";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
 import { MaterialArtworkComponent } from "../../../../../shared/material-artwork.component";
 import { Product } from "../../../../../shared/api";
@@ -55,12 +55,28 @@ export class CatalogComponent {
   private readonly api = inject(StorefrontApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly recordedDemands = new Set<string>();
 
   constructor() {
     this.route.queryParamMap.subscribe((params) =>
       this.query.set(params.get("q") ?? ""),
     );
     this.loadProducts();
+    // Ghi nhận từ khóa khi khách tìm mà danh mục không có sản phẩm nào khớp.
+    effect(() => {
+      if (!this.products()) return;
+      const keyword = this.query().trim();
+      if (keyword && this.visibleProducts().length === 0) this.recordDemand(keyword);
+    });
+  }
+
+  private recordDemand(keyword: string) {
+    const key = keyword.toLocaleLowerCase("vi");
+    if (this.recordedDemands.has(key)) return;
+    this.recordedDemands.add(key);
+    this.api.recordDemand(keyword).subscribe({
+      error: () => this.recordedDemands.delete(key),
+    });
   }
 
   loadProducts() {

@@ -60,6 +60,38 @@ export class AccountsController {
     };
   }
 
+  @Get("admin/customers")
+  @RequireRoles("ADMIN", "OWNER")
+  async listCustomers(
+    @Query("page") page?: string,
+    @Query("pageSize") pageSize?: string,
+  ) {
+    const result = await this.accounts.list("CUSTOMER", page, pageSize);
+    return {
+      data: result.data.map((user) => ({
+        ...user,
+        status: user.isActive ? "ACTIVE" : "LOCKED",
+      })),
+      meta: result.meta,
+    };
+  }
+
+  @Patch("admin/customers/:id/status")
+  @RequireRoles("ADMIN", "OWNER")
+  async updateCustomerStatus(
+    @Req() request: AuthenticatedRequest,
+    @Param("id") id: string,
+    @Body() body: { status?: unknown },
+  ) {
+    const status = body?.status;
+    if (status !== "ACTIVE" && status !== "LOCKED")
+      throw new BadRequestException("status phải là ACTIVE hoặc LOCKED.");
+    const data = await this.accounts.update(request.auth!, "CUSTOMER", id, {
+      isActive: status === "ACTIVE",
+    });
+    return { data: { ...data, status } };
+  }
+
   @Get("staff")
   @RequireRoles("OWNER")
   async listStaff(

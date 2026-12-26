@@ -1,10 +1,11 @@
 import "reflect-metadata";
 import { DataSource, type DataSourceOptions } from "typeorm";
 import { CategoryEntity } from "../modules/categories/categories.entity";
+import { ProductDemandEntity } from "../modules/demands/product-demand.entity";
 import { ProductEntity } from "../modules/products/products.entity";
 import { ProductReviewEntity } from "../modules/reviews/review.entity";
 
-export const catalogEntities = [CategoryEntity, ProductEntity, ProductReviewEntity];
+export const catalogEntities = [CategoryEntity, ProductEntity, ProductReviewEntity, ProductDemandEntity];
 export const catalogMigrations = [`${__dirname}/migrations/*{.ts,.js}`];
 
 export function buildDataSourceOptions(): DataSourceOptions {

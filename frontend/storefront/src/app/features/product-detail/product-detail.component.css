@@ -261,4 +261,8 @@
 .product-related-card small { color: #79868a; font-size: .72rem; }
 .product-related-price { color: #a94b25; font-size: .86rem; font-weight: 720; font-variant-numeric: tabular-nums; }
 .product-related-price i { color: #868f8d; font-style: normal; font-size: .72rem; font-weight: 500; }
+.product-personalized { border-top: 1px solid #e4eae6; padding-top: clamp(1.2rem, 2.4vw, 1.8rem); }
+.product-personalized .product-related-head h2 { position: relative; padding-left: 1rem; }
+.product-personalized .product-related-head h2::before { content: ""; position: absolute; left: 0; top: .18em; bottom: .18em; width: .28rem; border-radius: .28rem; background: #a94b25; }
+.product-personalized .product-related-card { border-color: #ecd9cd; }
 

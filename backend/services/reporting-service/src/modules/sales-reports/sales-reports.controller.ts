@@ -23,6 +23,12 @@ export class SalesReportsController {
   @Get('products')
   products(@Query('from') from?: string, @Query('to') to?: string) { return this.reports.products(from, to); }
 
+  @Get('customers')
+  customers(@Query('from') from?: string, @Query('to') to?: string) { return this.reports.customers(from, to); }
+
+  @Get('restock-recommendations')
+  restockRecommendations(@Query('from') from?: string, @Query('to') to?: string) { return this.reports.restockRecommendations(from, to); }
+
   @Get('inventory')
   inventory(@Query('from') from?: string, @Query('to') to?: string) { return this.reports.inventory(from, to); }
 

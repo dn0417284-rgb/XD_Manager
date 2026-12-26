@@ -111,6 +111,20 @@ const routes: RouteDefinition[] = [
   },
   {
     method: "GET",
+    path: /^\/v1\/admin\/customers$/,
+    service: "identity",
+    port: 3001,
+    authenticated: true,
+  },
+  {
+    method: "PATCH",
+    path: /^\/v1\/admin\/customers\/[0-9a-f-]{36}\/status$/,
+    service: "identity",
+    port: 3001,
+    authenticated: true,
+  },
+  {
+    method: "GET",
     path: /^\/v1\/inventory(?:\/.*)?$/,
     service: "inventory",
     port: 3003,
@@ -367,6 +381,20 @@ const routes: RouteDefinition[] = [
     roles: ["OWNER"],
   },
   {
+    method: "POST",
+    path: /^\/product-demands$/,
+    service: "catalog",
+    port: 3002,
+  },
+  {
+    method: "GET",
+    path: /^\/product-demands$/,
+    service: "catalog",
+    port: 3002,
+    authenticated: true,
+    roles: ["OWNER"],
+  },
+  {
     method: "GET",
     path: /^\/stock$/,
     service: "inventory",
@@ -520,11 +548,11 @@ const routes: RouteDefinition[] = [
   },
   {
     method: "GET",
-    path: /^\/sales-reports(?:\/(revenue|orders|products|inventory|payments|receipts|suppliers))?$/,
+    path: /^\/sales-reports(?:\/(revenue|orders|products|inventory|payments|receipts|suppliers|customers|restock-recommendations))?$/,
     service: "reporting",
     port: 3007,
     authenticated: true,
-    roles: ["ADMIN", "OWNER"],
+    roles: ["OWNER"],
   },
   {
     method: "GET",

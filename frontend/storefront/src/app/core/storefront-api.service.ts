@@ -20,6 +20,14 @@ export class StorefrontApiService {
     return this.http.get<Product[]>("/api/products/suggest", { params: { q: query } });
   }
 
+  // Ghi nhận từ khóa khách tìm nhưng không có sản phẩm nào để OWNER biết nhu cầu thị trường.
+  recordDemand(keyword: string) {
+    return this.http.post<{ data: { id: string; keyword: string; searchCount: number } }>(
+      "/api/product-demands",
+      { keyword },
+    );
+  }
+
   cart() {
     return this.http.get<{ items: { product: Product; quantity: number }[]; count: number; total: number }>('/api/cart');
   }

@@ -24,9 +24,9 @@ export class ReportingAuthGuard implements CanActivate {
       throw new UnauthorizedException(
         "Danh tính từ API Gateway không hợp lệ hoặc đã hết hạn.",
       );
-    if (!identity.roles.some((role) => role === "ADMIN" || role === "OWNER")) {
+    if (!identity.roles.some((role) => role === "OWNER")) {
       throw new ForbiddenException(
-        "Chỉ ADMIN hoặc OWNER được xem báo cáo bán hàng.",
+        "Chỉ OWNER được xem báo cáo kinh doanh.",
       );
     }
     request.reportingUser = { userId: identity.userId, roles: identity.roles };
