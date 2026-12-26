@@ -5,6 +5,7 @@ import { MoreThanOrEqual, Repository } from 'typeorm';
 import { serviceFetch, serviceOrigin } from '../../../../../shared/service-http';
 import { internalAuthHeaders } from '../../../../../shared/internal-auth';
 import { signGatewayIdentity } from '../../../../../shared/gateway-assertion';
+import { publishNotification, shortOrderCode } from '../../../../../shared/notification-publisher';
 import type { CreateOrderDto, RequestOrderReturnDto, ResolveOrderReturnDto, ReturnConditionItemDto, ShippingStatusUpdateDto } from './orders.dto';
 import { OrderEntity, OrderItemEntity, toOrder, type Order, type OrderStatus } from './orders.entity';
 import type { MomoRefundRequestDto } from './momo-refund.dto';
@@ -275,6 +276,16 @@ export class OrdersService {
       if (payment.method === 'COD' && payment.status === 'PENDING') await this.cancelPayment(orderId, 'shipment-returned-before-delivery');
       const result = await this.orders.update({ id: orderId, status: 'SHIPPING' }, { status: 'RETURNED' });
       if (result.affected !== 1 && (await this.orders.findOneBy({ id: orderId }))?.status !== 'RETURNED') throw new ConflictException('Trạng thái đơn đã thay đổi; cần đồng bộ lại vận đơn.');
+      if (order.userId) {
+        const code = shortOrderCode(orderId);
+        await publishNotification({
+          recipientId: order.userId,
+          type: 'ORDER_RETURN',
+          title: `Đơn hàng ${code} đã hoàn về kho`,
+          message: `Đơn hàng ${code} của bạn đã được hoàn về kho.`,
+          link: '/my-orders',
+        });
+      }
       return toOrder({ ...order, status: 'RETURNED' });
     }
     if (input.status === 'DELIVERED') {
@@ -374,7 +385,29 @@ export class OrdersService {
       await this.cancelPayment(id, 'sales-order-creation-failed');
       throw error;
     }
+    await this.notifyOrderCreated(id, userId);
     return { ...toOrder(saved), paymentMethod: input.paymentMethod, checkoutUrl };
+  }
+
+  // Báo cho khách vừa đặt đơn thành công và cho kho biết có đơn mới cần chuẩn bị xuất.
+  private async notifyOrderCreated(orderId: string, userId: string): Promise<void> {
+    const code = shortOrderCode(orderId);
+    await Promise.all([
+      publishNotification({
+        recipientId: userId,
+        type: 'ORDER_CREATED',
+        title: `Đặt hàng thành công ${code}`,
+        message: `Bạn đã đặt thành công đơn hàng ${code}. Bấm để xem chi tiết.`,
+        link: '/my-orders',
+      }),
+      publishNotification({
+        recipientRole: 'WAREHOUSE',
+        type: 'ORDER_CREATED',
+        title: `Đơn hàng mới ${code}`,
+        message: `Có đơn hàng mới ${code} cần chuẩn bị xuất kho.`,
+        link: '/orders',
+      }),
+    ]);
   }
 
   private async getCustomerAddress(userId: string, addressId: string): Promise<{ recipient: string; phone: string; addressText: string }> {

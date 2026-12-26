@@ -7,6 +7,7 @@ import { ErrorCodes, conflict, notFound, unprocessable } from '../../common/api-
 import { listResponse, normalizePagination, type ListResponse } from '../../common/api-response';
 import type { ActorContext } from '../../common/current-actor.decorator';
 import { isDuplicateEntryError } from '../../common/duplicate-error';
+import { publishNotification } from '../../../../../shared/notification-publisher';
 import { AuditService } from '../../infrastructure/audit/audit.service';
 import { StockOperationEntity } from '../stock/stock.entity';
 import { StockService } from '../stock/stock.service';
@@ -234,7 +235,7 @@ export class CountsService {
 
   async submit(id: string, dto: CountActionDto, actor: ActorContext): Promise<CountDto> {
     const now = new Date();
-    return this.dataSource.transaction(async (manager) => {
+    const result = await this.dataSource.transaction(async (manager) => {
       const count = await this.lockCount(manager, id);
       if (count.status !== 'DRAFT') {
         throw conflict(
@@ -284,6 +285,15 @@ export class CountsService {
       count.updatedAt = now;
       return toCountDto(count, items);
     });
+    // Phiếu kiểm kê vừa được gửi duyệt: báo cho chủ cửa hàng vào duyệt.
+    await publishNotification({
+      recipientRole: 'OWNER',
+      type: 'STOCK_COUNT_PENDING',
+      title: `Phiếu kiểm kê ${result.code} chờ duyệt`,
+      message: `Có phiếu kiểm kê mới ${result.code} vừa được gửi duyệt. Bấm để xem chi tiết.`,
+      link: '/counts',
+    });
+    return result;
   }
 
 

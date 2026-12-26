@@ -2,13 +2,14 @@ import { createHash, randomUUID } from "node:crypto";
 import { Injectable } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Decimal } from "decimal.js";
-import { DataSource, EntityManager, Repository } from "typeorm";
+import { DataSource, EntityManager, In, Repository } from "typeorm";
 import {
   conflict,
   unprocessable,
   ErrorCodes,
   notFound,
 } from "../../common/api-error";
+import { publishNotification } from "../../../../../shared/notification-publisher";
 import {
   listResponse,
   normalizePagination,
@@ -505,6 +506,54 @@ export class StockService {
         })),
       },
     });
+    await this.notifyLowStock(manager, input.changes);
+  }
+
+  // Báo cho chủ cửa hàng khi tồn khả dụng vừa chạm ngưỡng tối thiểu (available <= min_stock).
+  private async notifyLowStock(
+    manager: EntityManager,
+    changes: readonly {
+      productId: string;
+      onHandDelta: string;
+      reservedDelta: string;
+    }[],
+  ): Promise<void> {
+    if (changes.length === 0) {
+      return;
+    }
+    const deltas = new Map<string, { onHand: Decimal; reserved: Decimal }>();
+    for (const change of changes) {
+      const entry = deltas.get(change.productId) ?? {
+        onHand: new Decimal(0),
+        reserved: new Decimal(0),
+      };
+      entry.onHand = entry.onHand.plus(change.onHandDelta);
+      entry.reserved = entry.reserved.plus(change.reservedDelta);
+      deltas.set(change.productId, entry);
+    }
+    const balances = await manager
+      .getRepository(StockBalanceEntity)
+      .find({ where: { productId: In([...deltas.keys()]) } });
+    for (const balance of balances) {
+      if (!isLowStock(balance)) {
+        continue;
+      }
+      const delta = deltas.get(balance.productId);
+      const available = new Decimal(balance.onHand).minus(balance.reserved);
+      const previousAvailable = delta
+        ? available.minus(delta.onHand).plus(delta.reserved)
+        : available;
+      if (previousAvailable.lte(balance.minStock)) {
+        continue; // Đã ở ngưỡng thấp từ trước, tránh gửi thông báo lặp.
+      }
+      await publishNotification({
+        recipientRole: "OWNER",
+        type: "LOW_STOCK",
+        title: `Sắp hết hàng: ${balance.productId}`,
+        message: `Sản phẩm ${balance.productId} chỉ còn ${available.toFixed(3)} khả dụng, đã chạm ngưỡng tối thiểu ${new Decimal(balance.minStock).toFixed(3)}.`,
+        link: "/inventory",
+      });
+    }
   }
 
   private async ensureBalanceRow(

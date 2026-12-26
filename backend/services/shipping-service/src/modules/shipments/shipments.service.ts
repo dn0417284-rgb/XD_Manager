@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { DataSource, Repository } from 'typeorm';
 import { internalAuthHeaders } from '../../../../../shared/internal-auth';
 import { serviceFetch, serviceOrigin } from '../../../../../shared/service-http';
+import { publishNotification, shortOrderCode } from '../../../../../shared/notification-publisher';
 import type { CreateInternalShipmentInput, UpdateShipmentStatusInput } from './shipments.dto';
 import { ShipmentEntity, ShipmentStatusHistoryEntity, toOwnerShipmentDto, toShipmentDto, type ShipmentStatus } from './shipments.entity';
 
@@ -77,7 +78,7 @@ export class ShipmentsService {
   }
 
   async updateStatus(id: string, input: UpdateShipmentStatusInput, actorId: string) {
-    const shipment = await this.dataSource.transaction(async manager => {
+    const result = await this.dataSource.transaction(async manager => {
       const repo = manager.getRepository(ShipmentEntity);
       const shipment = await repo.findOne({ where: { id }, lock: { mode: 'pessimistic_write' } });
       if (!shipment) throw new NotFoundException('Không tìm thấy đơn vận chuyển.');
@@ -91,12 +92,40 @@ export class ShipmentsService {
           id: randomUUID(), shipmentId: shipment.id, status: input.status, note: input.note, failureReason: input.failureReason, changedBy: actorId,
         }));
           await this.syncOrderStatus(shipment.salesOrderId, shipment.status);
-        return toShipmentDto(saved);
+        const notifyStatus = input.status === 'DELIVERING' || input.status === 'DELIVERED' ? input.status : null;
+        return { dto: toShipmentDto(saved), customerId: shipment.customerId, salesOrderId: shipment.salesOrderId, notifyStatus };
       }
       await this.syncOrderStatus(shipment.salesOrderId, shipment.status);
-      return toShipmentDto(shipment);
+      return { dto: toShipmentDto(shipment), customerId: shipment.customerId, salesOrderId: shipment.salesOrderId, notifyStatus: null as ShipmentStatus | null };
     });
-    return shipment;
+    if (result.notifyStatus) {
+      await this.notifyCustomerDelivery(result.customerId, result.salesOrderId, result.notifyStatus);
+    }
+    return result.dto;
+  }
+
+  // Báo cho khách khi đơn bắt đầu được giao và khi giao thành công.
+  private async notifyCustomerDelivery(customerId: string, salesOrderId: string, status: ShipmentStatus): Promise<void> {
+    const code = shortOrderCode(salesOrderId);
+    if (status === 'DELIVERING') {
+      await publishNotification({
+        recipientId: customerId,
+        type: 'ORDER_SHIPPING',
+        title: `Đơn hàng ${code} đang giao`,
+        message: `Đơn hàng ${code} của bạn đang trên đường giao.`,
+        link: '/my-orders',
+      });
+      return;
+    }
+    if (status === 'DELIVERED') {
+      await publishNotification({
+        recipientId: customerId,
+        type: 'ORDER_DELIVERED',
+        title: `Đơn hàng ${code} đã giao thành công`,
+        message: `Đơn hàng ${code} đã giao thành công.`,
+        link: '/my-orders',
+      });
+    }
   }
 
   private async syncOrderStatus(salesOrderId: string, status: ShipmentStatus) {

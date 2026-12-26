@@ -632,6 +632,27 @@ const routes: RouteDefinition[] = [
     service: "payment",
     port: 3009,
   },
+  {
+    method: "GET",
+    path: /^\/v1\/notifications$/,
+    service: "notification",
+    port: 3010,
+    authenticated: true,
+  },
+  {
+    method: "PATCH",
+    path: /^\/v1\/notifications\/read-all$/,
+    service: "notification",
+    port: 3010,
+    authenticated: true,
+  },
+  {
+    method: "PATCH",
+    path: /^\/v1\/notifications\/[0-9a-f-]{36}\/read$/,
+    service: "notification",
+    port: 3010,
+    authenticated: true,
+  },
 ];
 
 const forwardedHeaders = [

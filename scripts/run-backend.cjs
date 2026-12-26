@@ -11,6 +11,7 @@ const services = [
   ['reporting', 'backend/services/reporting-service/.env', 'dist/backend/services/reporting-service/src/main.js'],
   ['customer', 'backend/services/customer-service/.env', 'dist/backend/services/customer-service/src/main.js'],
   ['payment', 'backend/services/payment-service/.env', 'dist/backend/services/payment-service/src/main.js'],
+  ['notification', 'backend/services/notification-service/.env', 'dist/backend/services/notification-service/src/main.js'],
   ['api-gateway', 'backend/api-gateway/.env', 'dist/backend/api-gateway/src/main.js'],
 ];
 

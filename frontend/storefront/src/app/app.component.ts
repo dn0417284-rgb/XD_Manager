@@ -8,10 +8,11 @@ import { CartService } from './core/cart.service';
 import { pushRecentSearch } from './core/search-history';
 import { StorefrontApiService } from './core/storefront-api.service';
 import { AuthState } from '../../../shared/auth-state';
+import { NotificationBellComponent } from '../../../shared/notification-bell.component';
 
 @Component({
   selector: 'app-root',
-  imports: [CurrencyPipe, FormsModule, MaterialArtworkComponent, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [CurrencyPipe, FormsModule, MaterialArtworkComponent, NotificationBellComponent, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
 })

@@ -32,6 +32,33 @@ export interface Order {
 
 export type ShipmentStatus = 'READY_TO_PICK' | 'PICKED' | 'DELIVERING' | 'DELIVERY_FAILED' | 'RETURNING' | 'RETURNED' | 'DELIVERED';
 
+export type NotificationType =
+  | 'ORDER_CREATED'
+  | 'ORDER_SHIPPING'
+  | 'ORDER_DELIVERED'
+  | 'ORDER_RETURN'
+  | 'LOW_STOCK'
+  | 'STOCK_COUNT_PENDING';
+
+export type NotificationRole = 'CUSTOMER' | 'WAREHOUSE' | 'OWNER' | 'ADMIN';
+
+export interface NotificationItem {
+  id: string;
+  recipientId: string | null;
+  recipientRole: NotificationRole | null;
+  type: NotificationType;
+  title: string;
+  message: string;
+  link: string | null;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface NotificationFeed {
+  data: NotificationItem[];
+  unreadCount: number;
+}
+
 export interface Shipment {
   id: string;
   salesOrderId: string;
