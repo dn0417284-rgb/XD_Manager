@@ -1,10 +1,12 @@
 import 'reflect-metadata';
 import { DataSource } from 'typeorm';
 import { AuditLogEntity } from '../modules/users/audit-log.entity';
+import { OtpCodeEntity } from '../modules/otp/otp-code.entity';
 import { RoleEntity } from '../modules/roles/role.entity';
 import { SessionEntity } from '../modules/sessions/session.entity';
 import { UserEntity } from '../modules/users/user.entity';
 import { IdentityBaseline1764000000000 } from './migrations/1764000000000-IdentityBaseline';
+import { OtpCodes1771000000000 } from './migrations/1771000000000-OtpCodes';
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error('DATABASE_URL is required for identity migrations.');
@@ -12,8 +14,8 @@ if (!url) throw new Error('DATABASE_URL is required for identity migrations.');
 export default new DataSource({
   type: 'mysql',
   url,
-  entities: [UserEntity, RoleEntity, SessionEntity, AuditLogEntity],
-  migrations: [IdentityBaseline1764000000000],
+  entities: [UserEntity, RoleEntity, SessionEntity, AuditLogEntity, OtpCodeEntity],
+  migrations: [IdentityBaseline1764000000000, OtpCodes1771000000000],
   synchronize: false,
   migrationsRun: false,
   migrationsTableName: 'typeorm_migrations',

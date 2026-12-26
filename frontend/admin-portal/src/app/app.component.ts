@@ -1,6 +1,7 @@
 import { Component, DestroyRef, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthState } from '../../../shared/auth-state';
+import { ChatbotWidgetComponent } from '../../../shared/chatbot-widget.component';
 import { NotificationBellComponent } from '../../../shared/notification-bell.component';
 import { pages } from './app.routes';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -8,7 +9,7 @@ import { filter } from 'rxjs';
 
 @Component({
   selector: 'app-root',
-  imports: [NotificationBellComponent, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [ChatbotWidgetComponent, NotificationBellComponent, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
 })

@@ -14,6 +14,14 @@ export interface AuthUser {
 }
 interface AuthPayload { accessToken: string; user: AuthUser; expiresIn: number }
 interface ApiEnvelope<T> { data: T }
+export type OtpPurpose = 'REGISTER' | 'LOGIN' | 'CHANGE_PASSWORD';
+export interface OtpDelivery {
+  email: string;
+  purpose: OtpPurpose;
+  expiresInSeconds: number;
+  delivery: 'EMAIL' | 'DEMO';
+  devOtp?: string;
+}
 
 @Injectable({ providedIn: 'root' })
 export class AuthState {
@@ -26,18 +34,34 @@ export class AuthState {
     return firstValueFrom(this.refreshToken().pipe(map(() => undefined)));
   }
 
-  login(email: string, password: string) {
-    return this.http.post<ApiEnvelope<AuthPayload>>('/api/v1/auth/login', { email, password }, { withCredentials: true })
+  login(email: string, password: string, otp?: string) {
+    return this.http.post<ApiEnvelope<AuthPayload>>('/api/v1/auth/login', { email, password, ...(otp ? { otp } : {}) }, { withCredentials: true })
       .pipe(tap((response) => this.accept(response.data)));
   }
 
-  register(email: string, password: string, displayName: string) {
-    return this.http.post<ApiEnvelope<AuthPayload>>('/api/v1/auth/register', { email, password, displayName }, { withCredentials: true })
+  register(email: string, password: string, displayName: string, otp?: string) {
+    return this.http.post<ApiEnvelope<AuthPayload>>('/api/v1/auth/register', { email, password, displayName, ...(otp ? { otp } : {}) }, { withCredentials: true })
       .pipe(tap((response) => this.accept(response.data)));
   }
 
-  changePassword(currentPassword: string, newPassword: string) {
-    return this.http.post<ApiEnvelope<{ success: boolean }>>('/api/v1/auth/change-password', { currentPassword, newPassword })
+  // Gửi mã OTP 6 số qua email; nếu hệ thống chưa cấu hình SMTP sẽ trả kèm devOtp để tiện thử nghiệm.
+  sendOtp(email: string, purpose: OtpPurpose) {
+    return this.http.post<ApiEnvelope<OtpDelivery>>('/api/v1/auth/otp/send', { email, purpose });
+  }
+
+  // Xác thực mã OTP độc lập (không đăng nhập) để kiểm tra mã trước khi gửi.
+  verifyOtp(email: string, purpose: OtpPurpose, code: string) {
+    return this.http.post<ApiEnvelope<{ verified: boolean }>>('/api/v1/auth/otp/verify', { email, purpose, code });
+  }
+
+  // Đăng nhập bằng Google: nhận Google ID Token, tự tạo tài khoản CUSTOMER nếu chưa có.
+  loginWithGoogle(input: { idToken?: string; email?: string; displayName?: string }) {
+    return this.http.post<ApiEnvelope<AuthPayload>>('/api/v1/auth/google', input, { withCredentials: true })
+      .pipe(tap((response) => this.accept(response.data)));
+  }
+
+  changePassword(currentPassword: string, newPassword: string, otp?: string) {
+    return this.http.post<ApiEnvelope<{ success: boolean }>>('/api/v1/auth/change-password', { currentPassword, newPassword, ...(otp ? { otp } : {}) })
       .pipe(tap(() => this.user.update((user) => user ? { ...user, mustChangePassword: false } : user)));
   }
 
@@ -76,7 +100,7 @@ export class AuthState {
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const auth = inject(AuthState);
   const router = inject(Router);
-  const isAuthBootstrap = /\/api\/v1\/auth\/(login|register|refresh)$/.test(request.url);
+  const isAuthBootstrap = /\/api\/v1\/auth\/(login|register|refresh|google|otp\/send|otp\/verify)$/.test(request.url);
   const token = auth.accessToken();
   const authorized = !isAuthBootstrap && token && request.url.startsWith('/api')
     ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` } })

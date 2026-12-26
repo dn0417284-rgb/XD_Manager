@@ -19,6 +19,8 @@ export interface GatewayPrincipal {
 export interface AuthRoutePolicy {
   service: string;
   authenticated?: boolean;
+  // Cho phép cả khách vãng lai: nếu có Bearer hợp lệ thì gắn danh tính, nếu không thì coi là khách.
+  optionalAuth?: boolean;
   roles?: string[];
 }
 
@@ -30,11 +32,13 @@ export class GatewayAuthService {
     gatewayPath: string,
     headers: Headers,
   ): Promise<string | undefined> {
-    if (!route.authenticated) return undefined;
+    if (!route.authenticated && !route.optionalAuth) return undefined;
 
     const authorization = request.headers.authorization;
-    if (!authorization?.startsWith("Bearer "))
+    if (!authorization?.startsWith("Bearer ")) {
+      if (route.optionalAuth) return undefined;
       throw new UnauthorizedException("Cần đăng nhập để tiếp tục.");
+    }
     const identity = await this.authenticateBearer(authorization);
     const matchedRole = route.roles?.find((role) =>
       identity.roles.includes(role),

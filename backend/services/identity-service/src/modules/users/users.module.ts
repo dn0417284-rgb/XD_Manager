@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
+import { OtpModule } from "../otp/otp.module";
 import { RoleEntity } from "../roles/role.entity";
 import { SessionEntity } from "../sessions/session.entity";
 import { AuditLogEntity } from "./audit-log.entity";
@@ -20,6 +21,7 @@ import { UserEntity } from "./user.entity";
       SessionEntity,
       AuditLogEntity,
     ]),
+    OtpModule,
   ],
   controllers: [AuthController, AccountsController, InternalAuthController],
   providers: [AuthService, AccountsService, SessionGuard, RolesGuard],

@@ -28,11 +28,57 @@
           @if (mode() === 'register') { <small class="auth-field-hint">Mật khẩu cần ít nhất 8 ký tự.</small> }
         </div>
 
+        <div class="auth-otp">
+          <label class="auth-otp-toggle">
+            <input type="checkbox" [checked]="otpEnabled()" (change)="toggleOtp()">
+            <span>Xác thực OTP qua email (bảo mật hai lớp)</span>
+          </label>
+          @if (otpEnabled()) {
+            <div class="auth-otp-panel">
+              <p class="auth-otp-note">{{ otpNote() || 'Nhập email ở trên rồi bấm "Gửi mã" để nhận mã OTP 6 số.' }}</p>
+              <div class="auth-otp-row">
+                <input name="otpCode" [ngModel]="otpCode()" (ngModelChange)="otpCode.set($event)" inputmode="numeric" maxlength="6" pattern="[0-9]*" autocomplete="one-time-code" placeholder="Mã 6 số">
+                <button class="auth-otp-send" type="button" (click)="sendOtp()" [disabled]="otpSending() || !email">{{ otpSending() ? 'Đang gửi…' : 'Gửi mã' }}</button>
+              </div>
+              @if (otpDelivery()?.devOtp; as devOtp) {
+                <p class="auth-otp-demo">Mã thử nghiệm: <strong>{{ devOtp }}</strong> <span>(hiệu lực {{ otpDelivery()?.expiresInSeconds }} giây)</span></p>
+              }
+            </div>
+          }
+        </div>
+
         <button class="auth-submit" type="submit" [disabled]="busy() || form.invalid">
           @if (busy()) { <span class="auth-spinner" aria-hidden="true"></span>Đang xử lý… }
           @else { {{ mode() === 'register' ? 'Tạo tài khoản khách hàng' : portal() === 'admin' ? 'Đăng nhập quản trị' : 'Đăng nhập' }} <span aria-hidden="true">→</span> }
         </button>
       </form>
+
+      @if (portal() === 'storefront') {
+        <div class="auth-google">
+          <button class="auth-google-button" type="button" (click)="toggleGoogle()" [disabled]="googleBusy()" [attr.aria-expanded]="googleOpen()">
+            <svg class="auth-google-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285f4" d="M23.5 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.45a5.52 5.52 0 0 1-2.4 3.62v3h3.87c2.26-2.09 3.58-5.16 3.58-8.86Z"/>
+              <path fill="#34a853" d="M12 24c3.24 0 5.96-1.08 7.92-2.91l-3.87-3c-1.07.72-2.44 1.14-4.05 1.14-3.13 0-5.78-2.11-6.73-4.96H1.28v3.1A12 12 0 0 0 12 24Z"/>
+              <path fill="#fbbc05" d="M5.27 14.27a7.2 7.2 0 0 1 0-4.54v-3.1H1.28a12 12 0 0 0 0 10.74l3.99-3.1Z"/>
+              <path fill="#ea4335" d="M12 4.74c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 7.36l3.99 3.1C6.22 7.6 8.87 4.74 12 4.74Z"/>
+            </svg>
+            Đăng nhập với Google
+          </button>
+          @if (googleOpen()) {
+            @if (googleClientId) {
+              <p class="auth-otp-note">Đang mở cửa sổ đăng nhập Google, vui lòng chọn tài khoản…</p>
+            } @else {
+              <div class="auth-otp-panel">
+                <p class="auth-otp-note">Chế độ thử nghiệm (máy chủ chưa cấu hình GOOGLE_CLIENT_ID): nhập email Google để đăng nhập hoặc tạo tài khoản khách hàng.</p>
+                <div class="auth-otp-row">
+                  <input name="googleEmail" [ngModel]="googleEmail" (ngModelChange)="googleEmail = $event" type="email" autocomplete="email" placeholder="ban@gmail.com">
+                  <button class="auth-otp-send" type="button" (click)="continueWithGoogleDemo()" [disabled]="googleBusy()">{{ googleBusy() ? 'Đang xử lý…' : 'Tiếp tục' }}</button>
+                </div>
+              </div>
+            }
+          }
+        </div>
+      }
 
       @if (portal() === 'storefront') {
         <p class="auth-form-switch">

@@ -35,7 +35,13 @@ const routes: RouteDefinition[] = [
   },
   {
     method: "POST",
-    path: /^\/v1\/auth\/(register|login|refresh)$/,
+    path: /^\/v1\/auth\/(register|login|refresh|google)$/,
+    service: "identity",
+    port: 3001,
+  },
+  {
+    method: "POST",
+    path: /^\/v1\/auth\/otp\/(send|verify)$/,
     service: "identity",
     port: 3001,
   },
@@ -652,6 +658,14 @@ const routes: RouteDefinition[] = [
     service: "notification",
     port: 3010,
     authenticated: true,
+  },
+  {
+    // Trợ lý AI: cho phép cả khách vãng lai (optionalAuth) và người dùng đã đăng nhập.
+    method: "POST",
+    path: /^\/v1\/chatbot\/(message|ask)$/,
+    service: "chatbot",
+    port: 3011,
+    optionalAuth: true,
   },
 ];
 

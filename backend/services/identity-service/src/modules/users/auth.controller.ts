@@ -15,6 +15,7 @@ import type { Request, Response } from "express";
 import type { AuthContext, AuthenticatedRequest } from "./auth.types";
 import type {
   ChangePasswordDto,
+  GoogleLoginDto,
   LoginDto,
   RegisterDto,
   UpdateMeDto,
@@ -91,6 +92,17 @@ export class AuthController {
     return { data: this.authPayload(result) };
   }
 
+  @Post("auth/google")
+  @HttpCode(HttpStatus.OK)
+  async google(
+    @Body() body: GoogleLoginDto,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const result = await this.auth.loginWithGoogle(body);
+    setRefreshCookie(response, result.refreshCookie, result.refreshExpiresIn);
+    return { data: this.authPayload(result) };
+  }
+
   @Post("auth/refresh")
   @HttpCode(HttpStatus.OK)
   async refresh(
@@ -130,6 +142,7 @@ export class AuthController {
       request.auth as AuthContext,
       body?.currentPassword,
       body?.newPassword,
+      body?.otp,
     );
     return { data: { success: true } };
   }

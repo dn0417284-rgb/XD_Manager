@@ -43,6 +43,7 @@
           <header class="admin-topbar">
             <div class="admin-topbar-context"><span class="admin-topbar-overline">XD MANAGER <i>/</i> KHÔNG GIAN QUẢN TRỊ</span><strong>{{ currentArea }}</strong></div>
             <div class="admin-topbar-actions">
+              <app-chatbot-widget />
               <app-notification-bell />
               <div class="admin-topbar-user"><span class="admin-user-avatar" aria-hidden="true">{{ userInitial }}</span><span><strong>{{ auth.user()?.displayName }}</strong><small>{{ roleLabel }}</small></span></div>
               <span class="admin-topbar-divider" aria-hidden="true"></span>

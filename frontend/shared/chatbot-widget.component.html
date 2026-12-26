@@ -1,0 +1,46 @@
+<div class="chatbot">
+  <button class="chatbot-button" type="button" (click)="toggle()" [attr.aria-expanded]="open()" aria-label="Trợ lý AI XD Manager">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a8 8 0 0 0-8 8v5a2 2 0 0 0 2 2h2v-6H6a6 6 0 0 1 12 0h-2v6h2a2 2 0 0 0 2-2v-5a8 8 0 0 0-8-8Z"/><path d="M9.5 17.5 12 21l2.5-3.5"/></svg>
+  </button>
+
+  @if (open()) {
+    <section class="chatbot-panel" role="dialog" aria-label="Trợ lý AI XD Manager">
+      <header class="chatbot-head">
+        <div class="chatbot-head-text"><strong>Trợ lý AI</strong><small>{{ subtitle }}</small></div>
+        <button class="chatbot-close" type="button" (click)="close()" aria-label="Đóng trợ lý">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="chatbot-body">
+        @for (turn of turns(); track $index) {
+          <div class="chatbot-turn" [class.user]="turn.role === 'user'">
+            <p>{{ turn.content }}</p>
+            @if (turn.sources?.length) {
+              <div class="chatbot-sources">
+                <span class="chatbot-source-label">Nguồn:</span>
+                @for (source of turn.sources; track source) { <span class="chatbot-source">{{ sourceLabel(source) }}</span> }
+              </div>
+            }
+          </div>
+        }
+        @if (busy()) { <div class="chatbot-turn"><p class="chatbot-typing">Đang tra cứu…</p></div> }
+      </div>
+
+      @if (error()) { <p class="chatbot-error" role="alert">{{ error() }}</p> }
+
+      @if (turns().length <= 1) {
+        <div class="chatbot-suggestions">
+          @for (item of suggestions(); track item) { <button type="button" (click)="useSuggestion(item)">{{ item }}</button> }
+        </div>
+      }
+
+      <form class="chatbot-input" (ngSubmit)="send()">
+        <input name="chatbotMessage" [(ngModel)]="draft" maxlength="1000" autocomplete="off" placeholder="Nhập câu hỏi…" aria-label="Câu hỏi cho trợ lý">
+        <button type="submit" [disabled]="busy() || !draft.trim()" aria-label="Gửi câu hỏi">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+        </button>
+      </form>
+    </section>
+  }
+</div>
