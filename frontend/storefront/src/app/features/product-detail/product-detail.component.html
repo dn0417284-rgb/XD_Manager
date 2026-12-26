@@ -149,6 +149,34 @@
           </div>
         </div>
       </section>
+      @if (related().length) {
+        <section class="product-related" aria-label="Sản phẩm liên quan">
+          <div class="product-related-head">
+            <h2>Sản phẩm liên quan</h2>
+            <span>Cùng danh mục {{ item.category }}</span>
+          </div>
+          <div class="product-related-grid">
+            @for (relatedProduct of related(); track relatedProduct.id) {
+              <a
+                class="product-related-card"
+                [routerLink]="['/product', relatedProduct.id]"
+              >
+                <span class="product-related-thumb"
+                  ><app-material-artwork
+                    [kind]="relatedProduct.kind ?? 'cement'"
+                    [decorative]="true"
+                /></span>
+                <strong>{{ relatedProduct.name }}</strong>
+                <small>Mã {{ relatedProduct.id }}</small>
+                <span class="product-related-price"
+                  >{{ relatedProduct.price | currency: "VND" }}
+                  <i>/ {{ relatedProduct.unit }}</i></span
+                >
+              </a>
+            }
+          </div>
+        </section>
+      }
       <app-product-reviews [productId]="item.id" />
     }
 

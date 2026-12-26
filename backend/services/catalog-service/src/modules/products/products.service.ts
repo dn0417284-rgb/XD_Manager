@@ -36,6 +36,34 @@ export class ProductsService {
     return toProduct(row);
   }
 
+  // Gợi ý nhanh cho thanh tìm kiếm: khớp tên sản phẩm hoặc mã SKU, ưu tiên khớp từ đầu, tối đa `limit` kết quả.
+  async suggest(query: string, limit = 8): Promise<Product[]> {
+    const term = (query ?? "").trim().toLocaleLowerCase("vi");
+    if (!term) return [];
+    const rows = await this.products.find({
+      relations: { categoryEntity: true },
+    });
+    const prefixRank = (row: ProductEntity) =>
+      row.name.toLocaleLowerCase("vi").startsWith(term) ||
+      row.id.toLocaleLowerCase("vi").startsWith(term)
+        ? 0
+        : 1;
+    return rows
+      .filter(
+        (row) =>
+          row.name.toLocaleLowerCase("vi").includes(term) ||
+          row.id.toLocaleLowerCase("vi").includes(term),
+      )
+      .sort(
+        (a, b) =>
+          prefixRank(a) - prefixRank(b) ||
+          a.name.localeCompare(b.name) ||
+          a.id.localeCompare(b.id),
+      )
+      .slice(0, limit)
+      .map(toProduct);
+  }
+
   async create(input: ProductInput): Promise<Product> {
     const id = input.id!;
     if (await this.products.exist({ where: { id } }))

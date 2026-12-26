@@ -3,6 +3,7 @@ export interface Product {
   name: string;
   unit: string;
   price: number;
+  categoryId?: string;
   category?: string;
   kind?: 'cement' | 'steel' | 'brick' | 'sand' | 'stone';
   brand?: string;

@@ -17,6 +17,7 @@ import { ProductReviewsComponent } from "../reviews/product-reviews.component";
 export class ProductDetailComponent {
   readonly cart = inject(CartService);
   readonly product = signal<Product | null>(null);
+  readonly related = signal<Product[]>([]);
   readonly loading = signal(true);
   readonly error = signal("");
   private readonly api = inject(StorefrontApiService);
@@ -33,6 +34,7 @@ export class ProductDetailComponent {
     const id = this.id;
     this.error.set("");
     this.product.set(null);
+    this.related.set([]);
     if (!id) {
       this.error.set("Không tìm thấy mã sản phẩm.");
       return;
@@ -42,6 +44,7 @@ export class ProductDetailComponent {
       next: (product) => {
         this.product.set(product);
         this.loading.set(false);
+        this.loadRelated(product);
       },
       error: (error) => {
         this.error.set(
@@ -52,6 +55,25 @@ export class ProductDetailComponent {
         );
         this.loading.set(false);
       },
+    });
+  }
+
+  // Sản phẩm liên quan: tối đa 6 sản phẩm cùng danh mục, loại trừ sản phẩm đang xem.
+  private loadRelated(product: Product) {
+    this.related.set([]);
+    if (!product.categoryId) return;
+    this.api.products().subscribe({
+      next: (items) =>
+        this.related.set(
+          items
+            .filter(
+              (item) =>
+                item.categoryId === product.categoryId &&
+                item.id !== product.id,
+            )
+            .slice(0, 6),
+        ),
+      error: () => this.related.set([]),
     });
   }
 

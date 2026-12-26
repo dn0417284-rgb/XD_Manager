@@ -21,6 +21,13 @@ export class OrdersController {
     return this.orders.listReturnRequests();
   }
 
+  @Get('cod-quota')
+  @UseGuards(SalesAccessGuard)
+  @SalesRoles('CUSTOMER')
+  codQuota(@Req() request: SalesAuthenticatedRequest) {
+    return this.orders.codQuota(request.gatewayIdentity!.userId);
+  }
+
   @Get()
   @UseGuards(SalesAccessGuard)
   @SalesRoles('OWNER', 'WAREHOUSE', 'INTERNAL')

@@ -497,7 +497,7 @@
 
 @media (max-width: 560px) {
 
-  .store-search {
+  .store-search-field {
     grid-column: 1 / -1;
     grid-row: 2;
   }
@@ -889,7 +889,7 @@ nav a.active::after, .tab.active::after {
 
 @media (max-width: 1000px) {
   .site-header { grid-template-columns: minmax(0, 1fr) auto; gap: .7rem 1rem; }
-  .store-search { grid-column: 1 / -1; grid-row: 2; }
+  .store-search-field { grid-column: 1 / -1; grid-row: 2; }
   .store-user { grid-column: 2; grid-row: 1; }
   .store-nav { align-items: stretch; overflow: hidden; }
   .store-nav-links { overflow-x: auto; scrollbar-width: none; }
@@ -921,3 +921,53 @@ nav a.active::after, .tab.active::after {
   .store-footer-brand>p { margin-bottom: .8rem; }
   .store-chat-float { right: .9rem; bottom: .9rem; min-height: 2.65rem; padding: .55rem .8rem; font-size: .8rem; }
 }
+
+.store-search-field { position: relative; min-width: 0; }
+.store-search-field > .store-search { width: 100%; }
+
+.store-suggest {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + .4rem);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: .35rem;
+  list-style: none;
+  border: 1px solid #e1e8e4;
+  border-radius: .85rem;
+  background: #fff;
+  box-shadow: 0 18px 40px rgb(24 55 68 / 14%);
+  max-height: 22rem;
+  overflow-y: auto;
+}
+
+.store-suggest a {
+  display: grid;
+  grid-template-columns: 2.6rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .7rem;
+  border-radius: .6rem;
+  padding: .5rem .6rem;
+  text-decoration: none;
+  transition: background-color .14s ease;
+}
+
+.store-suggest a:hover,
+.store-suggest a:focus-visible { background: #f7f3f0; outline: none; }
+
+.store-suggest-thumb {
+  display: block;
+  width: 2.6rem;
+  height: 2.6rem;
+  overflow: hidden;
+  border: 1px solid #eceff0;
+  border-radius: .55rem;
+  background: #f6f8f6;
+}
+
+.store-suggest-info { display: grid; min-width: 0; gap: .1rem; }
+.store-suggest-info strong { overflow: hidden; color: #23414b; font-size: .85rem; text-overflow: ellipsis; white-space: nowrap; }
+.store-suggest-info small { color: #79868a; font-size: .72rem; }
+.store-suggest-price { flex: none; color: #a94b25; font-size: .82rem; font-weight: 720; font-variant-numeric: tabular-nums; }
+

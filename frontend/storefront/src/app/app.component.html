@@ -6,13 +6,17 @@
         ><span class="brand-symbol">XD.</span
         ><span>XD MANAGER <small>VẬT LIỆU XÂY DỰNG</small></span></a
       >
+      <div class="store-search-field">
       <form class="store-search" role="search" (ngSubmit)="submitSearch()">
         <label class="sr-only" for="storeSearch">Tìm sản phẩm</label>
         <input
           id="storeSearch"
           name="search"
-          [(ngModel)]="searchText"
+          [ngModel]="searchText"
+          (ngModelChange)="onSearchChange($event)"
+          (blur)="onSearchBlur()"
           placeholder="Tìm xi măng, thép, gạch xây…"
+          autocomplete="off"
         />
         <button
           class="store-search-submit"
@@ -33,6 +37,33 @@
           </svg>
         </button>
       </form>
+      @if (showSuggestions() && suggestions().length) {
+        <ul class="store-suggest" role="listbox" aria-label="Gợi ý sản phẩm">
+          @for (product of suggestions(); track product.id) {
+            <li>
+              <a
+                role="option"
+                [routerLink]="['/product', product.id]"
+                (click)="hideSuggestions()"
+              >
+                <span class="store-suggest-thumb"
+                  ><app-material-artwork
+                    [kind]="product.kind ?? 'cement'"
+                    [decorative]="true"
+                /></span>
+                <span class="store-suggest-info"
+                  ><strong>{{ product.name }}</strong
+                  ><small>Mã {{ product.id }}</small></span
+                >
+                <span class="store-suggest-price">{{
+                  product.price | currency: "VND"
+                }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+      </div>
       <div class="header-user store-user">
         @if (auth.user(); as user) {
           <div class="store-account-cluster">

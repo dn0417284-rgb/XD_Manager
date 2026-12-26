@@ -133,3 +133,9 @@
   .checkout-address em { grid-column: 2; justify-self: start; }
   .checkout-item { align-items: flex-start; flex-direction: column; gap: .3rem; }
 }
+
+.checkout-cod-warning { display: grid; gap: .6rem; margin-top: .85rem; border: 1px solid #f0d3b4; border-radius: .8rem; background: #fff7ef; padding: .85rem .95rem; }
+.checkout-cod-warning p { margin: 0; color: #8a4a24; font-size: .8rem; line-height: 1.5; }
+.checkout-cod-warning button { justify-self: start; min-height: 2.35rem; border: 0; border-radius: .6rem; background: var(--action); color: #fff; padding: .45rem .9rem; font-size: .8rem; font-weight: 650; cursor: pointer; }
+.checkout-cod-warning button:hover { background: var(--action-hover); }
+

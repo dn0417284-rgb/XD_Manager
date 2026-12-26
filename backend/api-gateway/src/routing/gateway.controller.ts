@@ -392,6 +392,14 @@ const routes: RouteDefinition[] = [
   },
   {
     method: "GET",
+    path: /^\/orders\/cod-quota$/,
+    service: "sales",
+    port: 3004,
+    authenticated: true,
+    roles: ["CUSTOMER"],
+  },
+  {
+    method: "GET",
     path: /^\/orders$/,
     service: "sales",
     port: 3004,

@@ -1,5 +1,5 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { CustomerAddress } from '../../../../../shared/customer-api';
@@ -22,11 +22,21 @@ export class CheckoutComponent {
   readonly loadingAddresses = signal(true);
   readonly selectedAddressId = signal('');
   readonly paymentMethod = signal<'MOMO' | 'COD'>('COD');
+  readonly codQuota = signal<{ limit: number; used: number; remaining: number } | null>(null);
   readonly creatingAddress = signal(false);
   readonly savingAddress = signal(false);
+  // Cảnh báo thân thiện khi khách chạm ngưỡng giới hạn 10 đơn COD/ngày.
+  readonly codWarning = computed(() => {
+    const quota = this.codQuota();
+    if (!quota || quota.remaining > 1) return '';
+    if (quota.remaining === 0) {
+      return `Bạn đã dùng hết ${quota.limit} đơn thanh toán khi nhận hàng (COD) trong hôm nay. Vui lòng chọn thanh toán qua MoMo hoặc quay lại vào ngày mai.`;
+    }
+    return `Bạn đã dùng ${quota.used}/${quota.limit} đơn COD hôm nay, chỉ còn ${quota.remaining} đơn. Chuyển sang MoMo để đặt hàng không bị gián đoạn.`;
+  });
   addressDraft = { recipient: '', phone: '', addressText: '', isDefault: false };
 
-  constructor() { this.loadAddresses(); }
+  constructor() { this.loadAddresses(); this.loadCodQuota(); }
 
   startAddress() { this.creatingAddress.set(true); this.addressDraft = { recipient: '', phone: '', addressText: '', isDefault: this.addresses().length === 0 }; }
 
@@ -64,6 +74,13 @@ export class CheckoutComponent {
       return;
     }
     void this.router.navigate(['/my-orders']);
+  }
+
+  private loadCodQuota() {
+    this.api.codQuota().subscribe({
+      next: (quota) => this.codQuota.set(quota),
+      error: () => this.codQuota.set(null),
+    });
   }
 
   private loadAddresses() {

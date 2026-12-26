@@ -6,6 +6,7 @@ import {
   Param,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from "@nestjs/common";
 import {
@@ -22,6 +23,11 @@ export class ProductsController {
   @Get()
   list() {
     return this.service.list();
+  }
+
+  @Get("suggest")
+  suggest(@Query("q") q?: string) {
+    return this.service.suggest(typeof q === "string" ? q : "");
   }
 
   @Get(":id")

@@ -1,7 +1,7 @@
 import { BadGatewayException, BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException, UnprocessableEntityException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
-import { Repository } from 'typeorm';
+import { MoreThanOrEqual, Repository } from 'typeorm';
 import { serviceFetch, serviceOrigin } from '../../../../../shared/service-http';
 import { internalAuthHeaders } from '../../../../../shared/internal-auth';
 import { signGatewayIdentity } from '../../../../../shared/gateway-assertion';
@@ -12,6 +12,11 @@ import type { MomoRefundRequestDto } from './momo-refund.dto';
 type DeliveryAddress = { recipient: string; phone: string; addressText: string };
 type PaymentDetails = { id?: string; method?: unknown; status?: unknown };
 type OrderPaymentStatus = 'PENDING' | 'PAID' | 'EXPIRED' | 'CANCELLED' | 'REFUNDED';
+
+// Giới hạn số đơn thanh toán khi nhận hàng (COD) mỗi khách được tạo trong một ngày.
+const COD_DAILY_ORDER_LIMIT = 10;
+const COD_DAILY_ORDER_LIMIT_MESSAGE =
+  'Bạn đã đạt giới hạn tối đa 10 đơn thanh toán khi nhận hàng (COD) trong ngày. Vui lòng chọn thanh toán qua MoMo hoặc quay lại vào ngày mai.';
 
 @Injectable()
 export class OrdersService {
@@ -41,6 +46,22 @@ export class OrdersService {
       }
     } catch { /* payment metadata is optional for the order list */ }
     return index;
+  }
+
+  // Đếm số đơn COD khách đã tạo trong ngày hiện tại (theo giờ máy chủ) để áp giới hạn 10 đơn COD/ngày.
+  private async countTodayCodOrders(userId: string): Promise<number> {
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    const rows = await this.orders.find({ where: { userId, createdAt: MoreThanOrEqual(startOfDay) } });
+    if (rows.length === 0) return 0;
+    const payments = await this.fetchPaymentIndex();
+    return rows.filter((row) => payments.get(row.id)?.paymentMethod === 'COD').length;
+  }
+
+  // Hạn mức COD còn lại trong ngày của khách, dùng cho cảnh báo ở trang thanh toán.
+  async codQuota(userId: string): Promise<{ limit: number; used: number; remaining: number }> {
+    const used = await this.countTodayCodOrders(userId);
+    return { limit: COD_DAILY_ORDER_LIMIT, used, remaining: Math.max(0, COD_DAILY_ORDER_LIMIT - used) };
   }
 
   async listMine(userId: string): Promise<Order[]> {
@@ -278,6 +299,10 @@ export class OrdersService {
   }
 
   async create(input: CreateOrderDto, userId: string): Promise<Order> {
+    // MoMo không giới hạn; COD chỉ được tối đa 10 đơn trong ngày cho mỗi khách.
+    if (input.paymentMethod === 'COD' && (await this.countTodayCodOrders(userId)) >= COD_DAILY_ORDER_LIMIT) {
+      throw new BadRequestException(COD_DAILY_ORDER_LIMIT_MESSAGE);
+    }
     const address = await this.getCustomerAddress(userId, input.addressId);
     const response = await serviceFetch(new URL('/products', serviceOrigin('catalog', 3002)));
     if (!response.ok) throw new BadGatewayException('Không lấy được giá sản phẩm.');

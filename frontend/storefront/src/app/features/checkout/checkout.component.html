@@ -33,6 +33,12 @@
               <label class="checkout-address"><input type="radio" name="paymentMethod" value="COD" [checked]="paymentMethod() === 'COD'" (change)="paymentMethod.set('COD')"><span><strong>Thanh toán khi nhận hàng (COD)</strong><small>Thanh toán cho đơn vị giao hàng khi nhận hàng.</small></span></label>
               <label class="checkout-address"><input type="radio" name="paymentMethod" value="MOMO" [checked]="paymentMethod() === 'MOMO'" (change)="paymentMethod.set('MOMO')"><span><strong>Ví MoMo</strong><small>Thanh toán trực tuyến qua MoMo.</small></span></label>
             </div>
+            @if (paymentMethod() === 'COD' && codWarning()) {
+              <div class="checkout-cod-warning" role="status">
+                <p>{{ codWarning() }}</p>
+                <button type="button" (click)="paymentMethod.set('MOMO')">Chuyển sang MoMo</button>
+              </div>
+            }
           </section>
           <section class="surface checkout-panel">
             <div class="checkout-panel-heading"><h2>Vật liệu trong đơn</h2><a routerLink="/cart">Chỉnh sửa giỏ hàng</a></div>

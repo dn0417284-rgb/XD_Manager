@@ -1,12 +1,16 @@
+import { CurrencyPipe } from '@angular/common';
 import { Component, HostListener, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { MaterialArtworkComponent } from '../../../shared/material-artwork.component';
+import { Product } from '../../../shared/api';
 import { CartService } from './core/cart.service';
+import { StorefrontApiService } from './core/storefront-api.service';
 import { AuthState } from '../../../shared/auth-state';
 
 @Component({
   selector: 'app-root',
-  imports: [FormsModule, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [CurrencyPipe, FormsModule, MaterialArtworkComponent, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
 })
@@ -15,7 +19,11 @@ export class AppComponent {
   readonly auth = inject(AuthState);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly api = inject(StorefrontApiService);
   readonly showChatConsult = signal(false);
+  readonly suggestions = signal<Product[]>([]);
+  readonly showSuggestions = signal(false);
+  private suggestTimer: ReturnType<typeof setTimeout> | undefined;
   searchText = '';
 
   constructor() {
@@ -49,7 +57,38 @@ export class AppComponent {
   }
 
   submitSearch() {
+    this.hideSuggestions();
     void this.router.navigate(['/'], { queryParams: this.searchText.trim() ? { q: this.searchText.trim() } : {} });
+  }
+
+  // Gợi ý tức thì khi gõ từ khóa, chờ 250ms sau lần gõ cuối mới gọi API (debounce).
+  onSearchChange(value: string) {
+    this.searchText = value;
+    if (this.suggestTimer) clearTimeout(this.suggestTimer);
+    const term = value.trim();
+    if (!term) { this.suggestions.set([]); this.showSuggestions.set(false); return; }
+    this.suggestTimer = setTimeout(() => this.loadSuggestions(term), 250);
+  }
+
+  private loadSuggestions(term: string) {
+    this.api.suggestProducts(term).subscribe({
+      next: (products) => {
+        if (this.searchText.trim() !== term) return;
+        this.suggestions.set(products);
+        this.showSuggestions.set(products.length > 0);
+      },
+      error: () => { this.suggestions.set([]); this.showSuggestions.set(false); },
+    });
+  }
+
+  hideSuggestions() {
+    if (this.suggestTimer) clearTimeout(this.suggestTimer);
+    this.showSuggestions.set(false);
+  }
+
+  onSearchBlur() {
+    // Trễ một nhịp để cú nhấp vào gợi ý kịp kích hoạt trước khi dropdown đóng.
+    this.suggestTimer = setTimeout(() => this.showSuggestions.set(false), 150);
   }
 
   logout() { this.auth.logout().subscribe(() => void this.router.navigate(['/login'])); }
