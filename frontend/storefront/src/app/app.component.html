@@ -65,80 +65,28 @@
       }
       </div>
       <div class="header-user store-user">
+        <app-notification-bell />
+        <a class="store-cart-link" routerLink="/cart" aria-label="Giỏ hàng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 1.9-1.4L22 8H6"/><circle cx="10" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg><span>Giỏ hàng</span><span class="nav-count">{{ cart.count() }}</span></a>
         @if (auth.user(); as user) {
-          <div class="store-account-cluster">
-            <a class="store-account" routerLink="/account"
-              ><span class="store-avatar" aria-hidden="true">{{
-                user.displayName.slice(0, 1).toUpperCase()
-              }}</span
-              ><span
-                ><strong>{{ user.displayName }}</strong
-                ><small>Tài khoản của tôi</small></span
-              ></a
-            >
-            <a class="store-change-password" routerLink="/change-password">Đổi mật khẩu</a>
-            <span class="store-account-divider" aria-hidden="true"></span>
-            <button
-              class="store-header-logout"
-              type="button"
-              (click)="logout()"
-            >
-              Đăng xuất
-            </button>
+          <div class="store-profile-menu">
+            <button class="store-account" type="button" (click)="profileMenuOpen.update(v => !v)" [attr.aria-expanded]="profileMenuOpen()">
+              <span class="store-avatar" aria-hidden="true">
+                @if (avatar.image(); as image) {
+                  <img [src]="image" alt="">
+                } @else {
+                  {{ user.displayName.slice(0, 1).toUpperCase() }}
+                }
+              </span>
+              <span class="store-account-info"><strong>{{ user.displayName }}</strong><small>Khách hàng</small></span><svg class="profile-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
+            @if (profileMenuOpen()) {
+              <div class="profile-dropdown">
+                <a routerLink="/profile" (click)="profileMenuOpen.set(false)">Thông tin cá nhân</a>
+                <a routerLink="/change-password" (click)="profileMenuOpen.set(false)">{{ user.hasPassword === false ? 'Cài đặt mật khẩu' : 'Đổi mật khẩu' }}</a>
+                <button type="button" (click)="logout()">Đăng xuất</button>
+              </div>
+            }
           </div>
-          <app-notification-bell />
-          <a class="store-cart-link" routerLink="/cart" aria-label="Giỏ hàng"
-            ><svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path
-                d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 1.9-1.4L22 8H6"
-              />
-              <circle cx="10" cy="20" r="1" />
-              <circle cx="18" cy="20" r="1" /></svg
-            ><span>Giỏ hàng</span
-            ><span class="nav-count">{{ cart.count() }}</span></a
-          >
-        } @else {
-          <a class="account-shortcut" routerLink="/login"
-            ><svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.6"
-              stroke-linecap="round"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="7" r="4" />
-              <path d="M4 22v-3a8 8 0 0 1 16 0v3" /></svg
-            >Đăng nhập</a
-          >
-          <a class="store-cart-link" routerLink="/cart" aria-label="Giỏ hàng"
-            ><svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.7"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path
-                d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h8.6a2 2 0 0 0 1.9-1.4L22 8H6"
-              />
-              <circle cx="10" cy="20" r="1" />
-              <circle cx="18" cy="20" r="1" /></svg
-            ><span>Giỏ hàng</span
-            ><span class="nav-count">{{ cart.count() }}</span></a
-          >
-        }
-        <app-chatbot-widget />
+        } @else { <a class="account-shortcut" routerLink="/login">Đăng nhập</a> }
       </div>
     </header>
     <nav class="store-nav" aria-label="Điều hướng cửa hàng">
@@ -187,21 +135,7 @@
         <a routerLink="/chat">Chat tư vấn <span aria-hidden="true">→</span></a>
       </aside>
     }
-    <a class="store-chat-float" routerLink="/chat"
-      ><svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.6"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <path
-          d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-3 2V11.5A8.5 8.5 0 0 1 9.5 3h3a8.5 8.5 0 0 1 8.5 8.5ZM7 10h10M7 14h6"
-        /></svg
-      >Chat tư vấn</a
-    >
+    @if (cart.toast(); as toast) { <div class="cart-toast" role="status" aria-live="polite">{{ toast }}</div> }
     <footer class="store-footer">
       <div class="store-footer-grid">
         <section class="store-footer-brand">
@@ -222,7 +156,7 @@
           <h2>HỖ TRỢ KHÁCH HÀNG</h2>
           <a routerLink="/chat">Trao đổi với cửa hàng</a>
           @if (auth.hasRole("CUSTOMER")) {
-            <a routerLink="/account">Hồ sơ khách hàng</a
+            <a routerLink="/profile">Hồ sơ khách hàng</a
             ><a routerLink="/addresses">Địa chỉ nhận hàng</a
             ><a routerLink="/my-orders">Đơn hàng của tôi</a>
           } @else {
@@ -234,3 +168,4 @@
     </footer>
   }
 </div>
+@if (!isAuthRoute) { <app-chatbot-widget /> }

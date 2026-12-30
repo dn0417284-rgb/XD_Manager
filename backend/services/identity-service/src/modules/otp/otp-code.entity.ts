@@ -8,7 +8,7 @@ import {
 
 // Mục đích của mã OTP: đăng ký, đăng nhập (two-factor) hoặc xác nhận đổi mật khẩu.
 export const OTP_PURPOSES = ["REGISTER", "LOGIN", "CHANGE_PASSWORD"] as const;
-export type OtpPurpose = (typeof OTP_PURPOSES)[number];
+export type OtpPurpose = (typeof OTP_PURPOSES)[number] | "GOOGLE";
 
 @Entity({ name: "otp_codes" })
 @Index("idx_otp_email_purpose", ["email", "purpose"])

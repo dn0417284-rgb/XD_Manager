@@ -1,14 +1,16 @@
 
     <div class="account-page">
     <nav class="account-tabs" aria-label="Tài khoản của tôi">
-      <a routerLink="/account" routerLinkActive="active">Hồ sơ</a>
+      <a routerLink="/profile" routerLinkActive="active">Hồ sơ</a>
       <a routerLink="/addresses" routerLinkActive="active">Địa chỉ nhận hàng</a>
       <a routerLink="/chat" routerLinkActive="active">Trao đổi với cửa hàng</a>
     </nav>
     <div class="account-content">
     <section class="page-heading page-heading-row">
       <div><h1>Địa chỉ nhận hàng</h1><p>Quản lý nơi cửa hàng giao đơn của bạn.</p></div>
-      @if (!editing()) { <button type="button" (click)="newAddress()">Thêm địa chỉ</button> }
+      @if (!loading() && !editing() && addresses().length > 0) {
+        <button class="add-address" type="button" (click)="newAddress()">Thêm địa chỉ</button>
+      }
     </section>
 
     @if (error()) { <p class="notice notice-error" role="alert">{{ error() }}</p> }
@@ -30,7 +32,11 @@
     }
 
     @if (!loading() && addresses().length === 0 && !editing()) {
-      <section class="empty-state"><h2>Bạn chưa lưu địa chỉ</h2><p>Thêm địa chỉ để dùng lại khi đặt hàng.</p><button type="button" (click)="newAddress()">Thêm địa chỉ đầu tiên</button></section>
+      <section class="empty-state">
+        <h2>Bạn chưa lưu địa chỉ</h2>
+        <p>Thêm địa chỉ để dùng lại khi đặt hàng.</p>
+        <button class="add-address" type="button" (click)="newAddress()">+ Thêm địa chỉ ngay</button>
+      </section>
     }
     @if (!loading() && addresses().length > 0) {
       <div class="address-list">

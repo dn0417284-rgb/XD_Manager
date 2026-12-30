@@ -1,13 +1,13 @@
-import { BadRequestException, Injectable, Logger } from "@nestjs/common";
+import { BadRequestException, Injectable, ServiceUnavailableException, HttpException, HttpStatus } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { createHash, randomInt, randomUUID } from "node:crypto";
-import { IsNull, Repository } from "typeorm";
+import { EntityManager, LessThan, MoreThan, IsNull, Repository } from "typeorm";
 import {
   OTP_PURPOSES,
   OtpCodeEntity,
   type OtpPurpose,
 } from "./otp-code.entity";
-import { sendSmtpMail, smtpSettings } from "./smtp-mailer";
+import { smtpTransport } from "./smtp-mailer";
 
 const OTP_TTL_SECONDS = 300;
 const MAX_ATTEMPTS = 5;
@@ -16,27 +16,29 @@ export interface OtpDeliveryResult {
   email: string;
   purpose: OtpPurpose;
   expiresInSeconds: number;
-  delivery: "EMAIL" | "DEMO";
-  // Chỉ trả về ở chế độ demo (chưa cấu hình SMTP) để giảng viên/nhóm test ngay.
-  devOtp?: string;
+  delivery: "EMAIL";
 }
 
 @Injectable()
 export class OtpService {
-  private readonly logger = new Logger("OtpService");
-
   constructor(
     @InjectRepository(OtpCodeEntity)
     private readonly codes: Repository<OtpCodeEntity>,
   ) {}
 
-  // Sinh mã OTP 6 số, lưu hash rồi gửi qua SMTP nếu có cấu hình (nếu không thì in ra log và trả devOtp).
   async send(
     emailValue: unknown,
     purposeValue: unknown,
+    googleSubject?: string,
   ): Promise<OtpDeliveryResult> {
     const email = this.email(emailValue);
-    const purpose = this.purpose(purposeValue);
+    const purpose = googleSubject ? "GOOGLE" : this.purpose(purposeValue);
+    const transport = smtpTransport();
+    if (!transport) throw new ServiceUnavailableException("Chưa cấu hình dịch vụ email.");
+    if (await this.codes.existsBy({
+      email, purpose, createdAt: MoreThan(new Date(Date.now() - 60_000)),
+    })) throw new HttpException("Vui lòng đợi 60 giây trước khi gửi lại mã.", HttpStatus.TOO_MANY_REQUESTS);
+    const id = randomUUID();
     const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
 
     await this.codes.update(
@@ -45,10 +47,10 @@ export class OtpService {
     );
     await this.codes.save(
       this.codes.create({
-        id: randomUUID(),
+        id,
         email,
         purpose,
-        codeHash: this.hash(code),
+        codeHash: this.hash(googleSubject ? googleSubject + ":" + code : code),
         expiresAt: new Date(Date.now() + OTP_TTL_SECONDS * 1000),
         consumedAt: null,
         attempts: 0,
@@ -56,48 +58,28 @@ export class OtpService {
       }),
     );
 
-    const settings = smtpSettings();
-    if (settings) {
-      try {
-        await sendSmtpMail(
-          settings,
-          email,
-          "Mã xác thực XD Manager",
-          this.mailBody(code),
-        );
-        return {
-          email,
-          purpose,
-          expiresInSeconds: OTP_TTL_SECONDS,
-          delivery: "EMAIL",
-        };
-      } catch (error) {
-        this.logger.warn(
-          `Gửi OTP qua SMTP thất bại (${(error as Error).message}); chuyển sang chế độ demo.`,
-        );
-      }
+    try {
+      await transport.sendMail({
+        from: process.env.SMTP_FROM?.trim() || process.env.SMTP_USER,
+        to: email,
+        subject: "Mã xác thực XD Manager",
+        ...this.mailBody(email, purpose, code),
+      });
+    } catch {
+      await this.codes.delete({ id });
+      throw new ServiceUnavailableException("Không gửi được email xác thực. Vui lòng thử lại.");
     }
-
-    this.logger.log(
-      `[OTP DEMO] email=${email} purpose=${purpose} code=${code} (hết hạn sau ${OTP_TTL_SECONDS}s)`,
-    );
-    return {
-      email,
-      purpose,
-      expiresInSeconds: OTP_TTL_SECONDS,
-      delivery: "DEMO",
-      devOtp: code,
-    };
+    return { email, purpose, expiresInSeconds: OTP_TTL_SECONDS, delivery: "EMAIL" };
   }
 
-  // Xác thực mã OTP; đánh dấu đã dùng khi thành công và tăng số lần thử khi sai.
   async verify(
     emailValue: unknown,
     purposeValue: unknown,
     codeValue: unknown,
-  ): Promise<void> {
+    googleSubject?: string,
+  ): Promise<string | undefined> {
     const email = this.email(emailValue);
-    const purpose = this.purpose(purposeValue);
+    const purpose = googleSubject ? "GOOGLE" : this.purpose(purposeValue);
     const code = this.code(codeValue);
     const record = await this.codes.findOne({
       where: { email, purpose, consumedAt: IsNull() },
@@ -107,46 +89,91 @@ export class OtpService {
       throw new BadRequestException(
         "Chưa có mã OTP hợp lệ cho email này. Hãy yêu cầu gửi lại mã.",
       );
-    if (record.expiresAt <= new Date()) {
-      record.consumedAt = new Date();
-      await this.codes.save(record);
+    if (record.expiresAt <= new Date())
       throw new BadRequestException("Mã OTP đã hết hạn. Hãy yêu cầu mã mới.");
-    }
-    if (record.attempts >= MAX_ATTEMPTS) {
-      record.consumedAt = new Date();
-      await this.codes.save(record);
-      throw new BadRequestException(
-        "Mã OTP đã bị khoá do nhập sai quá nhiều lần. Hãy yêu cầu mã mới.",
-      );
-    }
-    if (record.codeHash !== this.hash(code)) {
-      record.attempts += 1;
-      await this.codes.save(record);
+    if (record.attempts >= MAX_ATTEMPTS)
+      throw new BadRequestException("Mã OTP đã bị khoá. Hãy yêu cầu mã mới.");
+
+    const active = {
+      id: record.id, codeHash: record.codeHash, consumedAt: IsNull(),
+      attempts: LessThan(MAX_ATTEMPTS), expiresAt: MoreThan(new Date()),
+    };
+    if (record.codeHash !== this.hash(googleSubject ? googleSubject + ":" + code : code)) {
+      await this.codes.increment(active, "attempts", 1);
       throw new BadRequestException("Mã OTP không đúng.");
     }
-    record.consumedAt = new Date();
-    await this.codes.save(record);
+    // Đổi mã đăng ký thành bằng chứng dùng một lần, giữ nguyên hạn của mã.
+    const proof = purpose === "REGISTER" ? randomUUID() : undefined;
+    const result = await this.codes.update(active, proof
+      ? { codeHash: this.hash([email, code, proof].join(":")) }
+      : { consumedAt: new Date() });
+    if (!result.affected) throw new BadRequestException("Mã OTP không còn hiệu lực.");
+    return proof;
+  }
+
+  async consumeRegistration(manager: EntityManager, email: string, otp: unknown, proof: unknown) {
+    if (typeof proof !== "string" || proof.length !== 36)
+      throw new BadRequestException("Vui lòng xác nhận email trước khi đăng ký.");
+    const result = await manager.getRepository(OtpCodeEntity).update({
+      email, purpose: "REGISTER", consumedAt: IsNull(), expiresAt: MoreThan(new Date()),
+      codeHash: this.hash([email, this.code(otp), proof].join(":")),
+    }, { consumedAt: new Date() });
+    if (!result.affected)
+      throw new BadRequestException("Mã OTP không còn hiệu lực. Hãy xác thực lại email.");
   }
 
   private hash(code: string): string {
     return createHash("sha256").update(code).digest("hex");
   }
 
-  private mailBody(code: string): string {
-    return [
-      "XD Manager - Xác thực hai lớp",
-      "",
-      `Mã OTP của bạn là: ${code}`,
-      `Mã có hiệu lực trong ${Math.round(OTP_TTL_SECONDS / 60)} phút.`,
-      "Nếu bạn không yêu cầu mã này, hãy bỏ qua email.",
-    ].join("\n");
+  private mailBody(email: string, purpose: OtpPurpose, code: string) {
+    const action = {
+      REGISTER: "hoàn tất đăng ký tài khoản",
+      GOOGLE: "xác nhận lần đăng nhập đầu tiên bằng Google",
+      LOGIN: "xác nhận đăng nhập",
+      CHANGE_PASSWORD: "xác nhận thay đổi mật khẩu",
+    }[purpose];
+    const recipient = email.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    const instructions = `Nhập mã dưới đây để ${action} tại XD Manager.`;
+    const expiry = `Mã có hiệu lực trong ${OTP_TTL_SECONDS / 60} phút và chỉ sử dụng một lần.`;
+    const warning = "Không chia sẻ mã này với bất kỳ ai. Nếu bạn không yêu cầu mã, hãy bỏ qua email này.";
+    const text = [
+      "XD Manager", `Xin chào ${email},`, instructions, `Mã OTP của bạn là: ${code}`, expiry, warning,
+    ].join("\n\n");
+    const html = `<!doctype html>
+<html lang="vi">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;background:#09090b;font-family:Arial,sans-serif">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#09090b">
+<tr><td align="center" style="padding:28px 12px">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#111113"
+    style="max-width:520px;background:#111113;border:1px solid #27272a;border-radius:12px;color:#e4e4e7">
+    <tr><td style="padding:28px 24px 20px;font-size:24px;font-weight:700;color:#fb923c">
+      XD Manager
+    </td></tr>
+    <tr><td style="padding:0 24px;font-size:16px;line-height:1.6;word-break:break-word">
+      <p style="margin:0 0 8px">Xin chào <strong>${recipient}</strong>,</p>
+      <p style="margin:0;color:#e4e4e7">${instructions}</p>
+    </td></tr>
+    <tr><td style="padding:22px 18px 16px">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#18181b"
+        style="background:#18181b;border:1px solid #27272a;border-radius:12px">
+        <tr><td align="center" style="padding:18px 0 18px 10px;font-family:monospace;font-size:32px;line-height:42px;font-weight:700;letter-spacing: 10px;color:#fb923c;white-space:nowrap">${code}</td></tr>
+      </table>
+    </td></tr>
+    <tr><td align="center" style="padding:0 24px 22px;color:#e4e4e7;font-size:14px;line-height:1.5">${expiry}</td></tr>
+    <tr><td style="border-top:1px solid #27272a;padding:18px 24px 24px;font-size:13px;line-height:1.6;color:#e4e4e7">${warning}</td></tr>
+  </table>
+</td></tr></table>
+</body></html>`;
+    return { text, html };
   }
 
   private email(value: unknown): string {
     if (typeof value !== "string")
       throw new BadRequestException("Email không hợp lệ.");
     const email = value.trim().toLowerCase();
-    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+    if (/[<>,;:]/.test(email) || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
       throw new BadRequestException("Email không hợp lệ.");
     return email;
   }
@@ -154,7 +181,7 @@ export class OtpService {
   private purpose(value: unknown): OtpPurpose {
     if (
       typeof value !== "string" ||
-      !OTP_PURPOSES.includes(value.trim().toUpperCase() as OtpPurpose)
+      !OTP_PURPOSES.some(purpose => purpose === value.trim().toUpperCase())
     ) {
       throw new BadRequestException(
         "Mục đích xác thực OTP không hợp lệ (REGISTER, LOGIN, CHANGE_PASSWORD).",

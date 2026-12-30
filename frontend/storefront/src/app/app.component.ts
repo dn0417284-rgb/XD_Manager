@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink, RouterLinkActive, RouterOutlet } fr
 import { MaterialArtworkComponent } from '../../../shared/material-artwork.component';
 import { Product } from '../../../shared/api';
 import { CartService } from './core/cart.service';
+import { AvatarService } from './core/avatar.service';
 import { pushRecentSearch } from './core/search-history';
 import { StorefrontApiService } from './core/storefront-api.service';
 import { AuthState } from '../../../shared/auth-state';
@@ -19,11 +20,13 @@ import { NotificationBellComponent } from '../../../shared/notification-bell.com
 })
 export class AppComponent {
   readonly cart = inject(CartService);
+  readonly avatar = inject(AvatarService);
   readonly auth = inject(AuthState);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(StorefrontApiService);
   readonly showChatConsult = signal(false);
+  readonly profileMenuOpen = signal(false);
   readonly suggestions = signal<Product[]>([]);
   readonly showSuggestions = signal(false);
   private suggestTimer: ReturnType<typeof setTimeout> | undefined;
@@ -96,5 +99,6 @@ export class AppComponent {
     this.suggestTimer = setTimeout(() => this.showSuggestions.set(false), 150);
   }
 
-  logout() { this.auth.logout().subscribe(() => void this.router.navigate(['/login'])); }
+  @HostListener('document:click', ['$event']) closeProfileMenu(event: MouseEvent) { if (!(event.target as HTMLElement).closest('.store-profile-menu')) this.profileMenuOpen.set(false); }
+  logout() { this.profileMenuOpen.set(false); this.auth.logout().subscribe(() => void this.router.navigate(['/login'])); }
 }

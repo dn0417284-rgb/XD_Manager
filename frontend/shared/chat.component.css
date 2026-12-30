@@ -207,8 +207,8 @@
 }
 
 .load-older:hover:not(:disabled) {
-  background: #f3f6f7;
-  color: var(--brand);
+  background: #f5f5f4;
+  color: #b84a14;
 }
 
 .message-row {
@@ -592,7 +592,11 @@
 }
 
 .customer-contact-card .composer-footer {
-  margin-top: -.1rem;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
   padding: 0 .25rem;
 }
 
@@ -971,6 +975,7 @@
 .contact-signin-actions a + a { background: #fff; color: #8d3915; }
 .contact-signin-actions a:hover { filter: brightness(.96); }
 .contact-inline-error { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-bottom: 1px solid #f0d6ca; background: #fff8f5; color: #8b3415; padding: .75rem 1rem; font-size: .82rem; }
+.contact-inline-error button:hover:not(:disabled) { background: #f5f5f4; color: #b84a14; box-shadow: none; transform: none; }
 .contact-inline-error button { min-height: 2.2rem; flex: none; background: transparent; color: #8b3415; padding: .35rem .55rem; }
 .customer-contact-card .contact-chat-footnote { margin: 0; padding: .45rem 1rem .75rem; color: #66788a; font-size: .7rem; }
 .contact-page { max-width: 76rem; margin-inline: auto; padding-bottom: 2rem; }
@@ -1103,7 +1108,7 @@
 .thread-heading-copy p { margin: .2rem 0 0; color: #75827f; font-size: .73rem; }
 .thread-status-button { min-height: 2.3rem; border-radius: .6rem; padding: .4rem .65rem; font-size: .7rem; }
 .composer-send { min-height: 2.7rem; border-radius: .7rem; padding-inline: 1rem; font-size: .82rem; }
-.customer-composer .composer-send { margin-top: 0; }
+.customer-composer .composer-send { flex: 0 0 auto; margin-top: 0; }
 .thread-panel,.customer-chat-shell { border-color: #e2e8e4; }
 .message-list { scrollbar-color: #c8d2cd transparent; }
 .composer textarea { border-radius: .8rem; }

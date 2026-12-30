@@ -10,6 +10,7 @@ export interface AuthUser {
   displayName: string;
   roles: AppRole[];
   mustChangePassword: boolean;
+  hasPassword: boolean;
   isActive?: boolean;
 }
 interface AuthPayload { accessToken: string; user: AuthUser; expiresIn: number }
@@ -19,8 +20,7 @@ export interface OtpDelivery {
   email: string;
   purpose: OtpPurpose;
   expiresInSeconds: number;
-  delivery: 'EMAIL' | 'DEMO';
-  devOtp?: string;
+  delivery: 'EMAIL';
 }
 
 @Injectable({ providedIn: 'root' })
@@ -39,30 +39,35 @@ export class AuthState {
       .pipe(tap((response) => this.accept(response.data)));
   }
 
-  register(email: string, password: string, displayName: string, otp?: string) {
-    return this.http.post<ApiEnvelope<AuthPayload>>('/api/v1/auth/register', { email, password, displayName, ...(otp ? { otp } : {}) }, { withCredentials: true })
+  register(email: string, password: string, displayName: string, otp: string, proof: string) {
+    return this.http.post<ApiEnvelope<AuthPayload>>('/api/v1/auth/register', { email, password, displayName, otp, proof }, { withCredentials: true })
       .pipe(tap((response) => this.accept(response.data)));
   }
 
-  // Gửi mã OTP 6 số qua email; nếu hệ thống chưa cấu hình SMTP sẽ trả kèm devOtp để tiện thử nghiệm.
   sendOtp(email: string, purpose: OtpPurpose) {
     return this.http.post<ApiEnvelope<OtpDelivery>>('/api/v1/auth/otp/send', { email, purpose });
   }
 
   // Xác thực mã OTP độc lập (không đăng nhập) để kiểm tra mã trước khi gửi.
   verifyOtp(email: string, purpose: OtpPurpose, code: string) {
-    return this.http.post<ApiEnvelope<{ verified: boolean }>>('/api/v1/auth/otp/verify', { email, purpose, code });
+    return this.http.post<ApiEnvelope<{ verified: boolean; proof?: string }>>('/api/v1/auth/otp/verify', { email, purpose, code });
   }
 
-  // Đăng nhập bằng Google: nhận Google ID Token, tự tạo tài khoản CUSTOMER nếu chưa có.
-  loginWithGoogle(input: { idToken?: string; email?: string; displayName?: string }) {
-    return this.http.post<ApiEnvelope<AuthPayload>>('/api/v1/auth/google', input, { withCredentials: true })
-      .pipe(tap((response) => this.accept(response.data)));
+  loginWithGoogle(input: { idToken: string; otp?: string }) {
+    type GoogleResult = AuthPayload | { requiresOtp: true; email: string };
+    return this.http.post<ApiEnvelope<GoogleResult>>('/api/v1/auth/google', input, { withCredentials: true })
+      .pipe(tap(({ data }) => {
+        if (!('requiresOtp' in data)) this.accept(data);
+      }));
   }
 
-  changePassword(currentPassword: string, newPassword: string, otp?: string) {
-    return this.http.post<ApiEnvelope<{ success: boolean }>>('/api/v1/auth/change-password', { currentPassword, newPassword, ...(otp ? { otp } : {}) })
-      .pipe(tap(() => this.user.update((user) => user ? { ...user, mustChangePassword: false } : user)));
+  changePassword(currentPassword: string | undefined, newPassword: string) {
+    return this.http.post<ApiEnvelope<{ success: true; accessToken: string; hasPassword: true }>>(
+      '/api/v1/auth/change-password', { currentPassword, newPassword }
+    ).pipe(tap(({ data }) => {
+      this.accessToken.set(data.accessToken);
+      this.user.update(user => user ? { ...user, hasPassword: data.hasPassword, mustChangePassword: false } : user);
+    }));
   }
 
   logout() {

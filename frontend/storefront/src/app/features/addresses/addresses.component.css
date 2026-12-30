@@ -1,3 +1,13 @@
+.account-content .add-address {
+  background: #b84a14;
+  border-color: #b84a14;
+  color: #fff;
+}
+
+.account-content .add-address:hover { background: #983b0e; }
+.empty-state { text-align: center; }
+.empty-state .add-address { display: flex; margin-inline: auto; }
+
 .page-heading-row {
   display: flex;
   align-items: center;

@@ -4,6 +4,7 @@ export interface AccessClaims {
   sub: string;
   sid: string;
   ver: number;
+  hasPassword: boolean;
   iat: number;
   exp: number;
 }

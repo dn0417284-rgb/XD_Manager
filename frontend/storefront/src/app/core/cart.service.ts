@@ -18,6 +18,8 @@ export class CartService {
   readonly items = this.entries.asReadonly();
   readonly syncing = signal(false);
   readonly syncError = signal('');
+  readonly toast = signal('');
+  private toastTimer: ReturnType<typeof setTimeout> | undefined;
   readonly count = computed(() => this.items().reduce((sum, item) => sum + item.quantity, 0));
   readonly total = computed(() => this.items().reduce((sum, item) => sum + item.product.price * item.quantity, 0));
 
@@ -71,6 +73,9 @@ export class CartService {
       ? items.map(item => item.product.id === product.id ? { product, quantity: nextQuantity } : item)
       : [...items, { product, quantity: nextQuantity }]);
     this.syncItem(product.id, nextQuantity);
+    this.toast.set(`\u0110\u00e3 th\u00eam ${quantity} s\u1ea3n ph\u1ea9m ${product.name} v\u00e0o gi\u1ecf h\u00e0ng!`);
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => this.toast.set(''), 3000);
   }
 
   setQuantity(id: string, quantity: number) {

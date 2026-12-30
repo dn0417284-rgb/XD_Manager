@@ -173,6 +173,7 @@ export class AccountsService {
       if (!user || !user.roles.some((item) => item.id === "WAREHOUSE"))
         throw new NotFoundException("Không tìm thấy tài khoản kho.");
       user.passwordHash = await hashPassword(temporaryPassword);
+      user.hasPassword = true;
       user.mustChangePassword = true;
       user.authVersion += 1;
       await users.save(user);

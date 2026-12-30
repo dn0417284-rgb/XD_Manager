@@ -43,15 +43,24 @@
           <header class="admin-topbar">
             <div class="admin-topbar-context"><span class="admin-topbar-overline">XD MANAGER <i>/</i> KHÔNG GIAN QUẢN TRỊ</span><strong>{{ currentArea }}</strong></div>
             <div class="admin-topbar-actions">
-              <app-chatbot-widget />
               <app-notification-bell />
-              <div class="admin-topbar-user"><span class="admin-user-avatar" aria-hidden="true">{{ userInitial }}</span><span><strong>{{ auth.user()?.displayName }}</strong><small>{{ roleLabel }}</small></span></div>
-              <span class="admin-topbar-divider" aria-hidden="true"></span>
-              <a class="admin-topbar-logout" routerLink="/change-password">Đổi mật khẩu</a>
-              <button class="admin-topbar-logout" type="button" (click)="logout()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M21 3v18"/></svg><span>Đăng xuất</span></button>
+              <div class="admin-profile-menu">
+                <button class="admin-topbar-user" type="button" (click)="profileMenuOpen.update(v => !v)" [attr.aria-expanded]="profileMenuOpen()">
+                  <span class="admin-user-avatar" aria-hidden="true">{{ userInitial }}</span><span><strong>{{ auth.user()?.displayName }}</strong><small>{{ roleLabel }}</small></span>
+                  <svg class="profile-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </button>
+                @if (profileMenuOpen()) {
+                  <div class="profile-dropdown">
+                    <a routerLink="/profile" (click)="profileMenuOpen.set(false)">Thông tin cá nhân</a>
+                    <a routerLink="/change-password" (click)="profileMenuOpen.set(false)">Đổi mật khẩu</a>
+                    <button type="button" (click)="logout()">Đăng xuất</button>
+                  </div>
+                }
+              </div>
             </div>
           </header>
         }
         <main id="admin-content" class="admin-content mx-auto w-full"><router-outlet /></main>
       </div>
     </div>
+    @if (auth.user()) { <app-chatbot-widget /> }

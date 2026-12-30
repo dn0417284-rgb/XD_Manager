@@ -1,5 +1,6 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
-import { authGuard, roleGuard } from '../../../shared/auth-state';
+import { AuthState, authGuard, roleGuard } from '../../../shared/auth-state';
 
 const tracking = () => import('./features/order-tracking/tracking.component').then(m => m.TrackingComponent);
 
@@ -14,8 +15,9 @@ export const routes: Routes = [
   { path: 'tracking', title: 'Tra cứu đơn · XD Manager', canActivate: [authGuard, roleGuard], data: { roles: ['CUSTOMER'] }, loadComponent: tracking },
   { path: 'login', title: 'Đăng nhập · XD Manager', data: { mode: 'login' }, loadComponent: () => import('../../../shared/auth-page.component').then(m => m.AuthPageComponent) },
   { path: 'register', title: 'Tạo tài khoản · XD Manager', data: { mode: 'register' }, loadComponent: () => import('../../../shared/auth-page.component').then(m => m.AuthPageComponent) },
-  { path: 'change-password', title: 'Đổi mật khẩu · XD Manager', canActivate: [authGuard], loadComponent: () => import('../../../shared/change-password.component').then(m => m.ChangePasswordComponent) },
-  { path: 'account', title: 'Hồ sơ của tôi · XD Manager', canActivate: [authGuard, roleGuard], data: { roles: ['CUSTOMER'] }, loadComponent: () => import('./features/profile/profile.component').then(m => m.ProfileComponent) },
+  { path: 'change-password', title: () => inject(AuthState).user()?.hasPassword === false ? 'Cài đặt mật khẩu · XD Manager' : 'Đổi mật khẩu · XD Manager', canActivate: [authGuard], loadComponent: () => import('../../../shared/change-password.component').then(m => m.ChangePasswordComponent) },
+  { path: 'account', pathMatch: 'full', redirectTo: 'profile' },
+  { path: 'profile', title: 'Hồ sơ của tôi · XD Manager', canActivate: [authGuard, roleGuard], data: { roles: ['CUSTOMER'] }, loadComponent: () => import('./features/profile/profile.component').then(m => m.ProfileComponent) },
   { path: 'addresses', title: 'Địa chỉ nhận hàng · XD Manager', canActivate: [authGuard, roleGuard], data: { roles: ['CUSTOMER'] }, loadComponent: () => import('./features/addresses/addresses.component').then(m => m.AddressesComponent) },
   { path: 'chat', title: 'Liên hệ cửa hàng · XD Manager', loadComponent: () => import('../../../shared/chat.component').then(m => m.ChatComponent) },
   { path: '**', redirectTo: '' },

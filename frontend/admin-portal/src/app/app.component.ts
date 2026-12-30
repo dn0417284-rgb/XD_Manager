@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject } from '@angular/core';
+import { Component, DestroyRef, HostListener, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthState } from '../../../shared/auth-state';
 import { ChatbotWidgetComponent } from '../../../shared/chatbot-widget.component';
@@ -6,6 +6,7 @@ import { NotificationBellComponent } from '../../../shared/notification-bell.com
 import { pages } from './app.routes';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
+import { signal } from '@angular/core';
 
 @Component({
   selector: 'app-root',
@@ -15,6 +16,7 @@ import { filter } from 'rxjs';
 })
 export class AppComponent {
   readonly auth = inject(AuthState);
+  readonly profileMenuOpen = signal(false);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   get operationsPages() {
@@ -32,6 +34,7 @@ export class AppComponent {
 
   get currentArea() {
     const path = this.router.url.split(/[?#]/)[0].replace(/^\//, '');
+    if (path === 'profile') return 'Thông tin cá nhân';
     if (path === 'dashboard') return 'Tổng quan';
     if (path === 'accounts') return this.auth.hasRole('ADMIN') ? 'Tài khoản OWNER' : 'Nhân viên kho';
     if (path === 'chat') return 'Hộp thư khách hàng';
@@ -46,5 +49,6 @@ export class AppComponent {
   }
 
   get userInitial() { return this.auth.user()?.displayName?.slice(0, 1).toUpperCase() ?? 'U'; }
-  logout() { this.auth.logout().subscribe(() => void this.router.navigate(['/login'])); }
+  @HostListener('document:click', ['$event']) closeProfileMenu(event: MouseEvent) { if (!(event.target as HTMLElement).closest('.admin-profile-menu')) this.profileMenuOpen.set(false); }
+  logout() { this.profileMenuOpen.set(false); this.auth.logout().subscribe(() => void this.router.navigate(['/login'])); }
 }

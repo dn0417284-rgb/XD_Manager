@@ -17,8 +17,10 @@
 
         <section class="store-auth-form-panel" aria-label="Tài khoản khách hàng">
           <a class="auth-mobile-brand" routerLink="/" aria-label="XD Manager, trang chủ"><span class="auth-brand-mark">XD.</span><span>XD MANAGER<small>VẬT LIỆU XÂY DỰNG</small></span></a>
-          <app-auth-form [mode]="mode" portal="storefront" />
-          <a class="auth-return-store" routerLink="/">← Quay lại cửa hàng</a>
+          <app-auth-form #authForm [mode]="mode" portal="storefront" />
+          @if (!authForm.googleEmail()) {
+            <a class="auth-return-store" routerLink="/">← Quay lại cửa hàng</a>
+          }
         </section>
       </div>
     </section>

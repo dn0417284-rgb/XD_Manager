@@ -32,6 +32,11 @@ export class ProfilesService {
     }
   }
 
+  async listAdminSummaries(): Promise<Array<{ userId: string; phone: string | null }>> {
+    const rows = await this.customers.find({ select: { userId: true, phone: true } });
+    return rows.map(({ userId, phone }) => ({ userId, phone }));
+  }
+
   getByUserId(userId: string) {
     return this.customers.findOne({ where: { userId, status: 'ACTIVE' } });
   }

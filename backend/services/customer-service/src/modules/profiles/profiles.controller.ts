@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Patch, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, ForbiddenException, Get, Patch, Req, UseGuards } from '@nestjs/common';
 import { CustomerAuthGuard } from '../../auth/customer-auth.guard';
 import { CustomerRoleGuard } from '../../auth/customer-roles.guard';
 import type { CustomerAuthenticatedRequest } from '../../auth/customer-auth.types';
@@ -18,5 +18,18 @@ export class ProfilesController {
   @Patch()
   async updateMine(@Req() request: CustomerAuthenticatedRequest, @Body() body: UpdateCustomerProfileDto) {
     return { data: await this.profiles.update(request.auth!, body) };
+  }
+}
+
+
+@Controller('v1/admin/customers/profiles')
+@UseGuards(CustomerAuthGuard)
+export class AdminCustomerProfilesController {
+  constructor(private readonly profiles: ProfilesService) {}
+
+  @Get()
+  async list(@Req() request: CustomerAuthenticatedRequest) {
+    if (!request.auth?.roles.includes('ADMIN')) throw new ForbiddenException();
+    return { data: await this.profiles.listAdminSummaries() };
   }
 }

@@ -227,6 +227,14 @@ const routes: RouteDefinition[] = [
   },
   {
     method: "GET",
+    path: /^\/v1\/admin\/customers\/profiles$/,
+    service: "customer",
+    port: 3008,
+    authenticated: true,
+    roles: ["ADMIN"],
+  },
+  {
+    method: "GET",
     path: /^\/v1\/customers\/me$/,
     service: "customer",
     port: 3008,

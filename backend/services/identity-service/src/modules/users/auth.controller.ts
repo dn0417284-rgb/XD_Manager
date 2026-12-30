@@ -99,6 +99,7 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
   ) {
     const result = await this.auth.loginWithGoogle(body);
+    if ("requiresOtp" in result) return { data: result };
     setRefreshCookie(response, result.refreshCookie, result.refreshExpiresIn);
     return { data: this.authPayload(result) };
   }
@@ -138,13 +139,13 @@ export class AuthController {
     @Req() request: AuthenticatedRequest,
     @Body() body: ChangePasswordDto,
   ) {
-    await this.auth.changePassword(
+    const accessToken = await this.auth.changePassword(
       request.auth as AuthContext,
       body?.currentPassword,
       body?.newPassword,
       body?.otp,
     );
-    return { data: { success: true } };
+    return { data: { success: true, hasPassword: true, accessToken } };
   }
 
   @Get("me")

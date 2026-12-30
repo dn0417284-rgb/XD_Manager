@@ -1,7 +1,9 @@
+import { OAuth2Client } from "google-auth-library";
 import {
   BadRequestException,
   ConflictException,
   Injectable,
+  ServiceUnavailableException,
   OnModuleInit,
   UnauthorizedException,
 } from "@nestjs/common";
@@ -150,10 +152,8 @@ export class AuthService implements OnModuleInit {
     const email = normalizedEmail(input?.email);
     const displayName = cleanDisplayName(input?.displayName);
     validatePassword(input?.password);
-    if (typeof input?.otp === "string" && input.otp.trim()) {
-      await this.otp.verify(email, "REGISTER", input.otp.trim());
-    }
     return this.dataSource.transaction(async (manager) => {
+      await this.otp.consumeRegistration(manager, email, input.otp, input.proof);
       const users = manager.getRepository(UserEntity);
       if (await users.findOne({ where: { email } }))
         throw new ConflictException("Email này đã được sử dụng.");
@@ -200,6 +200,7 @@ export class AuthService implements OnModuleInit {
     if (
       !user ||
       !user.isActive ||
+      !user.hasPassword ||
       !(await verifyPassword(input.password, user.passwordHash))
     ) {
       await this.audit(null, "IDENTITY_LOGIN", user?.id ?? null, "FAILED");
@@ -214,9 +215,16 @@ export class AuthService implements OnModuleInit {
     });
   }
 
-  // Đăng nhập/đăng ký bằng Google: xác minh ID token (hoặc chế độ demo) rồi tự tạo tài khoản CUSTOMER.
-  async loginWithGoogle(input: GoogleLoginDto): Promise<AuthResult> {
+  // Đăng nhập/đăng ký bằng Google: xác minh ID token rồi tự tạo tài khoản CUSTOMER.
+  async loginWithGoogle(input: GoogleLoginDto): Promise<AuthResult | { requiresOtp: true; email: string }> {
     const profile = await this.resolveGoogleProfile(input);
+    if (input.otp === undefined && !await this.users.existsBy({ email: profile.email })) {
+      await this.otp.send(profile.email, "GOOGLE", profile.subject);
+      return { requiresOtp: true, email: profile.email };
+    }
+    // Verify outside the account transaction so rejected attempts remain counted.
+    if (input.otp !== undefined)
+      await this.otp.verify(profile.email, "GOOGLE", input.otp, profile.subject);
     return this.dataSource.transaction(async (manager) => {
       const users = manager.getRepository(UserEntity);
       const existing = await users.findOne({
@@ -235,6 +243,7 @@ export class AuthService implements OnModuleInit {
         );
         return this.createSession(manager, existing, null);
       }
+      if (input.otp === undefined) throw new BadRequestException("Hãy xác thực lại email Google.");
       const role = await manager
         .getRepository(RoleEntity)
         .findOne({ where: { id: "CUSTOMER" } });
@@ -245,6 +254,7 @@ export class AuthService implements OnModuleInit {
       const user = users.create({
         id: randomUUID(),
         email: profile.email,
+        hasPassword: false,
         // Tài khoản Google dùng mật khẩu ngẫu nhiên vì xác thực qua Google.
         passwordHash: await hashPassword(randomBytes(32).toString("base64url")),
         displayName: profile.displayName,
@@ -265,60 +275,20 @@ export class AuthService implements OnModuleInit {
     });
   }
 
-  private async resolveGoogleProfile(
-    input: GoogleLoginDto,
-  ): Promise<{ email: string; displayName: string }> {
-    const idToken =
-      typeof input?.idToken === "string" ? input.idToken.trim() : "";
-    if (idToken) {
-      const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
-      const url = new URL("https://oauth2.googleapis.com/tokeninfo");
-      url.searchParams.set("id_token", idToken);
-      const response = await fetch(url, {
-        signal: AbortSignal.timeout(8000),
-      }).catch(() => null);
-      if (!response || !response.ok)
-        throw new UnauthorizedException(
-          "Không xác minh được Google ID Token.",
-        );
-      const payload = (await response
-        .json()
-        .catch(() => null)) as Record<string, unknown> | null;
-      if (!payload) throw new UnauthorizedException("Google trả dữ liệu không hợp lệ.");
-      if (clientId && payload.aud !== clientId)
-        throw new UnauthorizedException(
-          "Google ID Token không thuộc ứng dụng này.",
-        );
-      const emailValue = typeof payload.email === "string" ? payload.email : "";
-      const verified =
-        payload.email_verified === true || payload.email_verified === "true";
-      if (!emailValue || !verified)
-        throw new UnauthorizedException(
-          "Tài khoản Google chưa xác minh email.",
-        );
-      const name =
-        typeof payload.name === "string" && payload.name.trim()
-          ? payload.name
-          : emailValue.split("@")[0];
-      return {
-        email: normalizedEmail(emailValue),
-        displayName: cleanDisplayName(name),
-      };
-    }
+  private readonly google = new OAuth2Client();
 
-    if (process.env.GOOGLE_CLIENT_ID?.trim()) {
-      throw new BadRequestException(
-        "Thiếu Google ID Token. Hãy đăng nhập bằng Google trên giao diện.",
-      );
-    }
-    // Chế độ demo khi chưa cấu hình GOOGLE_CLIENT_ID: cho phép đăng nhập bằng email Google.
-    const email = normalizedEmail(input?.email);
-    const displayName = cleanDisplayName(
-      typeof input?.displayName === "string" && input.displayName.trim()
-        ? input.displayName
-        : email.split("@")[0],
-    );
-    return { email, displayName };
+  private async resolveGoogleProfile(input: GoogleLoginDto) {
+    const audience = process.env.GOOGLE_CLIENT_ID?.trim();
+    if (!audience) throw new ServiceUnavailableException("Chưa cấu hình đăng nhập Google.");
+    if (typeof input?.idToken !== "string" || !input.idToken.trim())
+      throw new BadRequestException("Thiếu Google ID Token.");
+    const ticket = await this.google.verifyIdToken({ idToken: input.idToken, audience })
+      .catch(() => { throw new UnauthorizedException("Không xác minh được Google ID Token."); });
+    const payload = ticket.getPayload();
+    if (!payload?.sub || !payload.email_verified || !payload.email)
+      throw new UnauthorizedException("Tài khoản Google chưa xác minh email.");
+    const email = normalizedEmail(payload.email);
+    return { subject: payload.sub, email, displayName: cleanDisplayName(payload.name?.trim() || email.split("@")[0]) };
   }
 
   async refresh(cookieValue: string): Promise<AuthResult> {
@@ -382,14 +352,12 @@ export class AuthService implements OnModuleInit {
 
   async changePassword(
     auth: AuthContext,
-    currentPassword: string,
+    currentPassword: string | undefined,
     newPassword: string,
     otp?: string,
-  ): Promise<void> {
+  ): Promise<string> {
     validatePassword(newPassword);
-    if (typeof currentPassword !== "string" || currentPassword.length > 128)
-      throw new UnauthorizedException("Mật khẩu hiện tại không đúng.");
-    await this.dataSource.transaction(async (manager) => {
+    return this.dataSource.transaction(async (manager) => {
       const userRepo = manager.getRepository(UserEntity);
       const user = await userRepo
         .createQueryBuilder("user")
@@ -397,12 +365,15 @@ export class AuthService implements OnModuleInit {
         .setLock("pessimistic_write")
         .where("user.id = :id", { id: auth.userId })
         .getOne();
-      if (!user || !(await verifyPassword(currentPassword, user.passwordHash)))
-        throw new UnauthorizedException("Mật khẩu hiện tại không đúng.");
+      if (!user?.isActive) throw new UnauthorizedException();
+      if (user.hasPassword && (typeof currentPassword !== "string" ||
+          currentPassword.length > 128 || !(await verifyPassword(currentPassword, user.passwordHash))))
+        throw new BadRequestException("Mật khẩu hiện tại không đúng.");
       if (typeof otp === "string" && otp.trim()) {
         await this.otp.verify(user.email, "CHANGE_PASSWORD", otp.trim());
       }
       user.passwordHash = await hashPassword(newPassword);
+      user.hasPassword = true;
       user.mustChangePassword = false;
       await userRepo.save(user);
       await manager
@@ -422,6 +393,7 @@ export class AuthService implements OnModuleInit {
         "SUCCESS",
         manager,
       );
+      return this.issueAccessToken(user, auth.sessionId);
     });
   }
 
@@ -458,6 +430,7 @@ export class AuthService implements OnModuleInit {
     roles: string[];
     sessionId: string;
     displayName: string;
+    hasPassword: boolean;
     mustChangePassword: boolean;
   }> {
     const claims = verifyAccessToken(token);
@@ -485,6 +458,7 @@ export class AuthService implements OnModuleInit {
       roles: user.roles.map((role) => role.id),
       sessionId: session.id,
       displayName: user.displayName,
+      hasPassword: user.hasPassword,
       mustChangePassword: user.mustChangePassword,
     };
   }
@@ -495,6 +469,7 @@ export class AuthService implements OnModuleInit {
       email: user.email,
       displayName: user.displayName,
       isActive: user.isActive,
+      hasPassword: user.hasPassword,
       mustChangePassword: user.mustChangePassword,
       roles: user.roles?.map((role) => role.id) ?? [],
     };
@@ -518,21 +493,22 @@ export class AuthService implements OnModuleInit {
       authVersion: user.authVersion,
     });
     await manager.getRepository(SessionEntity).save(session);
-    const claims: AccessClaims = {
-      sub: user.id,
-      sid: id,
-      ver: user.authVersion,
-      iat: now,
-      exp: now + this.accessTtl,
-    };
-    accessTokenSecret();
     return {
-      accessToken: signAccessToken(claims),
+      accessToken: this.issueAccessToken(user, id),
       expiresIn: this.accessTtl,
       refreshExpiresIn: this.refreshTtl,
       refreshCookie,
       user: this.publicUser(user),
     };
+  }
+
+  private issueAccessToken(user: UserEntity, sid: string): string {
+    const iat = Math.floor(Date.now() / 1000);
+    const claims: AccessClaims = {
+      sub: user.id, sid, ver: user.authVersion, hasPassword: user.hasPassword,
+      iat, exp: iat + this.accessTtl,
+    };
+    return signAccessToken(claims);
   }
 
   async audit(

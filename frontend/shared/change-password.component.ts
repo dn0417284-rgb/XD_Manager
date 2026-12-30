@@ -1,7 +1,8 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { AuthState, OtpDelivery, apiErrorMessage } from './auth-state';
+import { AuthState, apiErrorMessage } from './auth-state';
+import { forgetLogin, recalledLogin } from './remember-login';
 
 @Component({
   standalone: true,
@@ -10,51 +11,46 @@ import { AuthState, OtpDelivery, apiErrorMessage } from './auth-state';
   styleUrl: './change-password.component.css',
 })
 export class ChangePasswordComponent {
-  private readonly auth = inject(AuthState); private readonly router = inject(Router);
-  readonly busy = signal(false); readonly success = signal(false); readonly error = signal('');
-  readonly otpEnabled = signal(false); readonly otpCode = signal(''); readonly otpSending = signal(false);
-  readonly otpDelivery = signal<OtpDelivery | null>(null); readonly otpNote = signal('');
-  currentPassword = ''; newPassword = ''; confirmPassword = '';
-
-  // Bật/tắt lớp xác thực OTP khi đổi mật khẩu.
-  toggleOtp() {
-    const next = !this.otpEnabled();
-    this.otpEnabled.set(next);
-    this.otpCode.set('');
-    this.otpDelivery.set(null);
-    this.otpNote.set('');
-  }
-
-  // Gửi mã OTP tới email tài khoản đang đăng nhập.
-  sendOtp() {
-    const email = this.auth.user()?.email;
-    if (!email) return;
-    this.error.set(''); this.otpSending.set(true); this.otpNote.set('');
-    this.auth.sendOtp(email, 'CHANGE_PASSWORD').subscribe({
-      next: (response) => {
-        this.otpSending.set(false);
-        this.otpDelivery.set(response.data);
-        this.otpNote.set(response.data.delivery === 'DEMO'
-          ? 'Chế độ thử nghiệm: máy chủ chưa cấu hình SMTP nên mã hiển thị ngay bên dưới.'
-          : `Đã gửi mã OTP tới ${response.data.email}.`);
-      },
-      error: (error: unknown) => { this.otpSending.set(false); this.error.set(apiErrorMessage(error, 'Không gửi được mã OTP. Hãy thử lại.')); },
-    });
-  }
+  private readonly auth = inject(AuthState);
+  private readonly router = inject(Router);
+  readonly setup = computed(() => this.auth.user()?.hasPassword === false);
+  readonly busy = signal(false);
+  readonly error = signal('');
+  readonly fields = [
+    { key: 'current', label: 'Mật khẩu hiện tại' },
+    { key: 'next', label: 'Mật khẩu mới' },
+    { key: 'repeat', label: 'Nhập lại mật khẩu mới' },
+  ] as const;
+  readonly visible = { current: false, next: false, repeat: false };
+  readonly passwords = { current: '', next: '', repeat: '' };
+  readonly checks = [
+    { label: 'Từ 8 đến 128 ký tự (bắt buộc)', pattern: /^.{8,128}$/ },
+    { label: 'Có chữ hoa và chữ thường', pattern: /(?=.*\p{Lu})(?=.*\p{Ll})/u },
+    { label: 'Có chữ số', pattern: /[0-9]/ },
+    { label: 'Có ký tự đặc biệt', pattern: /[^\p{L}\p{N}\s]/u },
+  ];
 
   submit() {
-    this.error.set(''); this.busy.set(true);
-    const otp = this.otpEnabled() && this.otpCode().trim() ? this.otpCode().trim() : undefined;
-    this.auth.changePassword(this.currentPassword, this.newPassword, otp).subscribe({
+    const { current, next, repeat } = this.passwords;
+    if (this.busy() || next !== repeat || !this.checks[0].pattern.test(next)) return;
+    this.error.set('');
+    this.busy.set(true);
+    const email = this.auth.user()?.email.toLowerCase();
+    this.auth.changePassword(this.setup() ? undefined : current, next).subscribe({
       next: () => {
-        this.busy.set(false); this.success.set(true);
+        void recalledLogin().then(saved => {
+          if (saved && saved.email.toLowerCase() === email) forgetLogin();
+        }).catch(() => undefined);
         const destination = this.auth.hasRole('OWNER') ? '/chat'
           : this.auth.hasRole('ADMIN') ? '/accounts'
           : this.auth.hasRole('WAREHOUSE') ? '/dashboard'
           : '/account';
         void this.router.navigateByUrl(destination);
       },
-      error: (error: unknown) => { this.busy.set(false); this.error.set(apiErrorMessage(error, 'Không đổi được mật khẩu. Hãy kiểm tra mật khẩu hiện tại.')); },
+      error: (error: unknown) => {
+        this.busy.set(false);
+        this.error.set(apiErrorMessage(error, 'Không lưu được mật khẩu. Vui lòng thử lại.'));
+      },
     });
   }
 }

@@ -726,3 +726,5 @@
 }
 
 :host { display: block; }
+
+.admin-topbar-user { display:flex; align-items:center; gap:.55rem; border:0; background:transparent; cursor:pointer; text-align:left; padding:.25rem; }

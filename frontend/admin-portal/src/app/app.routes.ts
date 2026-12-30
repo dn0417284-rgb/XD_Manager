@@ -51,6 +51,7 @@ export const pages: Page[] = [
 
 export const routes: Routes = [
   { path: 'login', title: 'Đăng nhập quản trị · XD Manager', loadComponent: () => import('./features/auth/admin-login.component').then(m => m.AdminLoginComponent) },
+  { path: 'profile', title: 'Thông tin cá nhân · XD Manager', canActivate: [authGuard, adminPortalGuard], loadComponent: () => import('./features/profile/profile.component').then(m => m.ProfileComponent) },
   { path: 'change-password', title: 'Đổi mật khẩu · XD Manager', canActivate: [authGuard, adminPortalGuard], data: { appMode: 'admin' }, loadComponent: () => import('../../../shared/change-password.component').then(m => m.ChangePasswordComponent) },
   { path: 'dashboard', title: 'Tổng quan · XD Manager', canActivate: [authGuard, adminPortalGuard, roleGuard], data: { roles: ['ADMIN', 'OWNER', 'WAREHOUSE'] }, loadComponent: () => import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent) },
   { path: 'accounts', title: 'Quản lý tài khoản · XD Manager', canActivate: [authGuard, adminPortalGuard, roleGuard], data: { roles: ['ADMIN', 'OWNER'] }, loadComponent: () => import('./features/accounts/accounts.component').then(m => m.AccountsComponent) },

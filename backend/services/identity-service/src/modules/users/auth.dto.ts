@@ -2,8 +2,8 @@ export interface RegisterDto {
   email: string;
   password: string;
   displayName: string;
-  // Mã OTP tuỳ chọn cho lớp xác thực thứ hai khi đăng ký.
-  otp?: string;
+  otp: string;
+  proof: string;
 }
 
 export interface LoginDto {
@@ -14,18 +14,15 @@ export interface LoginDto {
 }
 
 export interface ChangePasswordDto {
-  currentPassword: string;
+  currentPassword?: string;
   newPassword: string;
   // Mã OTP tuỳ chọn để xác nhận đổi mật khẩu an toàn.
   otp?: string;
 }
 
 export interface GoogleLoginDto {
-  // Google ID token (credential) khi GOOGLE_CLIENT_ID đã được cấu hình.
-  idToken?: string;
-  // Chế độ demo khi chưa cấu hình Google: cho phép truyền email trực tiếp.
-  email?: string;
-  displayName?: string;
+  idToken: string;
+  otp?: string;
 }
 
 export interface UpdateMeDto {

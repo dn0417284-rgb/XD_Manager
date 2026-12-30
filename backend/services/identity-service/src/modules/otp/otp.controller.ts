@@ -16,7 +16,6 @@ interface OtpVerifyDto {
 export class OtpController {
   constructor(private readonly otp: OtpService) {}
 
-  // Gửi mã OTP 6 số tới email; trả kèm devOtp khi chưa cấu hình SMTP (chế độ demo).
   @Post("send")
   @HttpCode(HttpStatus.OK)
   async send(@Body() body: OtpSendDto): Promise<{ data: OtpDeliveryResult }> {
@@ -28,8 +27,8 @@ export class OtpController {
   @HttpCode(HttpStatus.OK)
   async verify(
     @Body() body: OtpVerifyDto,
-  ): Promise<{ data: { verified: true } }> {
-    await this.otp.verify(body?.email, body?.purpose, body?.code);
-    return { data: { verified: true } };
+  ): Promise<{ data: { verified: true; proof?: string } }> {
+    const proof = await this.otp.verify(body?.email, body?.purpose, body?.code);
+    return { data: { verified: true, proof } };
   }
 }

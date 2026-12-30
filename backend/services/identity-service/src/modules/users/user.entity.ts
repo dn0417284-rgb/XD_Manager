@@ -24,6 +24,9 @@ export class UserEntity {
   })
   passwordHash!: string;
 
+  @Column({ name: "has_password", type: "boolean", default: true })
+  hasPassword!: boolean;
+
   @Column({ name: "display_name", type: "varchar", length: 120 })
   displayName!: string;
 

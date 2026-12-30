@@ -138,14 +138,6 @@
   box-shadow: none;
 }
 
-#search .search-icon {
-  width: 1.25rem;
-  height: 1.25rem;
-  flex: none;
-  margin-left: .65rem;
-  color: var(--muted);
-}
-
 .store-search input::placeholder {
   color: inherit;
   opacity: 1;
@@ -262,7 +254,10 @@
   text-decoration: none;
 }
 
-.store-account span:last-child {
+.store-account-info {
+  min-width: 0;
+  text-align: left;
+  white-space: nowrap;
   display: grid;
   gap: .1rem;
 }
@@ -690,15 +685,6 @@
 
 @media (min-width: 1001px) {
 
-  .store-search .search-icon {
-    width: 1.2rem;
-    height: 1.2rem;
-    color: #526875;
-  }
-}
-
-@media (min-width: 1001px) {
-
   .store-search button {
     min-height: 2.65rem;
     border-radius: .6rem;
@@ -718,7 +704,7 @@
   .store-chat-end-cta {
     position: fixed;
     z-index: 30;
-    right: max(1.5rem, calc((100vw - 80rem) / 2 + 1.25rem));
+    right: max(calc(24px + 4.5rem), calc((100vw - 80rem) / 2 + 1.25rem));
     bottom: 1.5rem;
     display: flex;
     width: min(23rem, calc(100vw - 3rem));
@@ -861,7 +847,13 @@ nav a.active::after, .tab.active::after {
 .store-search input { padding-left: .8rem; }
 .store-search-submit { width: 2.55rem; min-width: 2.55rem !important; border: 0 !important; border-radius: .6rem !important; background: var(--action) !important; color: #fff !important; padding: .35rem !important; }
 .store-search-submit:hover:not(:disabled) { background: var(--action-hover) !important; color: #fff !important; box-shadow: none !important; }
-.store-search-submit .search-icon { width: 1.1rem; height: 1.1rem; }
+.store-search-submit .search-icon {
+  display: block;
+  width: 1.375rem;
+  height: 1.375rem;
+  color: #fff;
+  stroke-width: 2.25;
+}
 
 .store-user { gap: 1rem; }
 .store-account-cluster { gap: .55rem; }
@@ -906,7 +898,6 @@ nav a.active::after, .tab.active::after {
   .store-shell .site-brand small { font-size: .53rem; }
   .store-user { gap: .45rem; }
   .store-account-cluster { gap: .2rem; }
-  .store-account>span:last-child,
   .store-header-logout { display: none; }
   .store-cart-link { min-height: 2.45rem; gap: .25rem; padding: .35rem .5rem; }
   .store-cart-link>span:not(.nav-count) { display: none; }
@@ -971,3 +962,25 @@ nav a.active::after, .tab.active::after {
 .store-suggest-info small { color: #79868a; font-size: .72rem; }
 .store-suggest-price { flex: none; color: #a94b25; font-size: .82rem; font-weight: 720; font-variant-numeric: tabular-nums; }
 
+
+@media (min-width: 1001px) { .site-header { grid-template-columns: auto minmax(0, 1fr) auto; } }
+.store-search { border-radius:999px; background:#f7f8f6; padding:.25rem .4rem .25rem .8rem; }
+.store-search-submit { display:grid; width:2.45rem; min-width:2.45rem!important; height:2.45rem; place-items:center; border-radius:50%; padding:0!important; }
+.store-user { gap:.75rem; }
+.store-account { border:0; background:transparent; cursor:pointer; padding:.2rem; }
+.store-account small { font-size:.65rem; }
+.store-avatar { flex-shrink: 0; overflow: hidden; }
+.store-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.store-nav { justify-content:center; }
+.store-nav-categories { display:none!important; }
+.store-nav-links { flex:none; justify-content:center; gap:.65rem; }
+.cart-toast { position:fixed; z-index:1100; top:1.25rem; right:1.25rem; max-width:min(26rem,calc(100vw - 2rem)); border:1px solid #d9e6dc; border-left:4px solid #a94b25; border-radius:.75rem; background:#fff; padding:.85rem 1rem; color:#29434a; box-shadow:0 12px 30px rgb(24 55 68 / 16%); font-size:.88rem; }
+@media(max-width:900px) { .site-header { grid-template-columns:minmax(0,1fr) auto; gap:.7rem; } .store-account strong { max-width:6.5rem; } }
+@media(max-width:680px) { .store-search-field { grid-row:2; grid-column:1/-1; } .store-header { } .store-nav-links { gap:.15rem; } .store-nav a { padding-inline:.45rem; font-size:.78rem; } .store-account strong { max-width:5rem; } }
+
+@media (max-width: 540px) {
+  .site-header .site-brand > span:last-child { display: none; }
+  .store-user { gap: .35rem; }
+  .store-account { gap: .3rem; }
+  .store-account strong { max-width: 4.5rem; }
+}
