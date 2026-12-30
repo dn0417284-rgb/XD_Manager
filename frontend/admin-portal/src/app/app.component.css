@@ -5,7 +5,7 @@
   gap: .5rem;
   border-radius: .65rem;
   padding: .55rem .72rem;
-  color: #43535d;
+  color: #E5E7EB;
   text-decoration: none;
   font-size: .88rem;
   font-weight: 580;
@@ -25,14 +25,14 @@
   height: 100vh;
   flex-direction: column;
   gap: 1.7rem;
-  background: var(--brand);
+  background: #111315;
   padding: 1.25rem .9rem;
-  color: #f7fafb;
+  color: #E5E7EB;
 }
 
 .admin-caption {
   margin: .25rem .7rem .5rem;
-  color: #b6c8cf;
+  color: #8B949E;
   font-size: .7rem;
   font-weight: 700;
   letter-spacing: .12em;
@@ -46,12 +46,12 @@
 
 .admin-nav a {
   justify-content: flex-start;
-  color: #d1dce0;
+  color: #E5E7EB;
   font-size: .86rem;
 }
 
 .admin-nav a:hover {
-  background: rgb(255 255 255 / 9%);
+  background: #1C2023;
   color: #fff;
 }
 
@@ -146,8 +146,8 @@
   flex-direction: column;
   gap: 0;
   overflow: hidden;
-  border-right: 1px solid rgb(255 255 255 / 7%);
-  background: linear-gradient(180deg, #162d3b 0%, #132a37 100%);
+  border-right: 1px solid #303438;
+  background: #111315;
   padding: 1.15rem .8rem .85rem;
 }
 
@@ -157,7 +157,8 @@
   align-items: center;
   gap: .75rem;
   padding: 0 .55rem .95rem;
-  border-bottom: 1px solid rgb(255 255 255 / 12%);
+  border-bottom: 1px solid #303438;
+  background: #0B0D0E;
   color: #fff;
   text-decoration: none;
 }
@@ -192,7 +193,7 @@
 }
 
 .admin-brand-copy small {
-  color: #a9bdc5;
+  color: #8B949E;
   font-size: .61rem;
   font-weight: 650;
   letter-spacing: .12em;
@@ -215,7 +216,7 @@
 
 .admin-nav .admin-caption {
   margin: 1.1rem .65rem .4rem;
-  color: #90a8b1;
+  color: #8B949E;
   font-size: .6rem;
   font-weight: 760;
   letter-spacing: .13em;
@@ -237,7 +238,7 @@
   border-radius: .58rem;
   background: transparent;
   padding: .45rem .65rem;
-  color: #c3d0d5;
+  color: #E5E7EB;
   font-size: .79rem;
   font-weight: 570;
   text-decoration: none;
@@ -245,9 +246,20 @@
 }
 
 .admin-nav .admin-nav-link:hover {
-  border-color: rgb(255 255 255 / 8%);
-  background: rgb(255 255 255 / 6%);
+  border-color: #303438;
+  background: #1C2023;
   color: #fff;
+}
+
+.admin-nav .admin-nav-link.active {
+  border-color: #303438;
+  background: #25282B;
+  color: #E5E7EB;
+  box-shadow: inset 2px 0 #F97316;
+}
+
+.admin-nav-link.active .admin-nav-icon {
+  color: #A1A1AA;
 }
 
 .admin-nav-icon {
@@ -256,7 +268,7 @@
   height: 1.75rem;
   place-items: center;
   border-radius: .45rem;
-  color: #91aab3;
+  color: #A1A1AA;
 }
 
 .admin-nav-icon svg {
@@ -269,7 +281,8 @@
   min-height: 3.7rem;
   align-items: center;
   gap: .65rem;
-  border-top: 1px solid rgb(255 255 255 / 12%);
+  border-top: 1px solid #303438;
+  background: #0B0D0E;
   padding: .75rem .5rem .05rem;
 }
 
@@ -284,14 +297,14 @@
 }
 
 .admin-sidebar-footer strong {
-  color: #e6eef0;
+  color: #E5E7EB;
   font-size: .72rem;
   font-weight: 670;
 }
 
 .admin-sidebar-footer small {
   margin-top: .14rem;
-  color: #91a8b0;
+  color: #8B949E;
   font-size: .63rem;
 }
 
