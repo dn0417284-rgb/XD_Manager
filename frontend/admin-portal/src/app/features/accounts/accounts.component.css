@@ -257,7 +257,12 @@
   padding: .75rem .9rem;
 }
 
+.admin-accounts-page .account-table :is(th, td):last-child {
+  text-align: center;
+}
+
 .admin-accounts-page .account-table .table-actions {
+  justify-content: center;
   flex-wrap: nowrap;
 }
 
@@ -436,7 +441,7 @@
 
   .admin-accounts-page.account-owner-view .account-table .table-actions {
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
     gap: .3rem;
   }
 }

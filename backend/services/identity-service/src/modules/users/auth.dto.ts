@@ -26,7 +26,8 @@ export interface GoogleLoginDto {
 }
 
 export interface UpdateMeDto {
-  displayName: string;
+  displayName?: string;
+  avatar?: string;
 }
 
 export interface CreateManagedUserDto {

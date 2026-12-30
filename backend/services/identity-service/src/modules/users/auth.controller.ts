@@ -162,10 +162,7 @@ export class AuthController {
     @Body() body: UpdateMeDto,
   ) {
     return {
-      data: await this.auth.updateDisplayName(
-        request.auth as AuthContext,
-        body?.displayName,
-      ),
+      data: await this.auth.updateProfile(request.auth as AuthContext, body),
     };
   }
 

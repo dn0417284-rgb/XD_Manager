@@ -30,6 +30,9 @@ export class UserEntity {
   @Column({ name: "display_name", type: "varchar", length: 120 })
   displayName!: string;
 
+  @Column({ type: "mediumtext", nullable: true, select: false })
+  avatar!: string | null;
+
   @Column({ name: "is_active", type: "boolean", default: true })
   isActive!: boolean;
 

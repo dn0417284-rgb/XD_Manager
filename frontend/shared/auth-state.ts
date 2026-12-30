@@ -8,6 +8,7 @@ export interface AuthUser {
   id: string;
   email: string;
   displayName: string;
+  avatar?: string | null;
   roles: AppRole[];
   mustChangePassword: boolean;
   hasPassword: boolean;

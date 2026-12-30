@@ -10,6 +10,7 @@ import { IdentityBaseline1764000000000 } from './migrations/1764000000000-Identi
 import { OtpCodes1771000000000 } from './migrations/1771000000000-OtpCodes';
 
 import { HasPassword1798000000000 } from './migrations/1798000000000-HasPassword';
+import { UserAvatar1799000000000 } from './migrations/1799000000000-UserAvatar';
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error('DATABASE_URL is required for identity migrations.');
@@ -18,7 +19,7 @@ export default new DataSource({
   type: 'mysql',
   ...mysqlOptions(url),
   entities: [UserEntity, RoleEntity, SessionEntity, AuditLogEntity, OtpCodeEntity],
-  migrations: [IdentityBaseline1764000000000, OtpCodes1771000000000, HasPassword1798000000000],
+  migrations: [IdentityBaseline1764000000000, OtpCodes1771000000000, HasPassword1798000000000, UserAvatar1799000000000],
   synchronize: false,
   migrationsRun: false,
   migrationsTableName: 'typeorm_migrations',

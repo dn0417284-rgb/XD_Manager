@@ -18,7 +18,7 @@ import { RoleEntity } from "../roles/role.entity";
 import { SessionEntity } from "../sessions/session.entity";
 import { AuditLogEntity } from "./audit-log.entity";
 import type { AuthContext, AccessClaims } from "./auth.types";
-import type { GoogleLoginDto, LoginDto, RegisterDto } from "./auth.dto";
+import type { GoogleLoginDto, LoginDto, RegisterDto, UpdateMeDto } from "./auth.dto";
 import { OtpService } from "../otp/otp.service";
 import { PublicServiceUnavailableException } from "../../../../../shared/http-exception.filter";
 import {
@@ -31,6 +31,29 @@ import { UserEntity } from "./user.entity";
 
 const ACCESS_TTL_SECONDS = 15 * 60;
 const REFRESH_TTL_SECONDS = 7 * 24 * 60 * 60;
+
+// Only load the image for the user's own profile and session responses.
+function profileQuery(users: Repository<UserEntity>) {
+  return users.createQueryBuilder("user")
+    .addSelect("user.avatar")
+    .leftJoinAndSelect("user.roles", "role");
+}
+
+function cleanAvatar(value: unknown): string {
+  const prefix = "data:image/webp;base64,";
+  if (typeof value === "string" && value.length <= 96000 && value.startsWith(prefix)) {
+    const encoded = value.slice(prefix.length);
+    const bytes = Buffer.from(encoded, "base64");
+    if (
+      bytes.length >= 30 && bytes.toString("base64") === encoded &&
+      bytes.toString("latin1", 0, 4) === "RIFF" &&
+      bytes.readUInt32LE(4) === bytes.length - 8 &&
+      bytes.toString("latin1", 8, 12) === "WEBP" &&
+      ["VP8 ", "VP8L", "VP8X"].includes(bytes.toString("latin1", 12, 16))
+    ) return value;
+  }
+  throw new BadRequestException("Ảnh đại diện không hợp lệ hoặc quá lớn.");
+}
 
 export interface AuthResult {
   accessToken: string;
@@ -191,10 +214,8 @@ export class AuthService implements OnModuleInit {
     const email = normalizedEmail(input?.email);
     if (typeof input?.password !== "string" || input.password.length > 128)
       throw new UnauthorizedException("Email hoặc mật khẩu không đúng.");
-    const user = await this.users
-      .createQueryBuilder("user")
+    const user = await profileQuery(this.users)
       .addSelect("user.passwordHash")
-      .leftJoinAndSelect("user.roles", "role")
       .where("user.email = :email", { email })
       .getOne();
     if (
@@ -227,10 +248,9 @@ export class AuthService implements OnModuleInit {
       await this.otp.verify(profile.email, "GOOGLE", input.otp, profile.subject);
     return this.dataSource.transaction(async (manager) => {
       const users = manager.getRepository(UserEntity);
-      const existing = await users.findOne({
-        where: { email: profile.email },
-        relations: { roles: true },
-      });
+      const existing = await profileQuery(users)
+        .where("user.email = :email", { email: profile.email })
+        .getOne();
       if (existing) {
         if (!existing.isActive)
           throw new UnauthorizedException("Tài khoản đã bị khoá.");
@@ -313,12 +333,9 @@ export class AuthService implements OnModuleInit {
           "Refresh session không hợp lệ hoặc đã hết hạn.",
         );
       }
-      const user = await manager
-        .getRepository(UserEntity)
-        .findOne({
-          where: { id: previous.userId },
-          relations: { roles: true },
-        });
+      const user = await profileQuery(manager.getRepository(UserEntity))
+        .where("user.id = :id", { id: previous.userId })
+        .getOne();
       if (
         !user ||
         !user.isActive ||
@@ -397,28 +414,25 @@ export class AuthService implements OnModuleInit {
     });
   }
 
-  async updateDisplayName(
+  async updateProfile(
     auth: AuthContext,
-    value: unknown,
+    input: UpdateMeDto,
   ): Promise<Record<string, unknown>> {
-    const displayName = cleanDisplayName(value);
-    await this.users.update(
-      { id: auth.userId, isActive: true },
-      { displayName },
-    );
-    const user = await this.users.findOne({
-      where: { id: auth.userId },
-      relations: { roles: true },
-    });
-    if (!user) throw new UnauthorizedException();
-    return this.publicUser(user);
+    const changes: UpdateMeDto = {};
+    if (input?.displayName !== undefined)
+      changes.displayName = cleanDisplayName(input.displayName);
+    if (input?.avatar !== undefined)
+      changes.avatar = cleanAvatar(input.avatar);
+    if (!Object.keys(changes).length)
+      throw new BadRequestException("Thiếu thông tin cần cập nhật.");
+    await this.users.update({ id: auth.userId, isActive: true }, changes);
+    return this.getCurrentUser(auth);
   }
 
   async getCurrentUser(auth: AuthContext): Promise<Record<string, unknown>> {
-    const user = await this.users.findOne({
-      where: { id: auth.userId },
-      relations: { roles: true },
-    });
+    const user = await profileQuery(this.users)
+      .where("user.id = :id", { id: auth.userId })
+      .getOne();
     if (!user || !user.isActive) throw new UnauthorizedException();
     return this.publicUser(user);
   }
@@ -468,6 +482,7 @@ export class AuthService implements OnModuleInit {
       id: user.id,
       email: user.email,
       displayName: user.displayName,
+      avatar: user.avatar ?? null,
       isActive: user.isActive,
       hasPassword: user.hasPassword,
       mustChangePassword: user.mustChangePassword,
