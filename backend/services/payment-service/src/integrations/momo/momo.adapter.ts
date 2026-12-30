@@ -8,24 +8,18 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { body } from "../../payment.validation";
 import { PublicServiceUnavailableException } from "../../../../../shared/http-exception.filter";
 
+import { environmentRelay, PaymentRelayService } from "./payment-relay.service";
+
 class SandboxUnavailable extends Error {}
 
 @Injectable()
 export class MomoAdapter {
-  private readonly proxyUrl?: string;
+  private readonly defaults = environmentRelay();
   readonly mode = process.env.PAYMENT_PROVIDER ?? "mock";
-  constructor() {
+  constructor(private readonly relay?: PaymentRelayService) {
     if (!["mock", "momo-sandbox"].includes(this.mode))
       throw new Error("PAYMENT_PROVIDER must be mock or momo-sandbox.");
     if (this.mode === "momo-sandbox") {
-      const proxy = process.env.MOMO_PROXY_URL?.trim().replace(/^"([^"]+)"$|^'([^']+)'$/, "$1$2");
-      if (proxy) {
-        if (/^https?:\/\/[^/\s]/i.test(proxy) && URL.canParse(proxy)) {
-          this.proxyUrl = proxy;
-        } else {
-          console.warn("Invalid MOMO_PROXY_URL, using MoMo Sandbox directly. Expected an HTTP or HTTPS URL.");
-        }
-      }
       for (const key of [
         "MOMO_PARTNER_CODE",
         "MOMO_ACCESS_KEY",
@@ -179,7 +173,10 @@ export class MomoAdapter {
   }
   private async post(path: "create" | "query" | "refund", payload: Record<string, unknown>) {
     const target = `https://test-payment.momo.vn/v2/gateway/api/${path}`;
-    const proxy = path === "refund" ? undefined : this.proxyUrl;
+    const saved = path === "refund" ? undefined : await this.relay?.stored();
+    if (path === "create" && saved && !saved.active) throw new SandboxUnavailable();
+    const settings = saved ?? this.defaults;
+    const proxy = path !== "refund" && settings.active ? settings.proxyUrl : undefined;
     const started = Date.now();
     let status: number | undefined;
     let data: Record<string, unknown> = {};

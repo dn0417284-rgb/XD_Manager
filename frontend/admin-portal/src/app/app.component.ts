@@ -34,6 +34,7 @@ export class AppComponent {
 
   get currentArea() {
     const path = this.router.url.split(/[?#]/)[0].replace(/^\//, '');
+    if (path === 'settings') return 'Cài đặt';
     if (path === 'profile') return 'Thông tin cá nhân';
     if (path === 'dashboard') return 'Tổng quan';
     if (path === 'accounts') return this.auth.hasRole('ADMIN') ? 'Tài khoản OWNER' : 'Nhân viên kho';

@@ -57,6 +57,9 @@
                 @if (profileMenuOpen()) {
                   <div class="profile-dropdown">
                     <a routerLink="/profile" (click)="profileMenuOpen.set(false)">Thông tin cá nhân</a>
+                    @if (auth.hasRole('ADMIN')) {
+                      <a routerLink="/settings" (click)="profileMenuOpen.set(false)">Cài đặt</a>
+                    }
                     <a routerLink="/change-password" (click)="profileMenuOpen.set(false)">Đổi mật khẩu</a>
                     <button type="button" (click)="logout()">Đăng xuất</button>
                   </div>

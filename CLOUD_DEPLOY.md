@@ -32,6 +32,18 @@ Sau build và migration, `npm run start:prod` mở gateway tại `0.0.0.0:$PORT`
 
 Trên Render, `MOMO_PROXY_URL` có thể trỏ tới bất kỳ relay HTTP hoặc HTTPS nào bạn kiểm soát, kể cả Cloudflare Tunnel, ngrok và Google Apps Script. Ưu tiên HTTPS khi truyền qua Internet. Relay nhận POST JSON `{ "url": "...", "payload": {...} }` và trả nguyên JSON phản hồi MoMo. Chỉ cho phép hai đích `https://test-payment.momo.vn/v2/gateway/api/create` và `https://test-payment.momo.vn/v2/gateway/api/query`. Không gửi khóa bí mật tới relay. Nếu bỏ trống hoặc URL sai định dạng, Payment gọi trực tiếp. Trường `via` trong log lỗi có giá trị `proxy` hoặc `direct`. Hoàn tiền vẫn gọi trực tiếp và IPN vẫn đi về Gateway.
 
+### Bật đường hầm từ Admin Portal
+
+Render chạy migration tạo bảng `xd_payment.payment_relay` trong bước pre-deploy. Khi chạy local, kiểm tra `DATABASE_URL` trỏ đúng cơ sở dữ liệu thử nghiệm rồi chạy `npm run migrate:payment`. Giữ `PAYMENT_PROVIDER=momo-sandbox`.
+
+1. Trên Windows dùng Node.js 24 và npm. Đặt `INTERNAL_SHARED_SECRET` trùng với Render trong môi trường Windows hoặc `backend/services/payment-service/.env`. Chỉ cài trên máy tin cậy. Script đọc riêng khóa này để ký đăng ký, không gửi khóa gốc. Đồng bộ đồng hồ Windows.
+2. Chạy `bat-momo-relay.bat` hoặc `node momo-vn-relay.cjs`. Script mở relay tại 127.0.0.1:8787 và Cloudflare Quick Tunnel, sau đó đăng ký URL qua `POST https://xd-manager.onrender.com/api/v1/admin/payment-relay/register`. Khi máy chủ chưa sẵn sàng, script thử lại sau 15 giây. Không chạy hai bản cùng lúc.
+3. Vào **ADMIN → Cài đặt**. Khi cầu nối đã sẵn sàng, bấm **Kích hoạt cổng MoMo thật**. Muốn tắt, chọn **Chuyển sang cổng mô phỏng dự phòng**. Đường dẫn được giữ lại cho lần bật tiếp theo. Mỗi lần đổi tunnel, đăng ký mới giữ nguyên lựa chọn bật/tắt.
+
+Để tự chạy thu nhỏ khi đăng nhập Windows, mở PowerShell ở thư mục dự án và chạy `.\momo-relay-startup.ps1 -Action Install`. Gỡ bằng `.\momo-relay-startup.ps1 -Action Remove`. Gỡ lối tắt không đóng tiến trình đang chạy. Đóng cửa sổ relay hoặc nhấn Ctrl+C để dừng tunnel.
+
+GET của ADMIN kiểm tra chữ ký phản hồi từ `/health` trên tunnel mỗi lần tải trạng thái. Đây là kiểm tra kết nối đến máy Windows. MoMo vẫn có thể bảo trì. Cấu hình lưu trong MySQL được ưu tiên hơn biến môi trường. Tắt relay chuyển các phiên mới sang mô phỏng và giữ truy vấn trực tiếp cùng IPN cho các giao dịch cũ. Chỉ sử dụng với MoMo Sandbox.
+
 Worker dừng truy vấn sau 15 phút, đánh dấu lần thử còn treo là `FAILED` và thanh toán quá hạn là `EXPIRED`. Lỗi truy vấn không tạo phiên mô phỏng mới.
 
 Nếu thiếu `PAYMENT_PROVIDER`, Single Process chọn sandbox khi có đủ năm biến MoMo, mặc định còn lại là `mock`. Kiểm tra dòng `Payment provider:` khi khởi động. Sales gọi Payment bằng `INTERNAL_SHARED_SECRET`. Không cần đặt `PAYMENT_CUSTOMER_TOKENS` hoặc `PAYMENT_INTERNAL_TOKEN`.

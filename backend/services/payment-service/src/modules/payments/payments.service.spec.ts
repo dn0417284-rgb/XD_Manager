@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import { createHmac } from "node:crypto";
 import { test, type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import { ForbiddenException, ConflictException } from "@nestjs/common";
@@ -8,6 +9,7 @@ import { PaymentJournal } from "../../database/payment-journal";
 import { PaymentsRepository } from "./payments.repository";
 import { AttemptsRepository } from "../attempts/attempts.repository";
 import { AttemptsService } from "../attempts/attempts.service";
+import { PaymentRelayService } from "../../integrations/momo/payment-relay.service";
 import { MomoAdapter } from "../../integrations/momo/momo.adapter";
 import { RefundsRepository } from "../refunds/refunds.repository";
 import { PaymentsService } from "./payments.service";
@@ -57,6 +59,70 @@ function sandbox(t: TestContext, proxy = "") {
   t.after(() => { process.env = previous; });
   return new MomoAdapter();
 }
+
+test("Signed tunnel registration probes Windows, preserves admin choice and rejects replay", async t => {
+  const { db } = await fixture(t);
+  sandbox(t);
+  const secret = "test-only-signature-key";
+  process.env.INTERNAL_SHARED_SECRET = secret;
+  const relay = new PaymentRelayService(db);
+  const sign = (value: string) => createHmac("sha256", secret).update(value).digest("hex");
+  const registration = (proxyUrl: string, timestamp: number) => ({
+    proxyUrl, timestamp, signature: sign(`momo-relay-register:${timestamp}:${proxyUrl}`),
+  });
+  let online = true;
+  t.mock.method(globalThis, "fetch", async (address: string) => {
+    if (!online) throw new Error("offline");
+    const nonce = new URL(address).searchParams.get("nonce");
+    return Response.json({ signature: sign(`momo-relay-health:${nonce}`) });
+  });
+  const now = Date.now();
+  const first = registration("https://first.trycloudflare.com", now);
+  const second = registration("https://second.trycloudflare.com", now + 1);
+  await assert.rejects(relay.register({ ...first, signature: "0".repeat(64) }));
+  await assert.rejects(relay.register(registration("https://example.com", now)));
+  await assert.rejects(relay.register(registration(first.proxyUrl, now - 180000)));
+  await relay.register(first);
+  assert.deepEqual(await relay.status(), { active: false, ready: true, proxyUrl: first.proxyUrl });
+  await relay.update({ active: true });
+  await relay.register(second);
+  await assert.rejects(relay.register(first));
+  assert.deepEqual(await relay.status(), { active: true, ready: true, proxyUrl: second.proxyUrl });
+  online = false;
+  assert.equal((await relay.status()).ready, false);
+  await relay.update({ active: false });
+  await assert.rejects(relay.update({ active: true }));
+  assert.deepEqual(await relay.current(), { active: false, proxyUrl: second.proxyUrl });
+});
+
+test("Relay settings override the environment across reads and switch an existing adapter immediately", async t => {
+  const { db } = await fixture(t);
+  const initial = "https://initial.example/relay";
+  sandbox(t, initial);
+  const relay = new PaymentRelayService(db);
+  const adapter = new MomoAdapter(relay);
+  const requests: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    requests.push(url);
+    return Response.json({ resultCode: 0, payUrl: "https://test-payment.momo.vn/pay" });
+  });
+  const create = () => adapter.create("attempt", "request", input.amount, input.orderId);
+  assert.deepEqual(await relay.current(), { active: true, proxyUrl: initial });
+  await create();
+  for (const proxyUrl of ["", "file:///invalid", "https://", "https://user:pass@example.com"]) {
+    await assert.rejects(relay.save({ proxyUrl, active: true }));
+  }
+  const proxyUrl = "https://fresh.trycloudflare.com";
+  await relay.save({ proxyUrl: " " + proxyUrl + " ", active: true });
+  assert.deepEqual(await new PaymentRelayService(db).current(), { active: true, proxyUrl });
+  await create();
+  await adapter.query("attempt", "check");
+  await relay.save({ proxyUrl: "", active: false });
+  assert.match((await create()).payUrl!, /^\/momo-sandbox-gateway\?/);
+  assert.deepEqual(await new PaymentRelayService(db).current(), { active: false, proxyUrl: "" });
+  await adapter.query("attempt", "check");
+  assert.deepEqual(requests, [initial, proxyUrl, proxyUrl, "https://test-payment.momo.vn/v2/gateway/api/query"]);
+});
 
 test("MoMo supports HTTP(S) proxies on any host and ignores malformed or unsupported URLs", async t => {
   sandbox(t);

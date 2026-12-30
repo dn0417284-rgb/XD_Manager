@@ -27,6 +27,21 @@ interface RouteDefinition extends AuthRoutePolicy {
 
 const routes: RouteDefinition[] = [
   {
+    method: "POST",
+    path: /^\/v1\/admin\/payment-relay\/register$/,
+    service: "payment",
+    port: 3009,
+    // Payment verifies a short-lived machine signature, not a browser session.
+  },
+  ...["GET", "POST"].map(method => ({
+    method,
+    path: /^\/v1\/admin\/payment-relay$/,
+    service: "payment",
+    port: 3009,
+    authenticated: true,
+    roles: ["ADMIN"],
+  })),
+  {
     method: "GET",
     path: /^\/public\/inventory\/availability$/,
     upstreamPath: "/public/v1/inventory/availability",
@@ -816,6 +831,7 @@ export class GatewayController {
     const setCookies = upstream.headers.getSetCookie();
     if (setCookies.length) response.setHeader("Set-Cookie", setCookies);
     response.setHeader("X-Request-ID", requestId);
+    if (gatewayPath === "/v1/admin/payment-relay") response.setHeader("Cache-Control", "private, no-store");
     const body = await upstream.text();
     if (route.service === "identity" || route.service === "customer") {
       try {

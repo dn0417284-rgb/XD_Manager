@@ -1,0 +1,27 @@
+<section aria-labelledby="relay-title">
+  <header>
+    <div>
+      <p class="eyebrow">Cài đặt thanh toán</p>
+      <h1 id="relay-title">MoMo Sandbox</h1>
+    </div>
+    @if (state(); as relay) {
+      <span class="badge" [class.active]="relay.active">{{ relay.active ? 'Đang kích hoạt' : 'Chưa kích hoạt' }}</span>
+    }
+  </header>
+  @if (state(); as relay) {
+    <div class="bridge" [class.online]="relay.ready" role="status">
+      <strong>Cầu nối Việt Nam: {{ relay.ready ? 'Đã sẵn sàng' : 'Chưa kết nối' }}</strong>
+      <code>{{ relay.proxyUrl || 'Chưa nhận được địa chỉ tunnel' }}</code>
+    </div>
+    @if (!relay.ready) {
+      <p class="hint">Mở <b>bat-momo-relay.bat</b> trên máy Windows tại Việt Nam. Trang này tự kiểm tra lại sau mỗi 15 giây.</p>
+    }
+    <button type="button" [disabled]="saving() || (!relay.active && !relay.ready)" (click)="toggle()">
+      {{ saving() ? 'Đang chuyển cổng…' : relay.active ? 'Chuyển sang cổng mô phỏng dự phòng' : 'Kích hoạt cổng MoMo thật' }}
+    </button>
+    <p class="hint">Cổng MoMo thật ở đây là trang thanh toán thử nghiệm của MoMo Sandbox. Cả hai chế độ đều không thu tiền thật.</p>
+  } @else if (!error()) {
+    <p role="status">Đang kiểm tra cầu nối Việt Nam…</p>
+  }
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+</section>
