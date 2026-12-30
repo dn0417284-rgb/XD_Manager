@@ -1,3 +1,4 @@
+import { statusLabel } from '../../../../../shared/status-labels';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -5,9 +6,6 @@ import { AuthState, apiErrorMessage } from '../../../../../shared/auth-state';
 import type { ShipmentStatus } from '../../../../../shared/api';
 import { ShippingApiService, type OwnerShipment } from './shipping-api.service';
 
-const labels: Record<ShipmentStatus, string> = {
-  READY_TO_PICK: 'Chờ lấy hàng', PICKED: 'Đã lấy hàng', DELIVERING: 'Đang giao', DELIVERY_FAILED: 'Giao thất bại', RETURNING: 'Đang hoàn về kho', RETURNED: 'Đã về kho', DELIVERED: 'Hoàn tất đơn',
-};
 const transitions: Record<ShipmentStatus, ShipmentStatus[]> = {
   READY_TO_PICK: ['PICKED'],
   PICKED: ['DELIVERING'],
@@ -39,7 +37,7 @@ export class ShippingManagementComponent {
   constructor() { this.load(); }
 
   canManage() { return this.auth.hasRole('OWNER'); }
-  label(status: ShipmentStatus) { return labels[status]; }
+  readonly label = statusLabel;
   statusClass(status: ShipmentStatus) {
     return ['DELIVERED', 'RETURNED'].includes(status) ? 'status complete' : 'status active';
   }

@@ -1,3 +1,4 @@
+import { statusLabel } from '../../../../../shared/status-labels';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -29,16 +30,10 @@ export class TrackingComponent {
     if (this.initialCode) this.lookup(this.initialCode);
   }
 
-  statusLabel(status: Order['status']) {
-    return ({ PREPARING: 'Đang chuẩn bị', SHIPPING: 'Đang giao', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã hủy', CANCELLATION_REQUESTED: 'Chờ xác nhận hủy', REFUNDED: 'Đã hoàn tiền', RETURNED: 'Hàng đã hoàn về kho' } as const)[status];
-  }
+  readonly statusLabel = statusLabel;
 
   statusClass(status: Order['status']) {
     return status === 'CANCELLED' ? 'status-label status-label-cancelled' : status === 'CANCELLATION_REQUESTED' ? 'status-label status-label-cancel-requested' : status === 'REFUNDED' || status === 'COMPLETED' || status === 'RETURNED' ? 'status-label status-label-complete' : 'status-label status-label-active';
-  }
-
-  shipmentStatusLabel(status: ShipmentStatus) {
-    return ({ READY_TO_PICK: 'Chờ lấy hàng', PICKED: 'Đã lấy hàng', DELIVERING: 'Đang giao', DELIVERY_FAILED: 'Giao thất bại', RETURNING: 'Đang hoàn về kho', RETURNED: 'Đã về kho', DELIVERED: 'Hoàn tất đơn' } as const)[status];
   }
 
   shipmentStatusClass(status: ShipmentStatus) {

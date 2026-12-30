@@ -1,3 +1,4 @@
+import { paymentStatusLabel, statusLabel } from '../../../../../shared/status-labels';
 import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { catchError, forkJoin, of } from 'rxjs';
@@ -90,9 +91,8 @@ export class SalesReportComponent {
 
   statusEntries(values: Record<string, number> | null | undefined) { return Object.entries(values ?? {}); }
   movementEntries(values: InventoryReport['byMovementType'] | undefined) { return Object.entries(values ?? {}); }
-  paymentStatusLabel(status: string) {
-    return ({ PENDING: 'Đang chờ thanh toán', PAID: 'Đã thanh toán', EXPIRED: 'Hết hạn', CANCELLED: 'Đã hủy', REFUNDED: 'Đã hoàn tiền', FAILED: 'Thất bại', PROCESSING: 'Đang xử lý' } as Record<string, string>)[status] ?? status;
-  }
+  readonly statusLabel = statusLabel;
+  readonly paymentStatusLabel = paymentStatusLabel;
   movementTypeLabel(type: string) {
     return ({ OPENING: 'Tồn đầu kỳ', RECEIPT: 'Nhập hàng', RESERVE: 'Giữ hàng', RELEASE: 'Giải phóng giữ hàng', CONSUME: 'Xuất bán', SALE: 'Xuất bán', ADJUSTMENT: 'Điều chỉnh tồn', COUNT: 'Kiểm kê', RETURN: 'Hàng hoàn', DAMAGED_RETURN: 'Hàng hoàn hỏng', TRANSFER: 'Điều chuyển' } as Record<string, string>)[type] ?? type;
   }

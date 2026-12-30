@@ -1,3 +1,4 @@
+import { statusLabel } from '../../../../../shared/status-labels';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -64,8 +65,5 @@ export class DashboardComponent {
   metricValue(rows: ResourceRow[] | null, failed: boolean) { return failed ? '—' : rows === null ? '…' : rows.length; }
   productName(id: unknown) { return this.products()?.find(product => product['id'] === id)?.['name'] ?? '—'; }
   shortId(id: unknown) { const value = String(id ?? ''); return value ? value.slice(0, 8).toUpperCase() : '—'; }
-  statusLabel(status: unknown) {
-    const labels: Record<string, string> = { PREPARING: 'Đang chuẩn bị', SHIPPING: 'Đang giao', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã hủy' };
-    return labels[String(status)] ?? 'Chưa xác định';
-  }
+  readonly statusLabel = statusLabel;
 }

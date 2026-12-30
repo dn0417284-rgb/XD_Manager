@@ -1,3 +1,4 @@
+import { statusLabel } from '../../../../../shared/status-labels';
 import { CurrencyPipe, DatePipe } from "@angular/common";
 import { Component, inject, signal } from "@angular/core";
 import { AuthState, apiErrorMessage } from "../../../../../shared/auth-state";
@@ -18,13 +19,6 @@ const NEXT: Record<AdminOrderStatus, AdminOrderStatus[]> = {
   SHIPPING: [],
   COMPLETED: [],
   CANCELLED: [],
-};
-
-const LABEL: Record<AdminOrderStatus, string> = {
-  PREPARING: "Đang chuẩn bị",
-  SHIPPING: "Đang giao",
-  COMPLETED: "Hoàn thành",
-  CANCELLED: "Đã hủy",
 };
 
 @Component({
@@ -61,15 +55,7 @@ export class OrdersComponent {
         order.paymentStatus === "PENDING",
     );
   }
-  label(status: Order["status"]) {
-    if (this.isAdminOrderStatus(status)) return LABEL[status];
-    const extraLabels: Partial<Record<Order["status"], string>> = {
-      CANCELLATION_REQUESTED: "Chờ xử lý hủy",
-      REFUNDED: "Đã hoàn tiền",
-      RETURNED: "Đã hoàn hàng",
-    };
-    return extraLabels[status] ?? status;
-  }
+  readonly label = statusLabel;
   // Chú thích đơn bị treo/hủy do quá hạn thanh toán online (MoMo).
   paymentNote(order: Order): string {
     if (order.paymentMethod !== "MOMO" || order.paymentStatus !== "EXPIRED")

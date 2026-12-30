@@ -1,3 +1,4 @@
+import { paymentStatusLabel } from '../../../../../shared/status-labels';
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink, ActivatedRoute } from '@angular/router';
 import { apiErrorMessage } from '../../../../../shared/auth-state';
@@ -26,10 +27,7 @@ export class PaymentResultComponent {
 
   heading() {
     const status = this.payment()?.status;
-    if (status === 'PAID') return 'Thanh toán thành công';
-    if (status === 'REFUNDED') return 'Đã hoàn tiền';
-    if (status === 'EXPIRED' || status === 'CANCELLED') return 'Thanh toán chưa hoàn tất';
-    return 'Đang xác nhận thanh toán';
+    return status ? paymentStatusLabel(status) : 'Đang xác nhận thanh toán';
   }
 
   description(payment: PaymentResult) {

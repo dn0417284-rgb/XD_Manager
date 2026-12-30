@@ -1,3 +1,4 @@
+import { statusLabel } from '../../../../../shared/status-labels';
 import { CurrencyPipe, DatePipe } from "@angular/common";
 import { Component, inject, signal } from "@angular/core";
 import { AuthState, apiErrorMessage } from "../../../../../shared/auth-state";
@@ -47,17 +48,7 @@ export class ReturnRequestsComponent {
     return id.slice(0, 8).toUpperCase();
   }
 
-  statusLabel(status: Order["returnStatus"]) {
-    if (!status) return "";
-    const labels: Record<NonNullable<Order["returnStatus"]>, string> = {
-      REQUESTED: "Chờ duyệt",
-      APPROVED: "Đã duyệt · chờ hàng hoàn",
-      REJECTED: "Đã từ chối",
-      RECEIVED: "Đã nhận hàng · chờ hoàn tiền",
-      REFUNDED: "Đã hoàn tiền",
-    };
-    return labels[status];
-  }
+  readonly statusLabel = statusLabel;
 
   setRefundReference(id: string, event: Event) {
     this.refundReferences.update((current) => ({

@@ -62,7 +62,7 @@
         ><small>Đơn hoàn tất</small>
       </article>
       <article class="report-kpi">
-        <span>Đã hủy</span><strong>{{ cancelledOrders() | number }}</strong
+        <span>{{ statusLabel('CANCELLED') }}</span><strong>{{ cancelledOrders() | number }}</strong
         ><small>Đơn bị hủy</small>
       </article>
     </section>
@@ -82,7 +82,7 @@
           <div class="report-breakdown">
             @for (entry of statusEntries(orders()?.byStatus); track entry[0]) {
               <div>
-                <span>{{ entry[0] }}</span
+                <span>{{ statusLabel(entry[0]) }}</span
                 ><strong>{{ entry[1] | number }}</strong>
               </div>
             } @empty {

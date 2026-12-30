@@ -37,19 +37,19 @@
         <article class="summary-card summary-preparing">
           <span class="summary-icon" aria-hidden="true">◷</span>
           <div>
-            <span>Đang chuẩn bị</span><strong>{{ summary().preparing }}</strong>
+            <span>{{ statusLabel('PREPARING') }}</span><strong>{{ summary().preparing }}</strong>
           </div>
         </article>
         <article class="summary-card summary-shipping">
           <span class="summary-icon" aria-hidden="true">➜</span>
           <div>
-            <span>Đang giao</span><strong>{{ summary().shipping }}</strong>
+            <span>{{ statusLabel('SHIPPING') }}</span><strong>{{ summary().shipping }}</strong>
           </div>
         </article>
         <article class="summary-card summary-completed">
           <span class="summary-icon" aria-hidden="true">✓</span>
           <div>
-            <span>Hoàn tất</span><strong>{{ summary().completed }}</strong>
+            <span>{{ statusLabel('COMPLETED') }}</span><strong>{{ summary().completed }}</strong>
           </div>
         </article>
       </section>
@@ -115,7 +115,7 @@
               <div class="order-progress" aria-label="Tiến trình đơn hàng">
                 @for (
                   step of progressSteps;
-                  track step.code;
+                  track step;
                   let index = $index
                 ) {
                   <div
@@ -128,7 +128,7 @@
                     <span class="progress-dot">{{
                       progressIndex(row.order.status) > index ? "✓" : index + 1
                     }}</span>
-                    <span>{{ step.label }}</span>
+                    <span>{{ statusLabel(step) }}</span>
                   </div>
                 }
               </div>
@@ -233,7 +233,7 @@
               }
             } @else if (row.order.returnStatus) {
               <p class="return-status-note">
-                {{ returnStatusLabel(row.order.returnStatus) }}.
+                {{ statusLabel(row.order.returnStatus) }}.
               </p>
             }
 

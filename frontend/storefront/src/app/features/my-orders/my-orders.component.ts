@@ -1,3 +1,4 @@
+import { paymentStatusLabel, statusLabel } from '../../../../../shared/status-labels';
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -38,17 +39,11 @@ export class MyOrdersComponent {
       completed: orders.filter(order => order.order.status === 'COMPLETED').length,
     };
   });
-  readonly progressSteps = [
-    { code: 'PREPARING', label: 'Đang chuẩn bị' },
-    { code: 'SHIPPING', label: 'Đang giao' },
-    { code: 'COMPLETED', label: 'Hoàn thành' },
-  ] as const;
+  readonly progressSteps = ['PREPARING', 'SHIPPING', 'COMPLETED'] as const;
 
   constructor() { this.load(); }
 
-  statusLabel(status: Order['status']) {
-    return ({ PREPARING: 'Đang chuẩn bị', SHIPPING: 'Đang giao', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã hủy', CANCELLATION_REQUESTED: 'Chờ xác nhận hủy', REFUNDED: 'Đã hoàn tiền', RETURNED: 'Đã hoàn hàng' } as const)[status];
-  }
+  readonly statusLabel = statusLabel;
 
   statusClass(status: Order['status']) {
     return `order-status order-status-${status.toLowerCase()}`;
@@ -98,15 +93,11 @@ export class MyOrdersComponent {
     if (status === 'PENDING' && method === 'COD') {
       return orderStatus === 'COMPLETED' ? 'Chờ cửa hàng xác nhận đã thu COD' : 'Thanh toán khi nhận hàng';
     }
-    return ({ PENDING: 'Chưa thanh toán', PAID: 'Đã thanh toán', EXPIRED: 'Thanh toán hết hạn', CANCELLED: 'Thanh toán đã hủy', REFUNDED: 'Đã hoàn tiền' } as const)[status];
+    return paymentStatusLabel(status);
   }
 
   canRequestReturn(order: Order, payment: CustomerOrderRow['payment']) {
     return order.status === 'COMPLETED' && payment?.status === 'PAID' && !order.returnStatus && !!order.deliveredAt && Date.now() <= new Date(order.deliveredAt).getTime() + 3 * 24 * 60 * 60 * 1000;
-  }
-
-  returnStatusLabel(status: NonNullable<Order['returnStatus']>) {
-    return ({ REQUESTED: 'Chờ cửa hàng duyệt', APPROVED: 'Đã duyệt, chờ gửi hàng', REJECTED: 'Yêu cầu bị từ chối', RECEIVED: 'Đã nhận hàng, chờ hoàn tiền', REFUNDED: 'Đã hoàn tiền' } as const)[status];
   }
 
   openReturnForm(orderId: string) {
