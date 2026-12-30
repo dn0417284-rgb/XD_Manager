@@ -12,7 +12,7 @@
         </button>
       </header>
 
-      <div class="chatbot-body">
+      <div class="chatbot-body" #body>
         @for (turn of turns(); track $index) {
           <div class="chatbot-turn" [class.user]="turn.role === 'user'">
             <p>{{ turn.content }}</p>
@@ -24,16 +24,15 @@
             }
           </div>
         }
+        @if (turns().length <= 1) {
+          <div class="chatbot-suggestions">
+            @for (item of suggestions(); track item) { <button type="button" (click)="useSuggestion(item)">{{ item }}</button> }
+          </div>
+        }
         @if (busy()) { <div class="chatbot-turn"><p class="chatbot-typing">Đang tra cứu…</p></div> }
       </div>
 
       @if (error()) { <p class="chatbot-error" role="alert">{{ error() }}</p> }
-
-      @if (turns().length <= 1) {
-        <div class="chatbot-suggestions">
-          @for (item of suggestions(); track item) { <button type="button" (click)="useSuggestion(item)">{{ item }}</button> }
-        </div>
-      }
 
       <form class="chatbot-input" (ngSubmit)="send()">
         <input name="chatbotMessage" [(ngModel)]="draft" maxlength="1000" autocomplete="off" placeholder="Nhập câu hỏi…" aria-label="Câu hỏi cho trợ lý">

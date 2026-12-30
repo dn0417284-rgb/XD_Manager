@@ -21,9 +21,9 @@ interface IntentRule {
 // Thứ tự kiểm tra rất quan trọng: các quy tắc nhạy cảm (từ chối) đặt trước.
 const CUSTOMER_RULES: IntentRule[] = [
   {
-    // Khách hàng tuyệt đối không được hỏi dữ liệu nội bộ: doanh thu, giá nhập, tồn kho.
+    // Khách hàng tuyệt đối không được hỏi dữ liệu nội bộ: doanh thu, giá nhập, sổ kho.
     intent: "REFUSE",
-    test: /(doanh thu|gia nhap|loi nhuan|gia von|ton kho|nhap kho|hang ton|chi phi nhap|bien loi nhuan|ban chay|top ban)/,
+    test: /(doanh thu|gia nhap|loi nhuan|gia von|ton kho noi bo|nhap kho|kiem ke|chi phi nhap|bien loi nhuan|ban chay|top ban)/,
   },
   {
     intent: "MY_ORDERS",
@@ -31,7 +31,7 @@ const CUSTOMER_RULES: IntentRule[] = [
   },
   {
     intent: "MATERIAL_NORM",
-    test: /(dinh muc|vat tu|du toan|khoi luong|can bao nhieu|1 ?m3|1 ?m2|do be tong|xay nha|lat nen|trat tuong|xay tuong|bao nhieu vat lieu)/,
+    test: /(dinh muc|m200|m250|mac 200|mac 250|vat tu|du toan|khoi luong|can bao nhieu|1 ?m3|1 ?m2|do be tong|xay nha|lat nen|trat tuong|xay tuong|bao nhieu vat lieu)/,
   },
   {
     intent: "PRODUCT_PRICE",
@@ -120,6 +120,7 @@ export function extractKeyword(message: string): string {
 
 // Định mức vật tư tham khảo cho các hạng mục xây dựng phổ biến.
 export interface MaterialNorm {
+  grade?: string;
   keys: string[];
   label: string;
   unit: string;
@@ -127,12 +128,26 @@ export interface MaterialNorm {
 }
 
 export const MATERIAL_NORMS: MaterialNorm[] = [
+  // Dự toán sơ bộ theo https://dufago.com.vn/en/dinh-muc-cap-phoi-be-tong/
   {
-    keys: ["be tong", "do be tong", "betong"],
-    label: "Bê tông",
-    unit: "1 m³ bê tông mác 250",
-    materials:
-      "Xi măng PCB40 ~350 kg; Cát vàng ~0,48 m³; Đá dăm 1x2 ~0,86 m³; Nước ~185 lít",
+    keys: ["be tong", "betong", "m200", "mac 200"],
+    grade: "200",
+    label: "Bê tông M200",
+    unit: "1 m³, độ sụt 2–4 cm, đá tối đa 20 mm, chưa tính hao hụt",
+    materials: "PCB40 ~256 kg, cát vàng ~0,518 m³, đá dăm ~0,846 m³. Cần kiểm tra cấp phối trước thi công.",
+  },
+  {
+    keys: ["be tong", "betong", "m250", "mac 250"],
+    grade: "250",
+    label: "Bê tông M250",
+    unit: "1 m³, độ sụt 2–4 cm, đá tối đa 20 mm, chưa tính hao hụt",
+    materials: "PCB40 ~298 kg, cát vàng ~0,509 m³, đá dăm ~0,830 m³. Cần kiểm tra cấp phối trước thi công.",
+  },
+  {
+    keys: ["thep"],
+    label: "Thép tròn",
+    unit: "1 m dài, đường kính d tính bằng mm",
+    materials: "Khối lượng xấp xỉ d²/162 kg. Tính chiều dài và nối chồng theo bản vẽ.",
   },
   {
     keys: ["xay tuong", "xay gach"],
@@ -174,15 +189,17 @@ export const MATERIAL_NORMS: MaterialNorm[] = [
 
 export function matchMaterialNorms(message: string): MaterialNorm[] {
   const text = normalize(message);
+  const grades = [...text.matchAll(/\b(?:mac\s*|m\s*|be tong\s+)(\d{3})\b/g)].map((match) => match[1]);
   return MATERIAL_NORMS.filter((norm) =>
-    norm.keys.some((key) => text.includes(key)),
+    norm.keys.some((key) => text.includes(key)) &&
+    (!norm.grade || !grades.length || grades.includes(norm.grade)),
   );
 }
 
 // Câu trả lời từ chối chuẩn cho khách hàng khi hỏi dữ liệu nội bộ.
 export const CUSTOMER_REFUSAL =
   "Xin lỗi, tôi là trợ lý tư vấn mua sắm nên chỉ hỗ trợ thông tin sản phẩm, giá bán và đơn hàng của bạn. " +
-  "Các số liệu nội bộ như doanh thu, giá nhập hoặc tồn kho là thông tin kinh doanh mật, tôi không thể cung cấp.";
+  "Các số liệu nội bộ như doanh thu, giá nhập hoặc sổ kho nội bộ là thông tin kinh doanh mật, tôi không thể cung cấp.";
 
 // Câu trả lời từ chối chuẩn cho ADMIN khi hỏi dữ liệu kinh doanh.
 export const ADMIN_REFUSAL =

@@ -29,6 +29,7 @@ const routes: RouteDefinition[] = [
   {
     method: "GET",
     path: /^\/public\/inventory\/availability$/,
+    upstreamPath: "/public/v1/inventory/availability",
     service: "inventory",
     port: 3003,
   },
@@ -764,7 +765,7 @@ export class GatewayController {
         ? 45_000
         : isMultipart
           ? 60_000
-          : 5000;
+          : route.service === "chatbot" ? 40_000 : 5000;
     const upstream = await serviceFetch(
       target,
       {

@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, inject, signal } from '@angular/core';
+import { afterRenderEffect, computed, effect, viewChild, Component, ElementRef, HostListener, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthState, apiErrorMessage } from './auth-state';
 import { ChatbotApi, ChatSource } from './chatbot-api';
@@ -39,6 +39,27 @@ export class ChatbotWidgetComponent {
   readonly turns = signal<ChatTurn[]>([]);
   draft = '';
 
+  private readonly body = viewChild<ElementRef<HTMLElement>>('body');
+
+  private readonly account = computed(() => this.auth.user()?.id);
+  private conversation = 0;
+
+  constructor() {
+    effect(() => {
+      this.account();
+      this.conversation++;
+      this.turns.set([]);
+      this.busy.set(false);
+      this.error.set('');
+      this.draft = '';
+      this.close();
+    });
+    afterRenderEffect(() => {
+      const panel = this.body()?.nativeElement;
+      if (panel && this.turns().length > 1) panel.scrollTop = panel.scrollHeight;
+    });
+  }
+
   get subtitle() {
     if (this.auth.hasRole('OWNER', 'WAREHOUSE')) return 'Tra cứu kho & bán hàng';
     if (this.auth.hasRole('ADMIN')) return 'Hỗ trợ tài khoản & hệ thống';
@@ -49,7 +70,7 @@ export class ChatbotWidgetComponent {
   suggestions(): string[] {
     if (this.auth.hasRole('OWNER', 'WAREHOUSE')) return ['Tồn kho hiện tại thế nào?', 'Hàng nào sắp hết?', 'Top sản phẩm bán chạy', 'Gợi ý nhập hàng'];
     if (this.auth.hasRole('ADMIN')) return ['Tôi đổi mật khẩu ở đâu?', 'Hệ thống hỗ trợ những gì?'];
-    return ['Tư vấn xi măng PCB40', 'Giá thép hôm nay', 'Định mức vật tư xây tường', 'Đơn hàng của tôi'];
+    return ['Xi măng nào còn hàng, giá bao nhiêu?', '1 m³ bê tông mác 250 cần bao nhiêu vật tư?', 'Sơn 50 m² tường cần bao nhiêu lít?', 'Mua cho công trình có chiết khấu và giao tận nơi không?'];
   }
 
   sourceLabel(source: ChatSource) {
@@ -80,16 +101,24 @@ export class ChatbotWidgetComponent {
     if (!message || this.busy()) return;
     this.error.set('');
     this.draft = '';
-    const history = this.turns().slice(-6).map((turn) => ({ role: turn.role, content: turn.content }));
+    const conversation = this.conversation;
+    const history = this.turns().slice(1).map((turn) => ({ role: turn.role, content: turn.content }));
     this.turns.update((list) => [...list, { role: 'user', content: message }]);
     this.busy.set(true);
     this.api.message(message, history).subscribe({
       next: (response) => {
+        if (conversation !== this.conversation) return;
         this.busy.set(false);
         const reply = response.data;
         this.turns.update((list) => [...list, { role: 'assistant', content: reply.reply, sources: reply.sources, provider: reply.provider }]);
       },
-      error: (error: unknown) => { this.busy.set(false); this.error.set(apiErrorMessage(error, 'Trợ lý đang bận. Hãy thử lại sau.')); },
+      error: (error: unknown) => {
+        if (conversation !== this.conversation) return;
+        this.busy.set(false);
+        this.turns.update(list => list.slice(0, -1));
+        this.draft = message;
+        this.error.set(apiErrorMessage(error, 'Trợ lý đang bận. Hãy thử lại sau.'));
+      },
     });
   }
 

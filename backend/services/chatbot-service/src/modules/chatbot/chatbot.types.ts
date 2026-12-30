@@ -3,7 +3,13 @@ import type { ChatScope } from "../../auth/chatbot-actor";
 // Câu hỏi gửi tới chatbot.
 export interface ChatMessageInput {
   message: string;
-  history?: { role: "user" | "assistant"; content: string }[];
+  messages?: ChatMessage[];
+  history?: ChatMessage[];
+}
+
+export interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
 }
 
 // Loại ý định được nhận diện theo quy tắc (rule-based) trước khi truy vấn dữ liệu.
@@ -46,10 +52,11 @@ export interface ProductLite {
   id: string;
   name: string;
   unit: string;
-  price: number;
+  price: number | null;
+  available: number | null;
   brand: string | null;
   specification: string | null;
-  category?: { id: string; name: string } | null;
+  category: string | null;
 }
 
 export interface OrderLite {

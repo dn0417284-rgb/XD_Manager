@@ -27,7 +27,7 @@ export class ChatbotApi {
   private readonly http = inject(HttpClient);
 
   // Gửi câu hỏi tới trợ lý AI; máy chủ tự phân quyền theo vai trò từ token đính kèm.
-  message(message: string, history: ChatTurnInput[]) {
-    return this.http.post<ApiEnvelope<ChatReply>>('/api/v1/chatbot/message', { message, history });
+  message(message: string, messages: ChatTurnInput[]) {
+    return this.http.post<ApiEnvelope<ChatReply>>('/api/v1/chatbot/message', { message, messages });
   }
 }

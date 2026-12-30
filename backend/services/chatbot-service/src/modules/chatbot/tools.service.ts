@@ -40,11 +40,12 @@ export class ChatbotTools {
     service: string,
     port: number,
     timeoutMs = 8000,
+    isPublic = false,
   ): Promise<unknown | null> {
     try {
       const response = await serviceFetch(
         new URL(path, serviceOrigin(service, port)),
-        { headers: this.internalHeaders() },
+        isPublic ? {} : { headers: this.internalHeaders() },
         timeoutMs,
       );
       if (!response.ok) {
@@ -64,23 +65,26 @@ export class ChatbotTools {
     return Array.isArray(data) ? (data as Row[]) : [];
   }
 
-  // Danh sách sản phẩm đang kinh doanh (kèm thông số, giá bán).
-  async listProducts(): Promise<ProductLite[]> {
-    return this.rows(await this.getJson("/products", "catalog", 3002)).map(
-      toProduct,
-    );
-  }
-
-  // Tìm sản phẩm theo từ khóa (dùng API gợi ý sẵn có của catalog).
-  async searchProducts(query: string): Promise<ProductLite[]> {
-    const term = (query ?? "").trim();
-    if (!term) return [];
-    const payload = await this.getJson(
-      `/products/suggest?q=${encodeURIComponent(term)}`,
-      "catalog",
-      3002,
-    );
-    return this.rows(payload).map(toProduct);
+  // Chỉ lấy số lượng khả dụng công khai, không đưa sổ kho nội bộ vào hội thoại.
+  async storefrontContext() {
+    const [catalog, inventory] = await Promise.all([
+      this.getJson("/products", "catalog", 3002, 8000, true),
+      this.getJson("/public/v1/inventory/availability", "inventory", 3003, 8000, true),
+    ]);
+    const stock = new Map(this.rows(inventory).map((row) => [
+      asString(row.productId), publicNumber(row.available),
+    ]));
+    const products = this.rows(catalog).map((row): ProductLite => ({
+      id: asString(row.id),
+      name: asString(row.name),
+      unit: asString(row.unit),
+      category: asString(row.category) || null,
+      brand: asString(row.brand) || null,
+      specification: asString(row.specification) || null,
+      price: publicNumber(row.price),
+      available: stock.get(asString(row.id)) ?? null,
+    }));
+    return { products, catalogLoaded: catalog != null, inventoryLoaded: inventory != null };
   }
 
   // Tồn kho hiện tại (chỉ OWNER/WAREHOUSE được phép).
@@ -192,18 +196,8 @@ export class ChatbotTools {
   }
 }
 
-function toProduct(row: Row): ProductLite {
-  const category = row.category as { id?: unknown; name?: unknown } | undefined;
-  return {
-    id: asString(row.id),
-    name: asString(row.name),
-    unit: asString(row.unit),
-    price: asNumber(row.price),
-    brand: typeof row.brand === "string" ? row.brand : null,
-    specification:
-      typeof row.specification === "string" ? row.specification : null,
-    category: category
-      ? { id: asString(category.id), name: asString(category.name) }
-      : null,
-  };
+function publicNumber(value: unknown): number | null {
+  if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
 }

@@ -1,3 +1,4 @@
+import type { ChatMessage } from "./chatbot.types";
 import { Injectable, Logger } from "@nestjs/common";
 
 export interface LlmAnswer {
@@ -19,21 +20,23 @@ export class LlmClient {
     systemPrompt: string,
     userMessage: string,
     groundedContext: string,
+    messages: ChatMessage[] = [],
   ): Promise<LlmAnswer | null> {
     const user = groundedContext
-      ? `Dữ liệu thực tế lấy từ hệ thống (chỉ được dùng dữ liệu này, không bịa thêm):\n${groundedContext}\n\nCâu hỏi của người dùng: ${userMessage}`
+      ? `Dữ liệu thực tế lấy từ hệ thống (ưu tiên dữ liệu mới nhất cho thông tin cửa hàng):\n${groundedContext}\n\nCâu hỏi của người dùng: ${userMessage}`
       : userMessage;
 
-    if (process.env.OPENAI_API_KEY)
-      return this.openai(systemPrompt, user);
     if (process.env.GEMINI_API_KEY)
-      return this.gemini(systemPrompt, user);
+      return this.gemini(systemPrompt, user, messages);
+    if (process.env.OPENAI_API_KEY)
+      return this.openai(systemPrompt, user, messages);
     return null;
   }
 
   private async openai(
     systemPrompt: string,
     user: string,
+    messages: ChatMessage[],
   ): Promise<LlmAnswer | null> {
     const base = (process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1").replace(/\/$/, "");
     const model = process.env.OPENAI_MODEL ?? "gpt-4o-mini";
@@ -49,6 +52,7 @@ export class LlmClient {
           temperature: 0.2,
           messages: [
             { role: "system", content: systemPrompt },
+            ...messages,
             { role: "user", content: user },
           ],
         }),
@@ -74,17 +78,24 @@ export class LlmClient {
   private async gemini(
     systemPrompt: string,
     user: string,
+    messages: ChatMessage[],
   ): Promise<LlmAnswer | null> {
-    const model = process.env.GEMINI_MODEL ?? "gemini-1.5-flash";
+    const model = process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
     try {
       const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_API_KEY}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
         {
           method: "POST",
-          headers: { "content-type": "application/json" },
+          headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY! },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemPrompt }] },
-            contents: [{ role: "user", parts: [{ text: user }] }],
+            contents: [
+              ...messages.map(({ role, content }) => ({
+                role: role === "assistant" ? "model" : "user",
+                parts: [{ text: content }],
+              })),
+              { role: "user", parts: [{ text: user }] },
+            ],
             generationConfig: { temperature: 0.2 },
           }),
           signal: AbortSignal.timeout(15_000),

@@ -225,6 +225,17 @@
   color: var(--action);
 }
 
+.store-product-actions button:not(.button-secondary) {
+  background: #b84a14;
+  border-color: #b84a14;
+  color: #fff;
+}
+
+.store-product-actions button:not(.button-secondary):hover:not(:disabled) {
+  background: #9a3b0e;
+  border-color: #9a3b0e;
+}
+
 .store-product-actions button:disabled {
   cursor: not-allowed;
   opacity: .55;
