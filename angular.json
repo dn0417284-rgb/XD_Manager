@@ -13,6 +13,7 @@
           "builder": "@angular/build:application",
           "options": {
             "browser": "frontend/storefront/src/main.ts",
+            "assets": [{ "glob": "favicon.svg", "input": "frontend/shared/assets", "output": "/" }],
             "index": "frontend/storefront/src/index.html",
             "tsConfig": "frontend/storefront/tsconfig.app.json",
             "styles": ["frontend/shared/styles.css"],
@@ -44,6 +45,7 @@
           "builder": "@angular/build:application",
           "options": {
             "browser": "frontend/admin-portal/src/main.ts",
+            "assets": [{ "glob": "favicon.svg", "input": "frontend/shared/assets", "output": "/" }],
             "index": "frontend/admin-portal/src/index.html",
             "tsConfig": "frontend/admin-portal/tsconfig.app.json",
             "styles": ["frontend/shared/styles.css"],

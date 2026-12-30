@@ -49,25 +49,16 @@
 }
 
 .brand-symbol {
-  display: grid;
   width: 2.8rem;
   height: 2.8rem;
   flex: none;
-  place-items: center;
   border-radius: .85rem;
-  background: var(--brand);
-  color: white;
-  font-size: .93rem;
-  font-weight: 800;
-  letter-spacing: -.06em;
 }
 
 .store-shell .site-brand .brand-symbol {
   width: 3rem;
   height: 3rem;
   border-radius: .75rem;
-  background: #ea6425;
-  font-size: 1.2rem;
 }
 
 .store-nav {
@@ -406,7 +397,6 @@
   width: 2.4rem;
   height: 2.4rem;
   border-radius: .65rem;
-  background: #ea6425;
 }
 
 .store-footer-logo strong {
@@ -894,7 +884,7 @@ nav a.active::after, .tab.active::after {
   .store-announcement>span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .site-header { padding-inline: 1rem; }
   .store-shell .site-brand { gap: .55rem; font-size: .91rem; }
-  .store-shell .site-brand .brand-symbol { width: 2.5rem; height: 2.5rem; font-size: 1rem; }
+  .store-shell .site-brand .brand-symbol { width: 2.5rem; height: 2.5rem; }
   .store-shell .site-brand small { font-size: .53rem; }
   .store-user { gap: .45rem; }
   .store-account-cluster { gap: .2rem; }

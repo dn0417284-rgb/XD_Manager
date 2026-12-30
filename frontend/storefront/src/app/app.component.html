@@ -3,8 +3,7 @@
   @if (!isAuthRoute) {
     <header class="site-header">
       <a class="site-brand" routerLink="/" aria-label="XD Manager, trang chủ"
-        ><span class="brand-symbol">XD.</span
-        ><span>XD MANAGER <small>VẬT LIỆU XÂY DỰNG</small></span></a
+        ><img class="brand-symbol" src="favicon.svg" alt=""><span>XD MANAGER <small>VẬT LIỆU XÂY DỰNG</small></span></a
       >
       <div class="store-search-field">
       <form class="store-search" role="search" (ngSubmit)="submitSearch()">
@@ -140,7 +139,7 @@
       <div class="store-footer-grid">
         <section class="store-footer-brand">
           <div class="store-footer-logo">
-            <span class="brand-symbol">XD.</span><strong>XD MANAGER</strong>
+            <img class="brand-symbol" src="favicon.svg" alt=""><strong>XD MANAGER</strong>
           </div>
           <p>Vật liệu tốt cho những công trình bền vững.</p>
           <small>© XD Manager · Vật liệu xây dựng</small>
@@ -168,4 +167,4 @@
     </footer>
   }
 </div>
-@if (!isAuthRoute) { <app-chatbot-widget /> }
+@if (!isAuthRoute) { <app-chatbot-widget [persistHistory]="true" /> }

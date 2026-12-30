@@ -68,6 +68,21 @@
   font-size: 0.7rem;
 }
 
+.chatbot-clear {
+  margin-left: auto;
+  flex: none;
+  padding: .35rem .5rem;
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+  background: transparent;
+  color: var(--brand);
+  font-size: .75rem;
+  cursor: pointer;
+}
+
+.chatbot-clear:disabled { opacity: .55; cursor: default; }
+.chatbot-clear:hover:enabled { background: #fff7ed; }
+
 .chatbot-close {
   display: inline-grid;
   width: 1.9rem;

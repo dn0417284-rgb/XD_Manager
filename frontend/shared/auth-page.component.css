@@ -340,7 +340,7 @@
 .store-auth-story { background: radial-gradient(circle at 84% 78%, rgb(228 125 74 / 17%), transparent 30%), linear-gradient(145deg, #17343f 0%, #1a3944 55%, #254a54 100%); }
 .store-auth-story::before { border-color: rgb(255 255 255 / 13%); }
 .store-auth-story::after { border-color: rgb(255 255 255 / 12%); box-shadow: 0 0 0 2rem rgb(255 255 255 / 2%); }
-.auth-brand-mark { border-radius: .85rem; background: #ed8754; box-shadow: 0 8px 18px rgb(9 23 30 / 18%); }
+.auth-brand-mark { border-radius: .85rem; box-shadow: 0 8px 18px rgb(9 23 30 / 18%); }
 .store-auth-form-panel { padding: clamp(1.6rem, 5vw, 4.2rem); }
 .auth-return-store { min-height: 2.2rem; align-items: center; border-radius: .5rem; padding-inline: .5rem; }
 .auth-return-store:hover { background: #f5f5f4; color: #b84a14; text-decoration: none; }

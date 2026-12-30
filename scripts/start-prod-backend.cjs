@@ -4,6 +4,11 @@ const { ports, databaseUrl } = require('./cloud-config.cjs');
 
 const gatewayPort = Number(process.env.PORT) || 10000;
 const internal = { ...ports, chatbot: 3011 };
+// Catalog and Sales authenticate loopback calls within this single process.
+if (!process.env.INTERNAL_SHARED_SECRET?.trim() || process.env.INTERNAL_SHARED_SECRET.startsWith('CHANGE_ME')) {
+  process.env.INTERNAL_SHARED_SECRET = randomBytes(32).toString('base64url');
+  console.warn('Using a per-process INTERNAL_SHARED_SECRET for loopback calls.');
+}
 // All assertion issuers and verifiers share this process and loopback network.
 // Session JWTs still require their own persistent ACCESS_TOKEN_SECRET.
 const assertionKey = process.env.GATEWAY_ASSERTION_SECRET;

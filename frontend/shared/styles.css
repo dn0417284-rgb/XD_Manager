@@ -147,7 +147,6 @@ a:hover {
 
 .admin-sidebar .brand-symbol {
   border: 1px solid rgb(255 255 255 / 20%);
-  background: #274757;
 }
 
 .admin-nav a.active {
@@ -1009,17 +1008,10 @@ tbody tr:hover {
 }
 
 .auth-brand-mark {
-  display: grid;
   width: 2.8rem;
   height: 2.8rem;
   flex: none;
-  place-items: center;
   border-radius: .72rem;
-  background: #e96a2b;
-  color: white;
-  font-size: 1.05rem;
-  font-weight: 820;
-  letter-spacing: -.06em;
 }
 
 @keyframes auth-rise {

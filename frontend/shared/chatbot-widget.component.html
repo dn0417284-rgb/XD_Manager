@@ -7,12 +7,18 @@
     <section class="chatbot-panel" role="dialog" aria-label="Trợ lý AI XD Manager">
       <header class="chatbot-head">
         <div class="chatbot-head-text"><strong>Trợ lý AI</strong><small>{{ subtitle }}</small></div>
+        @if (persistHistory()) {
+          <button class="chatbot-clear" type="button" (click)="clearHistory()" [disabled]="!turns().length">Xóa lịch sử</button>
+        }
         <button class="chatbot-close" type="button" (click)="close()" aria-label="Đóng trợ lý">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
         </button>
       </header>
 
       <div class="chatbot-body" #body>
+        @if (!turns().length) {
+          <div class="chatbot-turn"><p>{{ greeting() }}</p></div>
+        }
         @for (turn of turns(); track $index) {
           <div class="chatbot-turn" [class.user]="turn.role === 'user'">
             <p>{{ turn.content }}</p>
@@ -24,7 +30,7 @@
             }
           </div>
         }
-        @if (turns().length <= 1) {
+        @if (!turns().length) {
           <div class="chatbot-suggestions">
             @for (item of suggestions(); track item) { <button type="button" (click)="useSuggestion(item)">{{ item }}</button> }
           </div>

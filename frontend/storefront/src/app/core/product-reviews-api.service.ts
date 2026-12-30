@@ -24,7 +24,7 @@ export class ProductReviewsApiService {
   }
 
   eligibility(productId: string) {
-    return this.http.get<{ eligible: boolean; reviewed: boolean }>(`/api/products/${encodeURIComponent(productId)}/reviews/me`);
+    return this.http.get<{ review: ProductReview | null; canReview: boolean; eligible: boolean; reviewed: boolean }>(`/api/products/${encodeURIComponent(productId)}/reviews/me`);
   }
 
   create(productId: string, rating: number, comment: string) {

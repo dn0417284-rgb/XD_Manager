@@ -122,7 +122,7 @@
             <p class="contact-privacy-note">Không gửi thông tin thanh toán hoặc dữ liệu nhạy cảm trong cuộc trò chuyện.</p>
           </aside>
           <section class="customer-chat-shell">
-            <header class="thread-heading customer-thread-heading"><span class="contact-store-avatar">XD.</span><div class="contact-store-title"><h2>Đội ngũ XD Manager</h2><p>{{ conversation.status === 'CLOSED' ? 'Cuộc trao đổi đã khép lại · gửi tin mới để mở lại' : 'Kênh tư vấn vật liệu và hỗ trợ đơn hàng' }}</p></div><span class="contact-connection" [class.is-connected]="connected()"><i></i>{{ connected() ? 'Trực tuyến' : 'Đang kết nối' }}</span></header>
+            <header class="thread-heading customer-thread-heading"><img class="contact-store-avatar" src="favicon.svg" alt=""><div class="contact-store-title"><h2>Đội ngũ XD Manager</h2><p>{{ conversation.status === 'CLOSED' ? 'Cuộc trao đổi đã khép lại · gửi tin mới để mở lại' : 'Kênh tư vấn vật liệu và hỗ trợ đơn hàng' }}</p></div><span class="contact-connection" [class.is-connected]="connected()"><i></i>{{ connected() ? 'Trực tuyến' : 'Đang kết nối' }}</span></header>
             @if (error()) { <div class="contact-inline-error" role="alert"><span>{{ error() }}</span><button type="button" (click)="retryCustomerConversation()">Tải lại</button></div> }
             <div class="message-list customer-message-list" #messageList aria-live="polite" aria-relevant="additions text">
               <article class="contact-welcome"><p class="contact-eyebrow">LỜI CHÀO</p><p>Chào bạn! Bạn cần tư vấn xi măng, sắt thép hay gạch xây? Hãy chia sẻ loại vật liệu và số lượng dự kiến cho công trình.</p><small>Đội ngũ XD Manager sẵn sàng hỗ trợ bạn.</small></article>

@@ -1,7 +1,9 @@
-import { afterRenderEffect, computed, effect, viewChild, Component, ElementRef, HostListener, inject, signal } from '@angular/core';
+import { afterRenderEffect, computed, effect, viewChild, Component, ElementRef, HostListener, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthState, apiErrorMessage } from './auth-state';
 import { ChatbotApi, ChatSource } from './chatbot-api';
+
+const HISTORY_LIMIT = 50;
 
 interface ChatTurn {
   role: 'user' | 'assistant';
@@ -33,6 +35,7 @@ export class ChatbotWidgetComponent {
   private readonly auth = inject(AuthState);
   private readonly host = inject(ElementRef<HTMLElement>);
 
+  readonly persistHistory = input(false);
   readonly open = signal(false);
   readonly busy = signal(false);
   readonly error = signal('');
@@ -41,14 +44,16 @@ export class ChatbotWidgetComponent {
 
   private readonly body = viewChild<ElementRef<HTMLElement>>('body');
 
-  private readonly account = computed(() => this.auth.user()?.id);
+  private readonly account = computed(() => this.auth.user()?.id || 'guest');
+  private storageKey = '';
   private conversation = 0;
 
   constructor() {
     effect(() => {
-      this.account();
+      const account = this.account();
+      this.storageKey = this.persistHistory() ? `xd_chat_history_${account}` : '';
       this.conversation++;
-      this.turns.set([]);
+      this.turns.set(this.readHistory());
       this.busy.set(false);
       this.error.set('');
       this.draft = '';
@@ -56,8 +61,43 @@ export class ChatbotWidgetComponent {
     });
     afterRenderEffect(() => {
       const panel = this.body()?.nativeElement;
-      if (panel && this.turns().length > 1) panel.scrollTop = panel.scrollHeight;
+      if (panel && this.turns().length > 0) panel.scrollTop = panel.scrollHeight;
     });
+  }
+
+  private readHistory(): ChatTurn[] {
+    if (!this.storageKey) return [];
+    try {
+      const saved = JSON.parse(localStorage.getItem(this.storageKey) ?? '[]');
+      if (!Array.isArray(saved)) return [];
+      return saved.filter(turn => (turn?.role === 'user' || turn?.role === 'assistant')
+        && typeof turn.content === 'string' && turn.content.trim()
+        && (turn.sources == null || (Array.isArray(turn.sources)
+          && turn.sources.every((source: unknown) => typeof source === 'string' && Object.hasOwn(SOURCE_LABELS, source)))))
+        .slice(-HISTORY_LIMIT);
+    } catch {
+      return [];
+    }
+  }
+
+  private setHistory(turns: ChatTurn[]) {
+    const recent = turns.slice(-HISTORY_LIMIT);
+    this.turns.set(recent);
+    if (!this.storageKey) return;
+    try {
+      if (recent.length) localStorage.setItem(this.storageKey, JSON.stringify(recent));
+      else localStorage.removeItem(this.storageKey);
+    } catch {
+      // Storage can be disabled or full. Keep the current conversation in memory.
+    }
+  }
+
+  clearHistory() {
+    this.conversation++;
+    this.setHistory([]);
+    this.busy.set(false);
+    this.error.set('');
+    this.draft = '';
   }
 
   get subtitle() {
@@ -81,7 +121,6 @@ export class ChatbotWidgetComponent {
     const next = !this.open();
     this.open.set(next);
     this.error.set('');
-    if (next && this.turns().length === 0) this.turns.set([{ role: 'assistant', content: this.greeting() }]);
   }
 
   close() { this.open.set(false); }
@@ -102,27 +141,28 @@ export class ChatbotWidgetComponent {
     this.error.set('');
     this.draft = '';
     const conversation = this.conversation;
-    const history = this.turns().slice(1).map((turn) => ({ role: turn.role, content: turn.content }));
-    this.turns.update((list) => [...list, { role: 'user', content: message }]);
+    const previous = this.turns();
+    const history = previous.map(({ role, content }) => ({ role, content }));
+    this.setHistory([...previous, { role: 'user', content: message }]);
     this.busy.set(true);
     this.api.message(message, history).subscribe({
       next: (response) => {
         if (conversation !== this.conversation) return;
         this.busy.set(false);
         const reply = response.data;
-        this.turns.update((list) => [...list, { role: 'assistant', content: reply.reply, sources: reply.sources, provider: reply.provider }]);
+        this.setHistory([...this.turns(), { role: 'assistant', content: reply.reply, sources: reply.sources, provider: reply.provider }]);
       },
       error: (error: unknown) => {
         if (conversation !== this.conversation) return;
         this.busy.set(false);
-        this.turns.update(list => list.slice(0, -1));
+        this.setHistory(previous);
         this.draft = message;
         this.error.set(apiErrorMessage(error, 'Trợ lý đang bận. Hãy thử lại sau.'));
       },
     });
   }
 
-  private greeting() {
+  greeting() {
     const user = this.auth.user();
     if (!user) return 'Xin chào! Tôi là trợ lý AI của XD Manager. Bạn cần tư vấn vật liệu xây dựng hay tra cứu thông tin gì?';
     if (this.auth.hasRole('OWNER', 'WAREHOUSE')) return `Xin chào ${user.displayName}! Tôi có thể tra cứu tồn kho, hàng sắp hết, sản phẩm bán chạy và gợi ý nhập hàng.`;

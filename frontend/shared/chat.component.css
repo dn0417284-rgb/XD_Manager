@@ -468,16 +468,10 @@
 }
 
 .contact-store-avatar {
-  display: grid;
   width: 2.7rem;
   height: 2.7rem;
   flex: none;
-  place-items: center;
-  border-radius: 50%;
-  background: #1b2d3b;
-  color: white;
-  font-size: .84rem;
-  font-weight: 700;
+  border-radius: .9rem;
 }
 
 .customer-thread-heading .contact-store-title {
@@ -999,7 +993,6 @@
 .contact-topic-list span::before { color: #9bd0ad; }
 .customer-contact-card > .customer-chat-shell { min-height: 43rem; }
 .customer-contact-card .customer-thread-heading { min-height: 5.4rem; padding-inline: 1.25rem; }
-.contact-store-avatar { border-radius: .9rem; background: #f3e8df; color: #8d3915; font-size: .8rem; }
 .customer-thread-heading .contact-store-title h2 { font-size: .98rem; }
 .customer-thread-heading .contact-store-title p { font-size: .76rem; }
 .contact-connection { border: 1px solid #e7ece9; border-radius: 999px; background: #f8faf9; padding: .45rem .65rem; color: #53675f; }

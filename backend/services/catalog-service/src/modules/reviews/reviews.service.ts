@@ -54,11 +54,13 @@ export class ReviewsService {
 
   async eligibility(productId: string, userId: string) {
     await this.requireProduct(productId);
-    const existing = await this.reviews.exist({ where: { productId, userId } });
-    if (existing) return { eligible: false, reviewed: true };
+    const existing = await this.reviews.findOneBy({ productId, userId });
+    const canReview = !existing && await this.salesSaysEligible(productId, userId);
     return {
-      eligible: await this.salesSaysEligible(productId, userId),
-      reviewed: false,
+      review: existing ? toProductReview(existing) : null,
+      canReview,
+      eligible: canReview,
+      reviewed: !!existing,
     };
   }
 
