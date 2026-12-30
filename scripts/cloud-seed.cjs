@@ -1,3 +1,21 @@
+const { randomUUID } = require('node:crypto');
+
+// Generated with identity-service hashPassword. Never reset credentials or roles on reruns.
+const demoAccounts = [
+  {
+    email: 'ow@gmail.com', display_name: 'Chủ cửa hàng', role: 'OWNER',
+    password_hash: 'scrypt$32768$8$1$Pitk7Gx3k3XU4rALCGgpug$TfoGmPxzwXGcThBQOd3p3AOv4s_fHK92AB_AvMJqTkYF0was7a8q82kVDkSjDT2_43VEGASM6NZ_14Rb3CWUyw',
+  },
+  {
+    email: 'war@gmail.com', display_name: 'Nhân viên kho', role: 'WAREHOUSE',
+    password_hash: 'scrypt$32768$8$1$brhU9S_-8BS-z80L5YMcDw$PtKR-Vp1zVTEKXLozcw8jQ1s7XcfDUjY3QCtxC3wvMfIKK38NyKuejEkH4Qg5yTU2owLewS2Ty_TIZrVS5_s-w',
+  },
+  {
+    email: 'cus@gmail.com', display_name: 'Khách hàng', role: 'CUSTOMER',
+    password_hash: 'scrypt$32768$8$1$LLPZcXpR-dT4kLfhFAQCag$0qL1Zu2n9nRZF76LEYQ4pGjfAbK6pEPFZFI-f2Xy_2bcx5k0uEoS07qu4tjUWivIEFKEPuapqWw4U_OnUyet4Q',
+  },
+];
+
 const user = '10000000-0000-4000-8000-000000000001';
 const order = '20000000-0000-4000-8000-000000000001';
 const shipment = '30000000-0000-4000-8000-000000000001';
@@ -65,6 +83,22 @@ async function seedDemo(db) {
   const now = new Date();
   await db.beginTransaction();
   try {
+    for (const { role, ...account } of demoAccounts) {
+      const [[existing]] = await db.execute('SELECT id FROM xd_identity.users WHERE email=?', [account.email]);
+      if (existing) continue;
+
+      const id = randomUUID();
+      await db.query('INSERT INTO xd_identity.users SET ?', [{
+        id, ...account, is_active: true, has_password: true, must_change_password: false,
+      }]);
+      await db.execute('INSERT INTO xd_identity.user_roles (user_id, role_id) VALUES (?, ?)', [id, role]);
+      if (role === 'CUSTOMER') {
+        await db.query('INSERT INTO xd_customer.customers SET ?', [{
+          id: randomUUID(), user_id: id, name: account.display_name, status: 'ACTIVE',
+        }]);
+      }
+    }
+
     await insert('xd_identity.users', {
       id: user, email: 'cloud-demo@example.invalid', display_name: 'Khách mẫu',
       password_hash: 'disabled', is_active: false, has_password: false,
