@@ -7,7 +7,8 @@
       <stop offset="1" stop-color="#b84a14"/>
     </linearGradient>
   </defs>
-  <rect width="72" height="72" rx="19" fill="#292524"/>
+  <rect x="1" y="1" width="70" height="70" rx="18" fill="#292524"
+        stroke="#fff" stroke-opacity=".1" stroke-width="2"/>
   <rect x="6" y="36" width="60" height="26" rx="4" fill="#94a3b8"/>
   <g fill="url(#clay)">
     <rect x="6" y="36" width="28" height="11" rx="2"/>

@@ -171,14 +171,13 @@
 .admin-sidebar-footer-mark {
   flex: none;
   background: url('./admin-logo.svg') center / cover no-repeat;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 26.39%;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
 }
 
 .admin-brand-mark {
   width: 2.65rem;
   height: 2.65rem;
-  border-radius: .8rem;
 }
 
 .admin-brand-copy {
@@ -236,6 +235,7 @@
   gap: .52rem;
   overflow: hidden;
   border: 1px solid transparent;
+  border-left-width: 3px;
   border-radius: .58rem;
   background: transparent;
   padding: .45rem .65rem;
@@ -254,9 +254,10 @@
 
 .admin-nav .admin-nav-link.active {
   border-color: transparent;
+  border-left-color: #EA580C;
   background: rgba(184, 74, 20, 0.22);
   color: #FFFFFF;
-  box-shadow: inset 3px 0 #EA580C;
+  box-shadow: none;
 }
 
 .admin-nav-link.active .admin-nav-icon {
@@ -290,7 +291,6 @@
 .admin-sidebar-footer-mark {
   width: 2rem;
   height: 2rem;
-  border-radius: .6rem;
 }
 
 .admin-sidebar-footer strong, .admin-sidebar-footer small {
