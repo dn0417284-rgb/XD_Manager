@@ -216,6 +216,7 @@ export class AttemptsService {
         Number.isInteger(data.resultCode) &&
         [1003, 1004, 1005, 1006].includes(data.resultCode as number) &&
         data.amount === undefined;
+      if (data.resultCode !== 0 && (a.status === "SUCCEEDED" || a.status === "FAILED")) return a;
       if (isQueryNotFound) {
         a.status = "FAILED";
         await this.repo.save(m, a);
@@ -340,28 +341,20 @@ export class AttemptsService {
     );
   }
   candidates() {
-    return this.db.read(async (m) =>
-      (await this.repo.list(m))
-        .filter(
-          (a) =>
-            !isFallback(a) && ["CREATING", "PENDING", "UNKNOWN"].includes(a.status) &&
-            Date.now() - Date.parse(a.lastQueriedAt ?? a.createdAt) > 60000,
-        )
-        .sort(
-          (a, b) =>
-            Date.parse(a.lastQueriedAt ?? a.createdAt) -
-            Date.parse(b.lastQueriedAt ?? b.createdAt),
-        )
-        .slice(0, 10),
-    );
+    return this.db.read((m) => this.repo.due(m, Date.now()));
   }
   markQueried(id: string) {
     return this.db.write(async (m) => {
       const a = await this.repo.find(m, id);
-      if (a) {
+      if (a && ["CREATING", "PENDING", "UNKNOWN"].includes(a.status) &&
+          Date.parse(a.createdAt) + 15 * 60_000 > Date.now()) {
+        const payment = await this.paymentRepo.find(m, a.paymentId);
+        if (payment?.status !== "PENDING" || Date.parse(payment.expiresAt) <= Date.now()) return false;
         a.lastQueriedAt = new Date().toISOString();
         await this.repo.save(m, a);
+        return true;
       }
+      return false;
     });
   }
 }

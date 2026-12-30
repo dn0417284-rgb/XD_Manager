@@ -1,4 +1,5 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
+import { PublicServiceUnavailableException } from "../../../shared/http-exception.filter";
 import { PaymentsService } from "./modules/payments/payments.service";
 import { AttemptsService } from "./modules/attempts/attempts.service";
 @Injectable()
@@ -29,11 +30,16 @@ export class PaymentWorker implements OnModuleInit, OnModuleDestroy {
     if (this.attempts.momo.mode !== "momo-sandbox") return;
     for (const a of await this.attempts.candidates()) {
       if (this.stopped) break;
-      await this.attempts.markQueried(a.id);
+      if (!(await this.attempts.markQueried(a.id))) continue;
       try {
         await this.attempts.query(a.id, { id: "worker", role: "INTERNAL" });
-      } catch {
-        console.error("MoMo query unresolved; will retry.");
+      } catch (error) {
+        // The adapter already logs transport failures.
+        if (!(error instanceof PublicServiceUnavailableException)) {
+          console.error("MoMo query processing failed", {
+            attemptId: a.id, error: error instanceof Error ? error.name : "unknown",
+          });
+        }
       }
     }
   }

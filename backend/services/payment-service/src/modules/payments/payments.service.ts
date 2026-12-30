@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
-import { EntityManager } from "typeorm";
+import { EntityManager, LessThanOrEqual } from "typeorm";
 import { PaymentDatabase } from "../../database/database.module";
 import { PaymentJournal } from "../../database/payment-journal";
 import { requireRole } from "../../payment.auth";
@@ -186,13 +186,12 @@ export class PaymentsService {
   }
   expire() {
     return this.db.write(async (m) => {
-      for (const p of await this.repo.list(m)) {
-        if (
-          p.method !== "MOMO" ||
-          p.status !== "PENDING" ||
-          Date.parse(p.expiresAt) > Date.now()
-        )
-          continue;
+      const now = Date.now();
+      const expired = await m.findBy(Payment, {
+        method: "MOMO", status: "PENDING",
+        expiresAt: LessThanOrEqual(new Date(now).toISOString()),
+      });
+      for (const p of expired) {
         p.status = "EXPIRED";
         await this.repo.save(m, p);
         await this.journal.record(
@@ -203,6 +202,7 @@ export class PaymentsService {
           { id: "worker", role: "INTERNAL" },
         );
       }
+      await this.attempts.closeStale(m, now);
     });
   }
 }

@@ -12,11 +12,20 @@ class SandboxUnavailable extends Error {}
 
 @Injectable()
 export class MomoAdapter {
+  private readonly proxyUrl?: string;
   readonly mode = process.env.PAYMENT_PROVIDER ?? "mock";
   constructor() {
     if (!["mock", "momo-sandbox"].includes(this.mode))
       throw new Error("PAYMENT_PROVIDER must be mock or momo-sandbox.");
     if (this.mode === "momo-sandbox") {
+      const proxy = process.env.MOMO_PROXY_URL?.trim().replace(/^"([^"]+)"$|^'([^']+)'$/, "$1$2");
+      if (proxy) {
+        if (/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(proxy)) {
+          this.proxyUrl = proxy;
+        } else {
+          console.warn("Invalid MOMO_PROXY_URL, using MoMo Sandbox directly. Expected Google Apps Script /exec URL.");
+        }
+      }
       for (const key of [
         "MOMO_PARTNER_CODE",
         "MOMO_ACCESS_KEY",
@@ -168,7 +177,9 @@ export class MomoAdapter {
       throw new UnauthorizedException("Chữ ký hoặc partnerCode không hợp lệ.");
     return data;
   }
-  private async post(path: string, payload: Record<string, unknown>) {
+  private async post(path: "create" | "query" | "refund", payload: Record<string, unknown>) {
+    const target = `https://test-payment.momo.vn/v2/gateway/api/${path}`;
+    const proxy = path === "refund" ? undefined : this.proxyUrl;
     const started = Date.now();
     let status: number | undefined;
     let data: Record<string, unknown> = {};
@@ -176,7 +187,7 @@ export class MomoAdapter {
     const logFailure = (error: unknown) => {
       const cause = error instanceof Error ? error.cause as NodeJS.ErrnoException | undefined : undefined;
       console.error("MoMo sandbox request failed", {
-        path, orderId: payload.orderId, requestId: payload.requestId,
+        path, via: proxy ? "apps-script" : "direct", orderId: payload.orderId, requestId: payload.requestId,
         status, resultCode: data.resultCode,
         message: typeof data.message === "string" ? data.message.slice(0, 500) : undefined,
         elapsedMs: Date.now() - started,
@@ -187,13 +198,13 @@ export class MomoAdapter {
     };
     try {
       const response = await fetch(
-        `https://test-payment.momo.vn/v2/gateway/api/${path}`,
+        proxy ?? target,
         {
           method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(payload),
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(proxy ? { url: target, payload } : payload),
           signal: AbortSignal.timeout(path === "create" ? 10_000 : 35_000),
-          redirect: "error",
+          redirect: proxy ? "follow" : "error",
         },
       );
       status = response.status;
@@ -213,7 +224,7 @@ export class MomoAdapter {
       return data;
     } catch (error) {
       logFailure(error);
-      const unavailable = networkFailure || status === undefined || status >= 500 ||
+      const unavailable = (proxy && data.resultCode === undefined) || networkFailure || status === undefined || status >= 500 ||
         [403, 408, 429, 451].includes(status) ||
         (status < 300 && (data.resultCode === undefined || data.resultCode === 0)) ||
         [10, 11, 12, 98, 99].includes(Number(data.resultCode)) ||

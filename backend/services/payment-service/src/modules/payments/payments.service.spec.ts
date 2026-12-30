@@ -46,10 +46,10 @@ async function fixture(t: TestContext) {
   return { source, db, repo, journal, service };
 }
 
-function sandbox(t: TestContext) {
+function sandbox(t: TestContext, proxy = "") {
   const previous = process.env;
   process.env = {
-    ...previous, PAYMENT_PROVIDER: "momo-sandbox", MOMO_PARTNER_CODE: "TEST",
+    ...previous, MOMO_PROXY_URL: proxy, PAYMENT_PROVIDER: "momo-sandbox", MOMO_PARTNER_CODE: "TEST",
     MOMO_ACCESS_KEY: "test-access", MOMO_SECRET_KEY: "test-secret",
     MOMO_REDIRECT_URL: "https://store.example/payment-result",
     MOMO_IPN_URL: "https://api.example/api/webhooks/momo",
@@ -57,6 +57,77 @@ function sandbox(t: TestContext) {
   t.after(() => { process.env = previous; });
   return new MomoAdapter();
 }
+
+test("Apps Script relays signed create/query, keeps refunds direct and falls back only on create", async t => {
+  const proxy = "https://script.google.com/macros/s/test-deployment/exec";
+  const momo = sandbox(t, proxy);
+  const base = "https://test-payment.momo.vn/v2/gateway/api/";
+  const payUrl = "https://test-payment.momo.vn/pay";
+  const calls: { url: string; options: RequestInit; json: { url: string; payload: { orderId: string; accessKey?: string; signature: string } } }[] = [];
+  t.mock.method(console, "error", () => {});
+  t.mock.method(globalThis, "fetch", async (url: string, options: RequestInit) => {
+    calls.push({ url, options, json: JSON.parse(String(options.body)) });
+    if (calls.length > 3) throw new TypeError("offline");
+    return Response.json({ resultCode: 0, payUrl, message: "OK", orderId: "attempt" });
+  });
+  const create = () => momo.create("attempt", "request", 500000, "order");
+  assert.deepEqual(await create(), { simulated: false, payUrl });
+  assert.equal((await momo.query("attempt", "check")).message, "OK");
+  for (const [i, path] of ["create", "query"].entries()) {
+    const { url, options, json } = calls[i];
+    assert.equal(url, proxy);
+    assert.equal(options.redirect, "follow");
+    assert.equal(options.method, "POST");
+    assert.deepEqual(options.headers, { "Content-Type": "application/json" });
+    assert.equal(json.url, base + path);
+    assert.equal(json.payload.orderId, "attempt");
+    assert.equal(json.payload.accessKey, undefined);
+    assert.match(json.payload.signature, /^[a-f0-9]{64}$/);
+  }
+  await momo.refund({ orderId: "refund", requestId: "r", transId: 1, amount: 500000, description: "test" });
+  assert.equal(calls[2].url, base + "refund");
+  assert.equal(calls[2].options.redirect, "error");
+  assert.match((await create()).payUrl!, /^\/momo-sandbox-gateway\?/);
+  await assert.rejects(momo.query("attempt", "offline"));
+  assert.equal(calls.length, 5);
+});
+
+test("Worker closes stale attempts including previously expired payments and leaves new retries eligible", async t => {
+  const { db, repo, service, journal } = await fixture(t);
+  const rows = new AttemptsRepository();
+  const momo = sandbox(t);
+  const attempts = new AttemptsService(db, rows, repo, journal, momo);
+  const old = new Date(Date.now() - 16 * 60_000).toISOString();
+  const recent = new Date(Date.now() - 2 * 60_000).toISOString();
+  const payment = await service.create(input, internal);
+  const legacy = await service.create({ ...input, orderId: "legacy" }, internal);
+  const live = await service.create({ ...input, orderId: "live" }, internal);
+  await db.write(async m => {
+    await repo.save(m, { ...payment, expiresAt: old });
+    await repo.save(m, { ...legacy, status: "EXPIRED", expiresAt: old });
+    for (const status of ["CREATING", "UNKNOWN", "PENDING"] as const) {
+      await rows.save(m, { paymentId: payment.id, id: status, requestId: status, createdAt: old, status });
+    }
+    await rows.save(m, { paymentId: legacy.id, id: "legacy", requestId: "legacy", createdAt: old, status: "UNKNOWN" });
+    await rows.save(m, { paymentId: live.id, id: "live", requestId: "live", createdAt: recent, status: "PENDING" });
+    await rows.save(m, { paymentId: live.id, id: "paid", requestId: "paid", createdAt: old, status: "SUCCEEDED" });
+  });
+  await service.expire();
+  await service.expire();
+  const detail = await service.detail(payment.id, customer);
+  assert.equal(detail.status, "EXPIRED");
+  assert.ok(detail.attempts.every(a => a.status === "FAILED"));
+  assert.equal((await service.detail(legacy.id, customer)).attempts[0].status, "FAILED");
+  assert.equal((await db.read(m => rows.find(m, "paid")))?.status, "SUCCEEDED");
+  assert.deepEqual((await attempts.candidates()).map(a => a.id), ["live"]);
+  assert.equal(await attempts.markQueried("legacy"), false);
+  assert.equal(await attempts.markQueried("live"), true);
+  assert.deepEqual(await attempts.candidates(), []);
+  t.mock.method(globalThis, "fetch", async () => Response.json({ resultCode: 0, payUrl: "https://test-payment.momo.vn/pay" }));
+  const retry = await attempts.retryForInternalOrder(input.orderId, { requestId: "retry" });
+  await service.expire();
+  assert.equal((await db.read(m => rows.find(m, retry.id)))?.status, "PENDING");
+});
 
 test("MoMo wallet payload and fallback on network, timeout, IP block or maintenance", async t => {
   const momo = sandbox(t);

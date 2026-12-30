@@ -30,6 +30,10 @@ Sau build và migration, `npm run start:prod` mở gateway tại `0.0.0.0:$PORT`
 
 Đặt `PAYMENT_PROVIDER=momo-sandbox` và nhập `MOMO_PARTNER_CODE`, `MOMO_ACCESS_KEY`, `MOMO_SECRET_KEY` của cùng tài khoản thử nghiệm trong Environment của Render. Đặt `MOMO_IPN_URL=https://xd-manager.onrender.com/api/webhooks/momo` và `MOMO_REDIRECT_URL=https://<tên-miền-storefront>/payment-result`. Dùng đúng tên miền cửa hàng nơi khách đã đăng nhập. Launcher không đọc file `.env` của từng service.
 
+Tùy chọn trên Render, đặt `MOMO_PROXY_URL=https://script.google.com/macros/s/DEPLOYMENT_ID/exec` trỏ tới Web App Google Apps Script do bạn kiểm soát. Relay nhận POST JSON `{ "url": "...", "payload": {...} }` và trả nguyên JSON phản hồi MoMo. Chỉ cho phép hai đích `https://test-payment.momo.vn/v2/gateway/api/create` và `https://test-payment.momo.vn/v2/gateway/api/query`. Không gửi khóa bí mật tới relay. Nếu bỏ trống hoặc URL sai định dạng, Payment gọi trực tiếp. Kiểm tra trường `via` trong log lỗi. Hoàn tiền vẫn gọi trực tiếp và IPN vẫn đi về Gateway.
+
+Worker dừng truy vấn sau 15 phút, đánh dấu lần thử còn treo là `FAILED` và thanh toán quá hạn là `EXPIRED`. Lỗi truy vấn không tạo phiên mô phỏng mới.
+
 Nếu thiếu `PAYMENT_PROVIDER`, Single Process chọn sandbox khi có đủ năm biến MoMo, mặc định còn lại là `mock`. Kiểm tra dòng `Payment provider:` khi khởi động. Sales gọi Payment bằng `INTERNAL_SHARED_SECRET`. Không cần đặt `PAYMENT_CUSTOMER_TOKENS` hoặc `PAYMENT_INTERNAL_TOKEN`.
 
 Khi tạo phiên thất bại, tìm `MoMo sandbox request failed` hoặc `MoMo create rejected` trong log theo mã lần thử. Kiểm tra mã lỗi mạng, HTTP và `resultCode`. Khi khách quay lại với `resultCode=0`, storefront yêu cầu Payment truy vấn MoMo nếu giao dịch còn chờ. Phiên do MoMo cấp chỉ được ghi nhận `PAID` qua truy vấn hoặc IPN có chữ ký hợp lệ.
