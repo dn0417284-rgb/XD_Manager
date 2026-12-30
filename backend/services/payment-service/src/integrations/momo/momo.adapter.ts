@@ -78,7 +78,7 @@ export class MomoAdapter {
       partnerCode: process.env.MOMO_PARTNER_CODE!,
       redirectUrl: redirectUrl.toString(),
       requestId,
-      requestType: "captureWallet",
+      requestType: "payWithCC",
     };
     const { accessKey: _accessKey, ...payload } = fields;
     const payloadWithSignature = {

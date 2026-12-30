@@ -154,7 +154,7 @@ test("Worker closes stale attempts including previously expired payments and lea
   assert.equal((await db.read(m => rows.find(m, retry.id)))?.status, "PENDING");
 });
 
-test("MoMo wallet payload and fallback on network, timeout, IP block or maintenance", async t => {
+test("MoMo credit card payload and fallback on network, timeout, IP block or maintenance", async t => {
   const momo = sandbox(t);
   const errors = t.mock.method(console, "error", () => {});
   let response = async () => Response.json({ resultCode: 0, payUrl: "https://test-payment.momo.vn/pay" });
@@ -167,7 +167,7 @@ test("MoMo wallet payload and fallback on network, timeout, IP block or maintena
   assert.equal((await create()).simulated, false);
   assert.deepEqual(sent, {
     amount: 500000, extraData: "", lang: "vi", partnerCode: "TEST", orderId: "attempt",
-    orderInfo: "Thanh toan attempt", requestId: "req&1", requestType: "captureWallet",
+    orderInfo: "Thanh toan attempt", requestId: "req&1", requestType: "payWithCC",
     ipnUrl: process.env.MOMO_IPN_URL, redirectUrl: process.env.MOMO_REDIRECT_URL + "?salesOrderId=order-1",
     autoCapture: true, signature: sent.signature,
   });
