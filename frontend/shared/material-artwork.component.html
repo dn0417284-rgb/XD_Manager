@@ -19,6 +19,34 @@
           <text x="76" y="166" text-anchor="middle" fill="#35483d" font-weight="700" font-size="13" letter-spacing="2">XI MĂNG</text>
           <text x="76" y="186" text-anchor="middle" fill="#35483d" font-size="10">KHỐI LƯỢNG TỊNH 50 KG</text>
         </g>
+      } @else if (kind === 'paint') {
+        <path d="M119 53H281L265 190Q200 216 135 190Z" fill="#e6edf0" stroke="#a2b3bc" stroke-width="3"/>
+        <path d="M123 84Q200 108 277 84L268 164Q200 193 132 164Z" fill="#175485"/>
+        <path d="M131 153Q196 104 272 134L268 164Q200 193 132 164Z" fill="#20a6aa"/>
+        <path d="M125 81Q200 208 275 81" fill="none" stroke="#879ba7" stroke-width="5"/>
+        <ellipse cx="200" cy="52" rx="84" ry="22" fill="#314b65"/>
+        <ellipse cx="200" cy="47" rx="78" ry="17" fill="#789eb7" stroke="#d5e2e9" stroke-width="5"/>
+      } @else if (kind === 'tile') {
+        @for (offset of [30, 15, 0]; track offset) {
+          <g [attr.transform]="'translate(0 ' + offset + ')'">
+            <path d="M56 98V108L205 177L344 104V94Z" fill="#a09789" stroke="#857f78"/>
+            <path d="M56 98L194 31L344 94L205 166Z" fill="#f5f0e7" stroke="#c9bdab" stroke-width="2"/>
+            <path d="M101 77L154 85L196 72L232 74L273 64M169 149L197 121L253 114L276 97L324 104" fill="none" stroke="#d9cdbb" stroke-width="3"/>
+          </g>
+        }
+      } @else if (kind === 'pipe') {
+        @for (shift of ['0 0', '67 0', '34 -57']; track shift) {
+          <g [attr.transform]="'translate(' + shift + ')'">
+            <path d="M94 138L266 80C303 66 321 123 286 139L114 197Z" [attr.fill]="'url(#' + metalGradient + ')'"/>
+            <path d="M106 145L277 86" stroke="#dae4e9" stroke-width="4"/>
+            <ellipse cx="104" cy="168" rx="28" ry="31" fill="#233d50" stroke="#9aafba" stroke-width="7"/>
+          </g>
+        }
+      } @else if (kind === 'coil') {
+        @for (offset of [0, 9, 18, 27, 36, 45, 54, 63, 72]; track offset) {
+          <ellipse [attr.cx]="239 - offset" [attr.cy]="100 + offset / 3" rx="65" ry="75" fill="none" [attr.stroke]="'url(#' + metalGradient + ')'" stroke-width="18"/>
+        }
+        <path d="M161 37L238 12M161 209L238 184" stroke="#df8b37" stroke-width="9"/>
       } @else if (kind === 'steel') {
         <g transform="translate(35 45) rotate(-15 160 90)">
           @for (bar of steelBars; track bar.id) {

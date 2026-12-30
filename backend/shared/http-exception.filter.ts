@@ -3,9 +3,13 @@ import {
   ExceptionFilter,
   HttpException,
   HttpStatus,
+  ServiceUnavailableException,
 } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import type { Request, Response } from "express";
+
+// Only use with fixed, client-safe messages, never upstream error text.
+export class PublicServiceUnavailableException extends ServiceUnavailableException {}
 
 function errorCode(status: number): string {
   switch (status) {
@@ -59,7 +63,7 @@ export class HttpExceptionEnvelopeFilter implements ExceptionFilter {
           ? (payload as { message?: unknown }).message
           : null;
     const message =
-      status >= 500
+      status >= 500 && !(exception instanceof PublicServiceUnavailableException)
         ? "Đã xảy ra lỗi hệ thống."
         : Array.isArray(rawMessage)
           ? rawMessage.join("; ")

@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable, ServiceUnavailableException, HttpException, HttpStatus } from "@nestjs/common";
+import { BadRequestException, Injectable, Logger, HttpException, HttpStatus } from "@nestjs/common";
+import { PublicServiceUnavailableException } from "../../../../../shared/http-exception.filter";
 import { InjectRepository } from "@nestjs/typeorm";
 import { createHash, randomInt, randomUUID } from "node:crypto";
 import { EntityManager, LessThan, MoreThan, IsNull, Repository } from "typeorm";
@@ -21,6 +22,7 @@ export interface OtpDeliveryResult {
 
 @Injectable()
 export class OtpService {
+  private readonly logger = new Logger(OtpService.name);
   constructor(
     @InjectRepository(OtpCodeEntity)
     private readonly codes: Repository<OtpCodeEntity>,
@@ -34,7 +36,10 @@ export class OtpService {
     const email = this.email(emailValue);
     const purpose = googleSubject ? "GOOGLE" : this.purpose(purposeValue);
     const transport = smtpTransport();
-    if (!transport) throw new ServiceUnavailableException("Chưa cấu hình dịch vụ email.");
+    if (!transport) {
+      this.logger.error("OTP requires SMTP_FROM or SMTP_USER and either RESEND_API_KEY or SMTP_HOST");
+      throw new PublicServiceUnavailableException("Chưa cấu hình dịch vụ gửi email OTP.");
+    }
     if (await this.codes.existsBy({
       email, purpose, createdAt: MoreThan(new Date(Date.now() - 60_000)),
     })) throw new HttpException("Vui lòng đợi 60 giây trước khi gửi lại mã.", HttpStatus.TOO_MANY_REQUESTS);
@@ -60,14 +65,18 @@ export class OtpService {
 
     try {
       await transport.sendMail({
-        from: process.env.SMTP_FROM?.trim() || process.env.SMTP_USER,
         to: email,
         subject: "Mã xác thực XD Manager",
         ...this.mailBody(email, purpose, code),
       });
-    } catch {
-      await this.codes.delete({ id });
-      throw new ServiceUnavailableException("Không gửi được email xác thực. Vui lòng thử lại.");
+    } catch (error) {
+      this.logger.error(`OTP delivery failed purpose=${purpose} id=${id} error=${error instanceof Error ? error.name : "unknown"}`);
+      try {
+        await this.codes.delete({ id });
+      } catch {
+        this.logger.error(`OTP cleanup failed id=${id}`);
+      }
+      throw new PublicServiceUnavailableException("Dịch vụ email không gửi được mã OTP. Vui lòng thử lại sau.");
     }
     return { email, purpose, expiresInSeconds: OTP_TTL_SECONDS, delivery: "EMAIL" };
   }

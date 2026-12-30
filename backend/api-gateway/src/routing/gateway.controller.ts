@@ -758,7 +758,9 @@ export class GatewayController {
         gatewayPath,
       ) &&
       request.headers["content-type"]?.startsWith("multipart/form-data");
-    const upstreamTimeoutMs =
+    // Allow both SMTP attempts, including the STARTTLS retry.
+    const sendsOtp = gatewayPath === "/v1/auth/otp/send" || gatewayPath === "/v1/auth/google";
+    const upstreamTimeoutMs = sendsOtp ? 65_000 :
       route.service === "sales" &&
       request.method === "POST" &&
       (gatewayPath === "/refunds/momo" || gatewayPath === "/refunds/manual")

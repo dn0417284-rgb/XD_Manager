@@ -45,11 +45,11 @@ export interface Product {
   price: number;
   brand?: string;
   specification?: string;
-  kind?: "sand" | "brick" | "stone" | "cement" | "steel";
+  kind?: "sand" | "brick" | "stone" | "cement" | "steel" | "tile" | "paint" | "pipe" | "coil";
 }
 
 export function toProduct(entity: ProductEntity): Product {
-  const categoryKind = ["sand", "brick", "stone", "cement", "steel"].includes(
+  const categoryKind = ["sand", "brick", "stone", "cement", "steel", "tile", "paint", "pipe"].includes(
     entity.categoryId,
   )
     ? (entity.categoryId as Product["kind"])
@@ -63,6 +63,6 @@ export function toProduct(entity: ProductEntity): Product {
     price: Number(entity.price),
     ...(entity.brand ? { brand: entity.brand } : {}),
     ...(entity.specification ? { specification: entity.specification } : {}),
-    ...(categoryKind ? { kind: categoryKind } : {}),
+    ...(categoryKind ? { kind: categoryKind === "steel" && entity.name.includes("cuộn") ? "coil" : categoryKind } : {}),
   };
 }

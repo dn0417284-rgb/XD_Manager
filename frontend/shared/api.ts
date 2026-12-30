@@ -1,3 +1,5 @@
+import type { MaterialKind } from './figma-store-data';
+
 export interface Product {
   id: string;
   name: string;
@@ -5,7 +7,7 @@ export interface Product {
   price: number;
   categoryId?: string;
   category?: string;
-  kind?: 'cement' | 'steel' | 'brick' | 'sand' | 'stone';
+  kind?: MaterialKind;
   brand?: string;
   specification?: string;
   stock?: number;

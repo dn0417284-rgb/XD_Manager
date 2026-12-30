@@ -5,7 +5,8 @@ const ports = {
 
 function aivenUri() {
   const uri = URL.parse(process.env.AIVEN_MYSQL_URI || '');
-  if (uri?.protocol !== 'mysql:' || !uri.hostname || !uri.username || !uri.password) {
+  if (uri?.protocol !== 'mysql:' || !uri.hostname || !uri.username || !uri.password ||
+      ['http', 'https'].includes(uri.hostname)) {
     throw new Error('AIVEN_MYSQL_URI must be a MySQL URI with credentials.');
   }
   return uri;

@@ -3,7 +3,6 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
-  ServiceUnavailableException,
   OnModuleInit,
   UnauthorizedException,
 } from "@nestjs/common";
@@ -21,6 +20,7 @@ import { AuditLogEntity } from "./audit-log.entity";
 import type { AuthContext, AccessClaims } from "./auth.types";
 import type { GoogleLoginDto, LoginDto, RegisterDto } from "./auth.dto";
 import { OtpService } from "../otp/otp.service";
+import { PublicServiceUnavailableException } from "../../../../../shared/http-exception.filter";
 import {
   accessTokenSecret,
   signAccessToken,
@@ -279,7 +279,7 @@ export class AuthService implements OnModuleInit {
 
   private async resolveGoogleProfile(input: GoogleLoginDto) {
     const audience = process.env.GOOGLE_CLIENT_ID?.trim();
-    if (!audience) throw new ServiceUnavailableException("Chưa cấu hình đăng nhập Google.");
+    if (!audience) throw new PublicServiceUnavailableException("Chưa cấu hình đăng nhập Google.");
     if (typeof input?.idToken !== "string" || !input.idToken.trim())
       throw new BadRequestException("Thiếu Google ID Token.");
     const ticket = await this.google.verifyIdToken({ idToken: input.idToken, audience })

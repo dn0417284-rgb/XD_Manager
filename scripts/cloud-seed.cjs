@@ -2,6 +2,59 @@ const user = '10000000-0000-4000-8000-000000000001';
 const order = '20000000-0000-4000-8000-000000000001';
 const shipment = '30000000-0000-4000-8000-000000000001';
 
+const categories = {
+  cement: 'Xi măng', steel: 'Thép', brick: 'Gạch xây', tile: 'Gạch lát nền',
+  sand: 'Cát', stone: 'Đá', paint: 'Sơn', pipe: 'Ống nhựa',
+};
+
+// SKU, name, category (also the storefront artwork), unit, price, opening stock, brand, specification
+const materials = [
+  ['XM01', 'Xi măng Hà Tiên PCB40', 'cement', 'bao', 95000, 120, 'Hà Tiên', 'PCB40, 50 kg'],
+  ['XM-IN40', 'Xi măng INSEE PCB40', 'cement', 'bao', 105000, 150, 'INSEE', 'PCB40, 50 kg'],
+  ['THEP-C6', 'Thép cuộn Hòa Phát D6', 'steel', 'kg', 15500, 1200, 'Hòa Phát', 'CB240-T, Ø6 mm'],
+  ['THEP-D10', 'Thép thanh vằn Hòa Phát D10', 'steel', 'cây', 125000, 300, 'Hòa Phát', 'D10, 11,7 m'],
+  ['THEP-D12', 'Thép thanh vằn Hòa Phát D12', 'steel', 'cây', 172000, 220, 'Hòa Phát', 'D12, 11,7 m'],
+  ['THEP-D16', 'Thép thanh vằn Hòa Phát D16', 'steel', 'cây', 298000, 160, 'Hòa Phát', 'D16, 11,7 m'],
+  ['GACH-4L', 'Gạch ống 4 lỗ Tuynel', 'brick', 'viên', 1800, 8000, null, 'Đất nung, 80 × 80 × 180 mm'],
+  ['MEN-6060', 'Gạch men lát nền 60x60', 'tile', 'm²', 185000, 320, 'Viglacera', '600 × 600 mm, vân đá'],
+  ['CAT-XD', 'Cát vàng xây dựng', 'sand', 'm³', 390000, 200, null, 'Cát vàng hạt lớn'],
+  ['DA-12', 'Đá dăm 1x2', 'stone', 'm³', 425000, 145, null, 'Cỡ hạt 10–20 mm'],
+  ['SON-DLX', 'Sơn nội thất Dulux', 'paint', 'thùng', 1390000, 48, 'Dulux', 'Sơn nước nội thất, 18 L'],
+  ['SON-KOVA', 'Sơn chống thấm Kova', 'paint', 'thùng', 1790000, 36, 'Kova', 'CT-11A, 20 kg'],
+  ['ONG-BM90', 'Ống nhựa Bình Minh Ø90', 'pipe', 'cây', 195000, 110, 'Bình Minh', 'uPVC, Ø90 mm, 4 m'],
+];
+
+async function seedMaterials(db) {
+  const now = new Date();
+  await db.beginTransaction();
+  try {
+    for (const [id, name] of Object.entries(categories)) {
+      await db.query('INSERT INTO xd_catalog.categories (id, name) VALUES (?, ?) ON DUPLICATE KEY UPDATE id=id', [id, name]);
+    }
+    for (const [id, name, category_id, unit, price, stock, brand, specification] of materials) {
+      await db.query('INSERT INTO xd_catalog.products SET ? ON DUPLICATE KEY UPDATE id = id',
+        [{ id, name, category_id, unit, price, brand, specification }]);
+      await db.query('INSERT INTO xd_inventory.stock_balances SET ? ON DUPLICATE KEY UPDATE product_id = product_id',
+        [{ product_id: id, on_hand: stock, created_at: now, updated_at: now }]);
+    }
+    // Upgrade only the original unbranded demo item.
+    const [id, name, , , , , brand, specification] = materials[0];
+    await db.query(`UPDATE xd_catalog.products SET name=?, brand=?, specification=?
+      WHERE id=? AND name='Xi măng PCB40' AND category_id='cement' AND brand IS NULL AND specification IS NULL`,
+      [name, brand, specification, id]);
+    const [[result]] = await db.query(`SELECT COUNT(*) AS total FROM xd_catalog.products p
+      JOIN xd_inventory.stock_balances b ON b.product_id=p.id
+      WHERE p.id IN (?) AND p.price > 0 AND p.category_id IN (?)`,
+      [materials.map(row => row[0]), Object.keys(categories)]);
+    if (Number(result.total) !== materials.length) throw new Error('Incomplete catalog or stock balances');
+    await db.commit();
+    console.log('Verified catalog and stock rows:', result.total);
+  } catch (error) {
+    await db.rollback();
+    throw error;
+  }
+}
+
 async function seedDemo(db) {
   // Fixed primary keys make retries safe without resetting stock or order state.
   async function insert(table, row) {
@@ -18,9 +71,6 @@ async function seedDemo(db) {
     });
     await insert('xd_identity.user_roles', { user_id: user, role_id: 'CUSTOMER' });
     await insert('xd_customer.customers', { id: '40000000-0000-4000-8000-000000000001', user_id: user, name: 'Khách mẫu' });
-    await insert('xd_catalog.categories', { id: 'cement', name: 'Xi măng' });
-    await insert('xd_catalog.products', { id: 'XM01', name: 'Xi măng PCB40', category_id: 'cement', unit: 'bao', price: 95000 });
-    await insert('xd_inventory.stock_balances', { product_id: 'XM01', on_hand: 120, created_at: now, updated_at: now });
     await insert('xd_supply.suppliers', {
       id: '50000000-0000-4000-8000-000000000001', code: 'NCC-DEMO',
       name: 'Nhà cung cấp mẫu', created_at: now, updated_at: now,
@@ -55,4 +105,4 @@ async function seedDemo(db) {
   }
 }
 
-module.exports = { seedDemo };
+module.exports = { seedDemo, seedMaterials };

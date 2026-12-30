@@ -7,7 +7,8 @@ Triển khai từ nhánh `feat/integration`. Dùng Node.js 24 và chạy `npm ci
 Lưu URI dạng `mysql://avnadmin:password@host:port/defaultdb?ssl-mode=REQUIRED` vào biến bí mật `AIVEN_MYSQL_URI`. Mã hóa ký tự đặc biệt trong mật khẩu theo URL. Tài khoản cần quyền tạo database, bảng, khóa ngoại và view. Cho phép kết nối từ môi trường chạy migration và Render trong cấu hình mạng Aiven.
 
 - Chạy `npm run cloud:migrate` để build backend, tạo 10 schema, chạy migration tuần tự và thêm dữ liệu mẫu. Seed tạo một tài khoản vô hiệu hóa và một đơn hàng đã thanh toán, có ảnh hưởng tới báo cáo. Chạy lại giữ nguyên các bản ghi đã có cùng khóa.
-- Đặt `CLOUD_SEED=false` để chỉ chạy migration. Render đặt giá trị này mặc định. Để tạo dữ liệu demo trên Render, đặt `CLOUD_SEED=true` cho lần triển khai đầu rồi chuyển lại. Tắt seed không xóa dữ liệu cũ.
+- Chạy `node --env-file=.env scripts/cloud-setup-db.cjs --materials` sau khi build với `CLOUD_SEED=false` để nạp 13 vật liệu mà không tạo đơn mẫu. Script giữ giá và số lượng đã có, bổ sung thông tin cho XM01 nếu vẫn là sản phẩm mẫu ban đầu. Bỏ `--materials` để chỉ chạy migration như cấu hình Render mặc định.
+- Khi cần đặt lại mật khẩu cho `admin@example.test`, truyền `CLOUD_ADMIN_RESET_PASSWORD` riêng cho một lần chạy script. Không lưu biến này trên Render. Script dùng scrypt của identity-service, thu hồi phiên cũ và đánh dấu cần đổi mật khẩu. Nếu chưa có tài khoản, script tạo quản trị viên. Nếu email thuộc tài khoản khác quyền, script dừng.
 - Kết nối cloud bắt buộc TLS. Theo cấu hình yêu cầu, `rejectUnauthorized: false` bỏ kiểm tra chứng chỉ máy chủ. Nên dùng CA của Aiven và bật xác minh trước khi lưu dữ liệu nhạy cảm.
 - Reporting có migration cho bảng và view của `database/reporting-service.sql`. API báo cáo vẫn tổng hợp dữ liệu qua HTTP từ các service.
 
@@ -21,6 +22,7 @@ Sau build và migration, `npm run start:prod` mở gateway tại `0.0.0.0:$PORT`
 
 - Đặt đồng thời `BOOTSTRAP_ADMIN_EMAIL` và `BOOTSTRAP_ADMIN_PASSWORD` nếu cần tạo quản trị viên.
 - Cấu hình `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` cho OTP. Nếu dùng Google, đặt `GOOGLE_CLIENT_ID` khớp frontend và đăng ký các origin Vercel.
+- Khi cổng SMTP bị chặn, đặt `RESEND_API_KEY` và `SMTP_FROM` thuộc tên miền đã xác minh trên Resend để gửi qua HTTPS. Khi có khóa, dịch vụ ưu tiên HTTPS. Nếu dùng SMTP cổng 465, dịch vụ thử lại bằng STARTTLS trên cổng 587 khi lỗi. Gửi thất bại trả 503 và người dùng cần yêu cầu mã mới.
 - Payment mặc định dùng mock. Chatbot cần khóa của nhà cung cấp để dùng AI. Lưu ảnh chat riêng tư hiện bị vô hiệu hóa trong production theo mã nguồn customer-service.
 
 ## Vercel

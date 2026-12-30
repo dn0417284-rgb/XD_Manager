@@ -22,6 +22,10 @@ export class MaterialArtworkComponent {
   readonly metalGradient = `material-metal-${this.instanceId}`;
 
   get defaultLabel() {
+    if (this.kind === 'tile') return 'Gạch lát nền';
+    if (this.kind === 'pipe') return 'Ống nhựa';
+    if (this.kind === 'paint') return 'Thùng sơn';
+    if (this.kind === 'coil') return 'Thép cuộn';
     return this.kind === 'cement' ? 'Bao xi măng' : this.kind === 'steel' ? 'Thép xây dựng' : this.kind === 'sand' ? 'Cát xây dựng' : this.kind === 'stone' ? 'Đá xây dựng' : 'Gạch xây dựng';
   }
 }
