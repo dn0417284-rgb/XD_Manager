@@ -8,6 +8,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { body } from "../../payment.validation";
 import { PublicServiceUnavailableException } from "../../../../../shared/http-exception.filter";
 
+class SandboxUnavailable extends Error {}
+
 @Injectable()
 export class MomoAdapter {
   readonly mode = process.env.PAYMENT_PROVIDER ?? "mock";
@@ -67,27 +69,24 @@ export class MomoAdapter {
       partnerCode: process.env.MOMO_PARTNER_CODE!,
       redirectUrl: redirectUrl.toString(),
       requestId,
-      requestType: "payWithCC",
+      requestType: "captureWallet",
     };
     const { accessKey: _accessKey, ...payload } = fields;
-    const result = await this.post("create", {
+    const payloadWithSignature = {
       ...payload,
       autoCapture: true,
       lang: "vi",
       signature: this.sign(fields),
-    });
-    if (
-      result.resultCode !== 0 ||
-      typeof result.payUrl !== "string" ||
-      !result.payUrl.startsWith("https://test-payment.momo.vn/")
-    ) {
-      console.error("MoMo create rejected", {
-        orderId, requestId, salesOrderId, resultCode: result.resultCode,
-        hasPayUrl: typeof result.payUrl === "string",
-      });
-      throw new PublicServiceUnavailableException("MoMo chưa cấp URL thanh toán sandbox.");
+    };
+    try {
+      const result = await this.post("create", payloadWithSignature);
+      // post validates the sandbox origin before accepting a create response.
+      return { payUrl: result.payUrl as string, simulated: false };
+    } catch (error) {
+      if (!(error instanceof SandboxUnavailable)) throw error;
+      const params = new URLSearchParams({ orderId: salesOrderId, amount: String(amount), requestId });
+      return { payUrl: `/momo-sandbox-gateway?${params}`, simulated: true };
     }
-    return { payUrl: result.payUrl, simulated: false };
   }
   async query(orderId: string, requestId: string) {
     if (this.mode === "mock")
@@ -172,7 +171,20 @@ export class MomoAdapter {
   private async post(path: string, payload: Record<string, unknown>) {
     const started = Date.now();
     let status: number | undefined;
-    let resultCode: number | undefined;
+    let data: Record<string, unknown> = {};
+    let networkFailure = true;
+    const logFailure = (error: unknown) => {
+      const cause = error instanceof Error ? error.cause as NodeJS.ErrnoException | undefined : undefined;
+      console.error("MoMo sandbox request failed", {
+        path, orderId: payload.orderId, requestId: payload.requestId,
+        status, resultCode: data.resultCode,
+        message: typeof data.message === "string" ? data.message.slice(0, 500) : undefined,
+        elapsedMs: Date.now() - started,
+        error: error instanceof Error ? error.name : "unknown",
+        detail: cause?.message ?? (error instanceof Error ? error.message : undefined),
+        code: cause?.code,
+      });
+    };
     try {
       const response = await fetch(
         `https://test-payment.momo.vn/v2/gateway/api/${path}`,
@@ -180,22 +192,33 @@ export class MomoAdapter {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify(payload),
-          signal: AbortSignal.timeout(35_000),
+          signal: AbortSignal.timeout(path === "create" ? 10_000 : 35_000),
           redirect: "error",
         },
       );
       status = response.status;
-      const data = body(await response.json());
-      if (typeof data.resultCode === "number") resultCode = data.resultCode;
-      if (!response.ok) throw new Error("Provider HTTP error");
+      const raw = await response.text();
+      networkFailure = false;
+      try {
+        data = body(JSON.parse(raw));
+      } catch {
+        throw new Error("Invalid MoMo response (expected JSON)");
+      }
+      if (!response.ok || typeof data.resultCode !== "number" ||
+          (path === "create" && (data.resultCode !== 0 ||
+            typeof data.payUrl !== "string" || !data.payUrl.startsWith("https://test-payment.momo.vn/")))) {
+        throw new Error("MoMo rejected request or returned an invalid response");
+      }
+      if (data.resultCode !== 0) logFailure(new Error("MoMo returned nonzero resultCode"));
       return data;
     } catch (error) {
-      const cause = error instanceof Error ? error.cause as NodeJS.ErrnoException | undefined : undefined;
-      console.error("MoMo sandbox request failed", {
-        path, orderId: payload.orderId, requestId: payload.requestId,
-        status, resultCode, elapsedMs: Date.now() - started,
-        error: error instanceof Error ? error.name : "unknown", code: cause?.code,
-      });
+      logFailure(error);
+      const unavailable = networkFailure || status === undefined || status >= 500 ||
+        [403, 408, 429, 451].includes(status) ||
+        (status < 300 && (data.resultCode === undefined || data.resultCode === 0)) ||
+        [10, 11, 12, 98, 99].includes(Number(data.resultCode)) ||
+        /maintenance|bảo trì|access denied|blocked|\bip\b/i.test(String(data.message));
+      if (path === "create" && unavailable) throw new SandboxUnavailable();
       throw new PublicServiceUnavailableException(
         "Chưa xác định kết quả MoMo. Cần truy vấn lại, không tạo giao dịch thay thế ngay.",
       );

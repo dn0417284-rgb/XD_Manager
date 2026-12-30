@@ -32,7 +32,9 @@ Sau build và migration, `npm run start:prod` mở gateway tại `0.0.0.0:$PORT`
 
 Nếu thiếu `PAYMENT_PROVIDER`, Single Process chọn sandbox khi có đủ năm biến MoMo, mặc định còn lại là `mock`. Kiểm tra dòng `Payment provider:` khi khởi động. Sales gọi Payment bằng `INTERNAL_SHARED_SECRET`. Không cần đặt `PAYMENT_CUSTOMER_TOKENS` hoặc `PAYMENT_INTERNAL_TOKEN`.
 
-Khi tạo phiên thất bại, tìm `MoMo sandbox request failed` hoặc `MoMo create rejected` trong log theo mã lần thử. Kiểm tra mã lỗi mạng, HTTP và `resultCode`. Khi khách quay lại với `resultCode=0`, storefront yêu cầu Payment truy vấn MoMo nếu giao dịch còn chờ. Chỉ ghi nhận `PAID` sau khi xác minh kết quả qua MoMo hoặc IPN có chữ ký hợp lệ.
+Khi tạo phiên thất bại, tìm `MoMo sandbox request failed` hoặc `MoMo create rejected` trong log theo mã lần thử. Kiểm tra mã lỗi mạng, HTTP và `resultCode`. Khi khách quay lại với `resultCode=0`, storefront yêu cầu Payment truy vấn MoMo nếu giao dịch còn chờ. Phiên do MoMo cấp chỉ được ghi nhận `PAID` qua truy vấn hoặc IPN có chữ ký hợp lệ.
+
+Trong `momo-sandbox`, nếu yêu cầu tạo phiên `captureWallet` bị chặn IP, gặp lỗi mạng, quá 10 giây hoặc cổng bảo trì, Payment ghi log `MoMo sandbox fallback` và trả đường dẫn cùng origin `/momo-sandbox-gateway`. Khách sở hữu đơn có thể xác nhận thanh toán mô phỏng (mã thu `MOMO:SANDBOX:…`) hoặc hủy phiên để thanh toán lại. Phiên này không truy vấn MoMo và không thu tiền thật. Chỉ dùng cấu hình này cho môi trường thử nghiệm vì trạng thái `PAID` vẫn kích hoạt nghiệp vụ đơn hàng.
 
 ## Vercel
 

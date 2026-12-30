@@ -3,6 +3,7 @@ services:
     name: xd-manager-api
     runtime: node
     branch: feat/integration
+    region: singapore
     plan: standard
     buildCommand: npm ci --include=dev && npm run build:backend
     preDeployCommand: node scripts/cloud-setup-db.cjs

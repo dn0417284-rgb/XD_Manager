@@ -9,6 +9,7 @@ export const routes: Routes = [
   { path: 'product/:id', title: 'Chi tiết sản phẩm · XD Manager', loadComponent: () => import('./features/product-detail/product-detail.component').then(m => m.ProductDetailComponent) },
   { path: 'cart', title: 'Giỏ hàng · XD Manager', loadComponent: () => import('./features/cart/cart.component').then(m => m.CartComponent) },
   { path: 'checkout', title: 'Xác nhận đơn · XD Manager', canActivate: [authGuard, roleGuard], data: { roles: ['CUSTOMER'] }, loadComponent: () => import('./features/checkout/checkout.component').then(m => m.CheckoutComponent) },
+  { path: 'momo-sandbox-gateway', title: 'Ví MoMo Sandbox · XD Manager', canActivate: [authGuard, roleGuard], data: { roles: ['CUSTOMER'] }, loadComponent: () => import('./features/momo-sandbox-gateway/gateway.component').then(m => m.GatewayComponent) },
   { path: 'payment-result', title: 'Kết quả thanh toán · XD Manager', canActivate: [authGuard, roleGuard], data: { roles: ['CUSTOMER'] }, loadComponent: () => import('./features/payment-result/payment-result.component').then(m => m.PaymentResultComponent) },
   { path: 'my-orders', title: 'Đơn hàng của tôi · XD Manager', canActivate: [authGuard, roleGuard], data: { roles: ['CUSTOMER'] }, loadComponent: () => import('./features/my-orders/my-orders.component').then(m => m.MyOrdersComponent) },
   { path: 'tracking/:id', title: 'Tra cứu đơn · XD Manager', canActivate: [authGuard, roleGuard], data: { roles: ['CUSTOMER'] }, loadComponent: tracking },

@@ -92,11 +92,16 @@ export class StorefrontApiService {
     return this.http.post<unknown>(`/api/payment-attempts/${encodeURIComponent(id)}/query`, {});
   }
 
+  sandboxResult(id: string, result: { orderId: string; requestId: string; amount: number; resultCode: 0 | 1006 }) {
+    return this.http.post<unknown>(`/api/payment-attempts/${encodeURIComponent(id)}/sandbox-result`, result);
+  }
+
   payment(id: string) {
     return this.http.get<{
       status: 'PENDING' | 'PAID' | 'EXPIRED' | 'CANCELLED' | 'REFUNDED';
       method: 'MOMO' | 'COD';
-      attempts?: { id: string; status: string; payUrl?: string | null }[];
+      amount: number;
+      attempts?: { id: string; requestId: string; status: string; payUrl?: string | null }[];
     }>(`/api/orders/${encodeURIComponent(id)}/payment`);
   }
 

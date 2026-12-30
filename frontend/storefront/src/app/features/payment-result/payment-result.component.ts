@@ -20,7 +20,7 @@ interface PaymentResult {
 export class PaymentResultComponent {
   private readonly api = inject(StorefrontApiService);
   private readonly params = inject(ActivatedRoute).snapshot.queryParamMap;
-  readonly salesOrderId = this.params.get('salesOrderId') ?? '';
+  readonly salesOrderId = this.params.get('salesOrderId') ?? this.params.get('orderId') ?? '';
   readonly payment = signal<PaymentResult | null>(null);
   readonly loading = signal(false);
   readonly error = signal('');
@@ -29,10 +29,14 @@ export class PaymentResultComponent {
 
   heading() {
     const status = this.payment()?.status;
+    if (status === 'EXPIRED' && this.params.get('resultCode') === '1006') return 'Đã hủy giao dịch';
     return status ? paymentStatusLabel(status) : 'Đang xác nhận thanh toán';
   }
 
   description(payment: PaymentResult) {
+    if (payment.status === 'PAID' && payment.attempts?.some(a => a.status === 'SUCCEEDED' && a.payUrl?.startsWith('/momo-sandbox-gateway?'))) {
+      return 'Đã xác nhận thanh toán mô phỏng. Không phát sinh giao dịch tiền thật.';
+    }
     if (payment.status === 'PAID') return 'Cửa hàng đã nhận được xác nhận thanh toán.';
     if (payment.status === 'REFUNDED') return 'MoMo đã xác nhận hoàn tiền cho giao dịch này.';
     if (payment.status === 'EXPIRED') return 'Yêu cầu thanh toán đã hết hạn. Bạn có thể tạo phiên MoMo mới để thanh toán đơn này.';

@@ -16,8 +16,13 @@ import { Collection } from "../payments/entities/collection.entity";
 import { AttemptsRepository } from "./attempts.repository";
 import { PaymentAttempt } from "./entities/payment-attempt.entity";
 import { CreateAttemptDto } from "./dto/create-attempt.dto";
+import { SandboxResultDto } from "./dto/sandbox-result.dto";
 import { SimulatePaymentDto } from "./dto/simulate-payment.dto";
 import { MomoAdapter } from "../../integrations/momo/momo.adapter";
+
+function isFallback(a: PaymentAttempt) {
+  return a.payUrl?.startsWith("/momo-sandbox-gateway?") === true;
+}
 
 @Injectable()
 export class AttemptsService {
@@ -109,7 +114,11 @@ export class AttemptsService {
       );
       return { attempt, payment: p, fresh: true };
     });
-    if (!prepared.fresh) return prepared.attempt;
+    if (!prepared.fresh) return {
+      ...prepared.attempt,
+      paymentUrl: prepared.attempt.payUrl ?? null,
+      simulated: isFallback(prepared.attempt) || this.momo.mode === "mock",
+    };
     try {
       const result = await this.momo.create(
         prepared.attempt.id,
@@ -117,6 +126,9 @@ export class AttemptsService {
         prepared.payment.amount,
         prepared.payment.orderId,
       );
+      if (result.simulated && result.payUrl) {
+        console.warn("MoMo sandbox fallback", { orderId: prepared.payment.orderId, attemptId: prepared.attempt.id, requestId: dto.requestId });
+      }
       return await this.db.write(async (m) => {
         const a = (await this.repo.find(m, prepared.attempt.id))!;
         if (a.status === "CREATING") a.status = "PENDING";
@@ -129,6 +141,10 @@ export class AttemptsService {
         };
       });
     } catch (error) {
+      console.error("Payment attempt creation failed", {
+        orderId: prepared.payment.orderId, attemptId: prepared.attempt.id, requestId: dto.requestId,
+        error: error instanceof Error ? error.message : "unknown",
+      });
       await this.db.write(async (m) => {
         const a = (await this.repo.find(m, prepared.attempt.id))!;
         if (a.status === "CREATING") {
@@ -139,11 +155,19 @@ export class AttemptsService {
       throw error;
     }
   }
+  sandboxResult(id: string, dto: SandboxResultDto, actor: Actor) {
+    requireRole(actor, "CUSTOMER");
+    if (this.momo.mode !== "momo-sandbox") throw new ForbiddenException();
+    return this.result(id, {
+      orderId: id, salesOrderId: dto.orderId, requestId: dto.requestId,
+      amount: dto.amount, resultCode: dto.resultCode, transId: `SANDBOX:${id}`,
+    }, actor, "fallback");
+  }
   private result(
     attemptId: string,
     data: Record<string, unknown>,
     actor: Actor,
-    verifyRequest = true,
+    source: "callback" | "query" | "fallback" = "callback",
   ) {
     if (!Number.isInteger(data.resultCode))
       throw new BadRequestException("resultCode không hợp lệ.");
@@ -156,6 +180,28 @@ export class AttemptsService {
         a.paymentId,
         actor,
       );
+      const verifyRequest = source !== "query";
+      if (isFallback(a) !== (source === "fallback")) {
+        throw new ForbiddenException("Sai nguồn xác nhận giao dịch.");
+      }
+      if (source === "fallback") {
+        if (p.method !== "MOMO" || data.salesOrderId !== p.orderId ||
+            data.amount !== p.amount || data.requestId !== a.requestId) {
+          throw new ConflictException("Thông tin phiên mô phỏng không khớp.");
+        }
+        if (a.status === "SUCCEEDED" && p.status === "PAID" && data.resultCode === 0) return a;
+        if (a.status !== "PENDING" || p.status !== "PENDING" || Date.parse(p.expiresAt) <= Date.now())
+          throw new ConflictException("Phiên mô phỏng không còn hiệu lực.");
+        if (data.resultCode === 1006) {
+          a.status = "FAILED";
+          p.status = "EXPIRED";
+          p.expiresAt = new Date().toISOString();
+          await this.repo.save(m, a);
+          await this.paymentRepo.save(m, p);
+          await this.journal.record(m, "payment.expired", p.id, { orderId: p.orderId, reason: "sandbox-cancel" }, actor);
+          return a;
+        }
+      }
       const returnedOrderId = data.orderId;
       const returnedRequestId = data.requestId;
       const returnedAmount =
@@ -253,10 +299,21 @@ export class AttemptsService {
       await accessiblePayment(m, this.paymentRepo, row.paymentId, actor);
       return row;
     });
+    if (isFallback(a)) {
+      return this.db.write(async (m) => {
+        const current = (await this.repo.find(m, id))!;
+        const payment = await accessiblePayment(m, this.paymentRepo, current.paymentId, actor);
+        if (current.status === "PENDING" && (payment.status !== "PENDING" || Date.parse(payment.expiresAt) <= Date.now())) {
+          current.status = "FAILED";
+          await this.repo.save(m, current);
+        }
+        return current;
+      });
+    }
     const data = await this.momo.query(a.id, randomUUID());
     if (data.partnerCode !== process.env.MOMO_PARTNER_CODE)
       throw new ConflictException("Sai partnerCode.");
-    return this.result(a.id, data, actor, false);
+    return this.result(a.id, data, actor, "query");
   }
   async simulate(id: string, dto: SimulatePaymentDto, actor: Actor) {
     requireRole(actor, "OWNER");
@@ -287,7 +344,7 @@ export class AttemptsService {
       (await this.repo.list(m))
         .filter(
           (a) =>
-            ["CREATING", "PENDING", "UNKNOWN"].includes(a.status) &&
+            !isFallback(a) && ["CREATING", "PENDING", "UNKNOWN"].includes(a.status) &&
             Date.now() - Date.parse(a.lastQueriedAt ?? a.createdAt) > 60000,
         )
         .sort(

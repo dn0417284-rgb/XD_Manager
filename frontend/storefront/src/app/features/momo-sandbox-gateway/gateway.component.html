@@ -1,0 +1,33 @@
+<section aria-labelledby="wallet">
+  <header><h1 id="wallet">Ví MoMo</h1><strong>Sandbox</strong></header>
+  <main>
+    <p class="note">Phiên mô phỏng dự phòng · Không trừ tiền thật</p>
+    @if (attemptId()) {
+      <div class="summary">
+        <figure>
+          <svg viewBox="0 0 25 25" role="img" aria-label="Mã QR minh họa" fill="currentColor" shape-rendering="crispEdges">
+            <path fill-rule="evenodd" d="M0 0h7v7H0z M1 1h5v5H1z M2 2h3v3H2z M18 0h7v7h-7z M19 1h5v5h-5z M20 2h3v3h-3z M0 18h7v7H0z M1 19h5v5H1z M2 20h3v3H2z"/>
+            <path d="M8 0h2v3h2V1h1v4H9v2H8z M14 0h3v2h-2v2h-1z M11 6h4V5h2v4h-2V8h-4z M0 8h3v2H0z M4 8h5v1H6v2H4z M10 9h3v2h-2v2H9v-3h1z M18 8h2v3h-3v-1h1z M21 9h4v2h-2v2h-1v-3h-1z M1 11h2v3h3v-2h2v3H5v2H3v-2H0v-2h1z M13 12h2v-2h1v4h-3z M18 12h3v3h-2v-1h-1z M23 15h2v2h-2z M6 16h4v-2h2v3h-1v3H9v-3H6z M13 15h5v2h-3v2h-2z M17 18h5v4h-5z M23 19h2v5h-1v-3h-1z M8 21h4v-1h2v3h-4v2H8z M15 21h1v3h4v1h-5z M21 23h2v2h-2z"/>
+          </svg>
+          <figcaption>QR minh họa</figcaption>
+        </figure>
+        <div><b>XD Manager</b><h2>{{ total }}</h2><small>Mã đơn hàng</small><p>{{ orderId }}</p></div>
+      </div>
+      <h3>Thẻ thử nghiệm MoMo Sandbox</h3>
+      <dl>
+        <dt>Số thẻ</dt><dd>4000000000000002</dd>
+        <dt>Chủ thẻ</dt><dd>NGUYEN VAN A</dd>
+        <dt>Hết hạn</dt><dd>12/28</dd>
+        <dt>Điện thoại</dt><dd>0917003003</dd>
+      </dl>
+      <button [disabled]="busy()" (click)="finish(0)">Xác nhận thanh toán</button>
+      <button class="cancel" [disabled]="busy()" (click)="finish(1006)">Hủy giao dịch</button>
+    } @else if (!error()) {
+      <p role="status">Đang kiểm tra phiên thanh toán…</p>
+    }
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+      <a routerLink="/my-orders">Xem đơn hàng của tôi</a>
+    }
+  </main>
+</section>

@@ -46,6 +46,79 @@ async function fixture(t: TestContext) {
   return { source, db, repo, journal, service };
 }
 
+function sandbox(t: TestContext) {
+  const previous = process.env;
+  process.env = {
+    ...previous, PAYMENT_PROVIDER: "momo-sandbox", MOMO_PARTNER_CODE: "TEST",
+    MOMO_ACCESS_KEY: "test-access", MOMO_SECRET_KEY: "test-secret",
+    MOMO_REDIRECT_URL: "https://store.example/payment-result",
+    MOMO_IPN_URL: "https://api.example/api/webhooks/momo",
+  };
+  t.after(() => { process.env = previous; });
+  return new MomoAdapter();
+}
+
+test("MoMo wallet payload and fallback on network, timeout, IP block or maintenance", async t => {
+  const momo = sandbox(t);
+  const errors = t.mock.method(console, "error", () => {});
+  let response = async () => Response.json({ resultCode: 0, payUrl: "https://test-payment.momo.vn/pay" });
+  let sent: Record<string, unknown> = {};
+  t.mock.method(globalThis, "fetch", async (_url: string, options: RequestInit) => {
+    sent = JSON.parse(String(options.body));
+    return response();
+  });
+  const create = () => momo.create("attempt", "req&1", 500000, "order-1");
+  assert.equal((await create()).simulated, false);
+  assert.deepEqual(sent, {
+    amount: 500000, extraData: "", lang: "vi", partnerCode: "TEST", orderId: "attempt",
+    orderInfo: "Thanh toan attempt", requestId: "req&1", requestType: "captureWallet",
+    ipnUrl: process.env.MOMO_IPN_URL, redirectUrl: process.env.MOMO_REDIRECT_URL + "?salesOrderId=order-1",
+    autoCapture: true, signature: sent.signature,
+  });
+  assert.match(String(sent.signature), /^[a-f0-9]{64}$/);
+  for (response of [
+    async () => { throw new TypeError("fetch failed"); },
+    async () => { throw new DOMException("timeout", "TimeoutError"); },
+    async () => new Response("Forbidden", { status: 403 }),
+    async () => new Response("Maintenance", { status: 503 }),
+    async () => Response.json({ resultCode: 10, message: "Bảo trì" }),
+  ]) {
+    assert.deepEqual(await create(), {
+      simulated: true, payUrl: "/momo-sandbox-gateway?orderId=order-1&amount=500000&requestId=req%261",
+    });
+  }
+  response = async () => Response.json({ resultCode: 13, message: "Invalid signature" }, { status: 400 });
+  await assert.rejects(create());
+  assert.equal(errors.mock.callCount(), 6);
+  assert.match(JSON.stringify(errors.mock.calls.at(-1)?.arguments), /Invalid signature/);
+});
+
+test("Only the customer can settle a matching pending fallback once, including after cancellation and retry", async t => {
+  const { db, repo, journal, service } = await fixture(t);
+  const momo = sandbox(t);
+  t.mock.method(console, "error", () => {});
+  t.mock.method(console, "warn", () => {});
+  t.mock.method(globalThis, "fetch", async () => new Response("", { status: 403 }));
+  const attempts = new AttemptsService(db, new AttemptsRepository(), repo, journal, momo);
+  const payment = await service.create(input, internal);
+  const dto = { orderId: input.orderId, amount: input.amount, requestId: "r1", resultCode: 0 as const };
+  const first = await attempts.createForInternalOrder(input.orderId, dto);
+  assert.equal((await attempts.createForInternalOrder(input.orderId, dto)).paymentUrl, first.payUrl);
+  await assert.rejects(attempts.sandboxResult(first.id, dto, { ...customer, id: "other" }), ForbiddenException);
+  await assert.rejects(attempts.sandboxResult(first.id, { ...dto, amount: 1 }, customer), ConflictException);
+  await assert.rejects(attempts.sandboxResult(first.id, { ...dto, requestId: "other" }, customer), ConflictException);
+  await attempts.sandboxResult(first.id, { ...dto, resultCode: 1006 }, customer);
+  assert.equal((await service.detail(payment.id, customer)).status, "EXPIRED");
+  await assert.rejects(attempts.sandboxResult(first.id, dto, customer), ConflictException);
+  const retry = { ...dto, requestId: "r2" };
+  const second = await attempts.retryForInternalOrder(input.orderId, retry);
+  await Promise.all([1, 2].map(() => attempts.sandboxResult(second.id, retry, customer)));
+  const detail = await service.detail(payment.id, customer);
+  assert.equal(detail.status, "PAID");
+  assert.equal(detail.collections.length, 1);
+  assert.equal(detail.collections[0].transactionId, "MOMO:SANDBOX:" + second.id);
+});
+
 test("MoMo return requires a matching provider result and credits only once", async (t) => {
   const { db, repo, journal, service } = await fixture(t);
   const previous = process.env.MOMO_PARTNER_CODE;
@@ -59,6 +132,7 @@ test("MoMo return requires a matching provider result and credits only once", as
     partnerCode: "TEST", resultCode: 0, transId: 123,
   };
   const momo = {
+    mode: "momo-sandbox",
     create: async () => ({ payUrl, simulated: false }),
     query: async (orderId: string) => ({ orderId, ...result }),
   } as unknown as MomoAdapter;
@@ -66,6 +140,9 @@ test("MoMo return requires a matching provider result and credits only once", as
   const payment = await service.create(input, internal);
   const attempt = await attempts.createForInternalOrder(input.orderId, { requestId: "request-1" });
   assert.equal(attempt.payUrl, payUrl);
+  await assert.rejects(attempts.sandboxResult(attempt.id, {
+    orderId: input.orderId, amount: input.amount, requestId: "request-1", resultCode: 0,
+  }, customer), ForbiddenException);
   await assert.rejects(attempts.query(attempt.id, { ...customer, id: "other" }), ForbiddenException);
   await assert.rejects(attempts.query(attempt.id, customer), ConflictException);
   result.amount = input.amount + 1;

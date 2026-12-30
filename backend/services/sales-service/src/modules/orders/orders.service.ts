@@ -386,6 +386,7 @@ export class OrdersService {
         const attempt = await attemptResponse.json() as { paymentUrl?: unknown; payUrl?: unknown; simulated?: unknown };
         const url = attempt.paymentUrl ?? attempt.payUrl;
         if (typeof url === 'string' && url.startsWith('https://test-payment.momo.vn/')) checkoutUrl = url;
+        else if (attempt.simulated === true && typeof url === 'string' && url.startsWith('/momo-sandbox-gateway?')) checkoutUrl = url;
         else if (attempt.simulated !== true) throw new Error('Missing MoMo checkout URL');
       }
     } catch (error) {

@@ -592,6 +592,14 @@ const routes: RouteDefinition[] = [
   },
   {
     method: "POST",
+    path: /^\/payment-attempts\/[0-9a-f-]{36}\/sandbox-result$/,
+    service: "payment",
+    port: 3009,
+    authenticated: true,
+    roles: ["CUSTOMER"],
+  },
+  {
+    method: "POST",
     path: /^\/payment-attempts\/[0-9a-f-]{36}\/query$/,
     service: "payment",
     port: 3009,

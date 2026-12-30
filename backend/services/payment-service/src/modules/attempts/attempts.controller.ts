@@ -13,6 +13,7 @@ import {
 import { PaymentAuthGuard, type PaymentRequest } from "../../payment.auth";
 import { AttemptsService } from "./attempts.service";
 import { CreateAttemptDto } from "./dto/create-attempt.dto";
+import { SandboxResultDto } from "./dto/sandbox-result.dto";
 import { SimulatePaymentDto } from "./dto/simulate-payment.dto";
 @Controller()
 @UsePipes(
@@ -47,6 +48,15 @@ export class AttemptsController {
   @UseGuards(PaymentAuthGuard)
   query(@Param("id") id: string, @Req() req: PaymentRequest) {
     return this.service.query(id, req.actor);
+  }
+  @Post("payment-attempts/:id/sandbox-result")
+  @UseGuards(PaymentAuthGuard)
+  sandboxResult(
+    @Param("id") id: string,
+    @Body() dto: SandboxResultDto,
+    @Req() req: PaymentRequest,
+  ) {
+    return this.service.sandboxResult(id, dto, req.actor);
   }
   @Post("payment-attempts/:id/simulate")
   @UseGuards(PaymentAuthGuard)
