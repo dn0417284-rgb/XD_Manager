@@ -13,9 +13,12 @@ export async function bootstrap(
   if (cors) app.enableCors(cors);
   app.useGlobalFilters(new HttpExceptionEnvelopeFilter());
   app.enableShutdownHooks();
-  await app.listen(
+  const server = await app.listen(
     Number(process.env.PORT ?? defaultPort),
     process.env.HOST ?? "127.0.0.1",
   );
-  console.log(`${name} listening at ${await app.getUrl()}`);
+  // Nest's getUrl() substitutes loopback for wildcard bind addresses.
+  const { address, port } = server.address();
+  const host = address.includes(":") ? `[${address}]` : address;
+  console.log(`${name} listening at http://${host}:${port}`);
 }
