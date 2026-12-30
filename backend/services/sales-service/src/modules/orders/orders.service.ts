@@ -11,7 +11,7 @@ import type { CreateOrderDto, RequestOrderReturnDto, ResolveOrderReturnDto, Retu
 import { OrderEntity, OrderItemEntity, toOrder, type Order, type OrderStatus } from './orders.entity';
 
 type DeliveryAddress = { recipient: string; phone: string; addressText: string };
-type PaymentDetails = { id?: string; method?: unknown; status?: unknown };
+type PaymentDetails = { id?: string; method?: unknown; status?: unknown; expiresAt?: string };
 type OrderPaymentStatus = 'PENDING' | 'PAID' | 'EXPIRED' | 'CANCELLED' | 'REFUNDED';
 
 // Giới hạn số đơn thanh toán khi nhận hàng (COD) mỗi khách được tạo trong một ngày.
@@ -32,16 +32,20 @@ export class OrdersService {
     return rows.map(entity => ({ ...toOrder(entity), ...payments.get(entity.id) }));
   }
 
-  private async fetchPaymentIndex(): Promise<Map<string, { paymentMethod: 'COD' | 'MOMO'; paymentStatus: OrderPaymentStatus }>> {
-    const index = new Map<string, { paymentMethod: 'COD' | 'MOMO'; paymentStatus: OrderPaymentStatus }>();
+  private async fetchPaymentIndex(): Promise<Map<string, { paymentMethod: 'COD' | 'MOMO'; paymentStatus: OrderPaymentStatus; paymentExpiresAt?: string }>> {
+    const index = new Map<string, { paymentMethod: 'COD' | 'MOMO'; paymentStatus: OrderPaymentStatus; paymentExpiresAt?: string }>();
     try {
       const response = await serviceFetch(new URL('/payments', serviceOrigin('payment', 3009)), { headers: internalAuthHeaders() });
       if (response.ok) {
-        const payload = await response.json() as { orderId?: unknown; method?: unknown; status?: unknown }[];
+        const payload = await response.json() as { orderId?: unknown; method?: unknown; status?: unknown; expiresAt?: unknown }[];
         if (Array.isArray(payload)) for (const payment of payload) {
           if (typeof payment.orderId === 'string' && (payment.method === 'COD' || payment.method === 'MOMO') &&
               ['PENDING', 'PAID', 'EXPIRED', 'CANCELLED', 'REFUNDED'].includes(String(payment.status))) {
-            index.set(payment.orderId, { paymentMethod: payment.method as 'COD' | 'MOMO', paymentStatus: payment.status as OrderPaymentStatus });
+            index.set(payment.orderId, {
+              paymentMethod: payment.method as 'COD' | 'MOMO',
+              paymentStatus: payment.status as OrderPaymentStatus,
+              ...(typeof payment.expiresAt === 'string' ? { paymentExpiresAt: payment.expiresAt } : {}),
+            });
           }
         }
       }
@@ -71,7 +75,8 @@ export class OrdersService {
       relations: { items: true },
       order: { createdAt: 'DESC', id: 'DESC' },
     });
-    return rows.map(toOrder);
+    const payments = await this.fetchPaymentIndex();
+    return rows.map(entity => ({ ...toOrder(entity), ...payments.get(entity.id) }));
   }
 
   async find(id: string, userId: string, canReadAll: boolean): Promise<Order> {
@@ -235,18 +240,20 @@ export class OrdersService {
     });
   }
 
-  // Scheduler: hủy tự động các đơn thanh toán online (MoMo) còn chờ thanh toán quá 30 phút để tránh treo đơn nợ ảo.
-  async autoCancelExpiredOnlineOrders(olderThanMinutes = 30, now: Date = new Date()): Promise<number> {
-    const cutoff = new Date(now.getTime() - olderThanMinutes * 60_000);
+  // Scheduler: hủy các đơn MoMo đang chờ ngay sau thời điểm payment hết hạn.
+  async autoCancelExpiredOnlineOrders(now: Date = new Date()): Promise<number> {
     const candidates = await this.orders.find({ where: { status: 'PREPARING' } });
-    const stale = candidates.filter(order => order.createdAt.getTime() <= cutoff.getTime());
-    if (stale.length === 0) return 0;
+    if (candidates.length === 0) return 0;
     const payments = await this.fetchPaymentIndex();
     let cancelled = 0;
-    for (const order of stale) {
+    for (const order of candidates) {
       const payment = payments.get(order.id);
       if (!payment || payment.paymentMethod !== 'MOMO') continue;
       if (payment.paymentStatus !== 'PENDING' && payment.paymentStatus !== 'EXPIRED') continue;
+      if (payment.paymentStatus === 'PENDING') {
+        const expiresAt = payment.paymentExpiresAt ? Date.parse(payment.paymentExpiresAt) : NaN;
+        if (!Number.isFinite(expiresAt) || expiresAt > now.getTime()) continue;
+      }
       const done = await this.cancelExpiredOnlineOrder(order.id, payment.paymentStatus);
       if (done) cancelled += 1;
     }
@@ -562,20 +569,34 @@ export class OrdersService {
     if (!order) throw new NotFoundException('Không tìm thấy đơn hàng.');
     if (order.status !== 'PREPARING') throw new ConflictException('Chỉ có thể thanh toán lại khi đơn còn đang chờ xử lý.');
     const payment = await this.paymentDetails(orderId);
-    if (payment.method !== 'MOMO' || payment.status !== 'EXPIRED') {
-      throw new ConflictException('Chỉ có thể thanh toán lại cho đơn MoMo đã hết hạn.');
+    const paymentExpiry = payment.expiresAt ? Date.parse(payment.expiresAt) : NaN;
+    if (payment.method !== 'MOMO' || payment.status !== 'PENDING' || !Number.isFinite(paymentExpiry) || paymentExpiry <= Date.now()) {
+      throw new ConflictException('Chỉ có thể thanh toán lại cho đơn MoMo còn trong thời hạn.');
     }
     if (!payment.id) throw new BadGatewayException('Payment không trả về mã hợp lệ.');
     const detailsResponse = await serviceFetch(new URL(`/payments/${encodeURIComponent(payment.id)}`, serviceOrigin('payment', 3009)), { headers: internalAuthHeaders() });
     if (!detailsResponse.ok) throw new BadGatewayException('Không lấy được lần thử thanh toán MoMo.');
-    const details = await detailsResponse.json() as { attempts?: { id: string; status: string }[] };
-    for (const attempt of details.attempts ?? []) {
-      if (!['CREATING', 'PENDING', 'UNKNOWN'].includes(attempt.status)) continue;
+    const details = await detailsResponse.json() as { attempts?: { id: string; status: string; payUrl?: string | null }[] };
+    const activeAttempts = (details.attempts ?? []).filter(attempt => ['CREATING', 'PENDING', 'UNKNOWN'].includes(attempt.status));
+    const availableUrl = activeAttempts.find(attempt => attempt.status === 'PENDING' && attempt.payUrl)?.payUrl;
+    if (availableUrl) return { paymentUrl: availableUrl, simulated: availableUrl.startsWith('/momo-sandbox-gateway?') };
+    for (const attempt of activeAttempts) {
       const queryResponse = await serviceFetch(new URL(`/payment-attempts/${encodeURIComponent(attempt.id)}/query`, serviceOrigin('payment', 3009)), { method: 'POST', headers: internalAuthHeaders() }, 45_000);
       if (!queryResponse.ok) {
         const message = await queryResponse.text().catch(() => '');
         throw new ConflictException(message || 'Chưa xác định được kết quả MoMo; vui lòng thử lại sau.');
       }
+    }
+    if (activeAttempts.length) {
+      const freshPayment = await this.paymentDetails(orderId);
+      if (freshPayment.status !== 'PENDING' || !freshPayment.expiresAt || Date.parse(freshPayment.expiresAt) <= Date.now()) {
+        throw new ConflictException('MoMo payment is no longer pending or has expired.');
+      }
+      const freshDetailsResponse = await serviceFetch(new URL(`/payments/${encodeURIComponent(payment.id)}`, serviceOrigin('payment', 3009)), { headers: internalAuthHeaders() });
+      const freshDetails = freshDetailsResponse.ok ? await freshDetailsResponse.json() as { attempts?: { status: string; payUrl?: string | null }[] } : null;
+      const freshUrl = freshDetails?.attempts?.find(attempt => attempt.status === 'PENDING' && attempt.payUrl)?.payUrl;
+      if (freshUrl) return { paymentUrl: freshUrl, simulated: freshUrl.startsWith('/momo-sandbox-gateway?') };
+      throw new ConflictException('Could not resolve the active MoMo payment attempt. Please try again shortly.');
     }
     const response = await serviceFetch(new URL(`/payments/internal/v1/by-order/${encodeURIComponent(orderId)}/retry`, serviceOrigin('payment', 3009)), {
       method: 'POST', headers: { 'content-type': 'application/json', ...internalAuthHeaders() },

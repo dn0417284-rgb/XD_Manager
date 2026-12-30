@@ -1,8 +1,9 @@
 import { paymentStatusLabel, statusLabel } from '../../../../../shared/status-labels';
 import { CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { catchError, forkJoin, of } from 'rxjs';
+import { Component, computed, DestroyRef, HostListener, inject, signal } from '@angular/core';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { catchError, filter, forkJoin, of } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Order, Shipment } from '../../../../../shared/api';
 import { apiErrorMessage } from '../../../../../shared/auth-state';
 import { StorefrontApiService } from '../../core/storefront-api.service';
@@ -10,7 +11,7 @@ import { StorefrontApiService } from '../../core/storefront-api.service';
 interface CustomerOrderRow {
   order: Order;
   shipment: Shipment | null;
-  payment: { method: 'MOMO' | 'COD'; status: 'PENDING' | 'PAID' | 'EXPIRED' | 'CANCELLED' | 'REFUNDED' } | null;
+  payment: { method: 'MOMO' | 'COD'; status: 'PENDING' | 'PAID' | 'EXPIRED' | 'CANCELLED' | 'REFUNDED'; expiresAt?: string } | null;
 }
 
 @Component({
@@ -21,8 +22,13 @@ interface CustomerOrderRow {
 })
 export class MyOrdersComponent {
   private readonly api = inject(StorefrontApiService);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private lastLoadAt = 0;
+  private loadVersion = 0;
   readonly rows = signal<CustomerOrderRow[] | null>(null);
   readonly loading = signal(true);
+  readonly now = signal(Date.now());
   readonly error = signal('');
   readonly copiedCode = signal('');
   readonly retryingOrderId = signal('');
@@ -40,52 +46,83 @@ export class MyOrdersComponent {
     };
   });
   readonly progressSteps = ['PREPARING', 'SHIPPING', 'COMPLETED'] as const;
-
-  constructor() { this.load(); }
-
   readonly statusLabel = statusLabel;
 
-  statusClass(status: Order['status']) {
-    return `order-status order-status-${status.toLowerCase()}`;
+  constructor() {
+    this.load();
+    const timer = window.setInterval(() => this.now.set(Date.now()), 1000);
+    this.destroyRef.onDestroy(() => window.clearInterval(timer));
+    this.router.events.pipe(
+      filter(event => event instanceof NavigationEnd && event.urlAfterRedirects.split(/[?#]/)[0] === '/my-orders'),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(() => this.refreshIfResumed());
   }
 
-  progressIndex(status: Order['status']) {
-    return status === 'PREPARING' ? 0 : status === 'SHIPPING' ? 1 : status === 'COMPLETED' ? 2 : -1;
+  @HostListener('window:pageshow') onPageShow() { this.refreshIfResumed(true); }
+  @HostListener('document:visibilitychange') onVisibilityChange() {
+    if (document.visibilityState === 'visible') this.refreshIfResumed();
   }
+
+  private refreshIfResumed(force = false) {
+    if (force || Date.now() - this.lastLoadAt > 1500) this.load();
+  }
+
+  statusClass(status: Order['status']) { return `order-status order-status-${status.toLowerCase()}`; }
+  progressIndex(status: Order['status']) { return status === 'PREPARING' ? 0 : status === 'SHIPPING' ? 1 : status === 'COMPLETED' ? 2 : -1; }
 
   load() {
-    this.loading.set(true);
+    const version = ++this.loadVersion;
+    this.lastLoadAt = Date.now();
+    this.loading.set(this.rows() === null);
     this.error.set('');
     this.api.myOrders().subscribe({
       next: orders => {
+        if (version !== this.loadVersion) return;
         if (!orders.length) {
           this.rows.set([]);
           this.loading.set(false);
           return;
         }
+        this.rows.set(orders.map(order => ({
+          order,
+          shipment: null,
+          payment: order.paymentMethod && order.paymentStatus
+            ? { method: order.paymentMethod, status: order.paymentStatus, expiresAt: order.paymentExpiresAt }
+            : null,
+        })));
+        this.loading.set(false);
+
         const shipmentRequests = orders.map(order =>
           order.status === 'SHIPPING' || order.status === 'COMPLETED'
             ? this.api.shipmentByOrder(order.id).pipe(catchError(() => of(null)))
             : of(null),
         );
-        const paymentRequests = orders.map(order => this.api.payment(order.id).pipe(catchError(() => of(null))));
-        forkJoin({ shipments: forkJoin(shipmentRequests), payments: forkJoin(paymentRequests) }).subscribe({
-          next: ({ shipments, payments }) => {
-            this.rows.set(orders.map((order, index) => ({ order, shipment: shipments[index], payment: payments[index] })));
-            this.loading.set(false);
+        forkJoin(shipmentRequests).subscribe({
+          next: shipments => {
+            if (version !== this.loadVersion) return;
+            this.rows.update(rows => rows?.map((row, index) => ({ ...row, shipment: shipments[index] })) ?? rows);
           },
-          error: error => {
-            this.error.set(apiErrorMessage(error, 'Không tải được mã vận đơn.'));
-            this.loading.set(false);
-          },
+          error: error => this.error.set(apiErrorMessage(error, 'Không tải được mã vận đơn.')),
         });
       },
       error: error => {
+        if (version !== this.loadVersion) return;
         this.error.set(apiErrorMessage(error, 'Không tải được danh sách đơn hàng.'));
-        this.rows.set(null);
         this.loading.set(false);
       },
     });
+  }
+
+  canRetryPayment(row: CustomerOrderRow) {
+    return row.order.status === 'PREPARING' && row.payment?.method === 'MOMO' &&
+      row.payment.status === 'PENDING' && !!row.payment.expiresAt && Date.parse(row.payment.expiresAt) > this.now();
+  }
+
+  remainingPaymentTime(row: CustomerOrderRow) {
+    const remaining = Math.max(0, Date.parse(row.payment?.expiresAt ?? '') - this.now());
+    const minutes = Math.floor(remaining / 60_000);
+    const seconds = Math.floor((remaining % 60_000) / 1000);
+    return `${minutes}:${String(seconds).padStart(2, '0')}`;
   }
 
   paymentMethodLabel(method: 'MOMO' | 'COD') { return method === 'MOMO' ? 'Ví MoMo' : 'Thanh toán khi nhận hàng (COD)'; }
@@ -121,6 +158,8 @@ export class MyOrdersComponent {
   }
 
   retryPayment(orderId: string) {
+    const row = this.rows()?.find(item => item.order.id === orderId);
+    if (!row || !this.canRetryPayment(row)) { this.load(); return; }
     if (this.retryingOrderId()) return;
     this.retryingOrderId.set(orderId);
     this.error.set('');
@@ -133,6 +172,7 @@ export class MyOrdersComponent {
       error: error => {
         this.error.set(apiErrorMessage(error, 'Không tạo được phiên thanh toán mới.'));
         this.retryingOrderId.set('');
+        this.load();
       },
     });
   }

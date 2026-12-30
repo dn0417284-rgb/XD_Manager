@@ -67,6 +67,19 @@
 .list-heading > span { border: 1px solid #e7eae5; border-radius: 999px; background: #fff; padding: .35rem .7rem; color: #68766e; font-size: .75rem; font-weight: 700; }
 .orders-list { display: grid; gap: 1rem; }
 
+.orders-skeleton { display: grid; gap: 1rem; }
+.skeleton-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem; }
+.skeleton-order { display: grid; gap: .9rem; min-height: 12rem; border: 1px solid #e3e9e4; border-radius: 1.05rem; background: #fff; padding: 1.2rem; }
+.orders-skeleton i { display: block; min-height: .85rem; border-radius: .5rem; background: linear-gradient(100deg, #edf0ed 20%, #f8f9f7 40%, #edf0ed 60%); background-size: 220% 100%; animation: order-skeleton-shimmer 1.25s ease-in-out infinite; }
+.skeleton-summary i { min-height: 4rem; border-radius: .95rem; }
+.skeleton-order i:first-child { width: 45%; min-height: 2.4rem; }
+.skeleton-order i:nth-child(2) { width: 92%; }
+.skeleton-order i:nth-child(3) { width: 70%; }
+.skeleton-order i:nth-child(4) { width: 36%; }
+@keyframes order-skeleton-shimmer { to { background-position: -220% 0; } }
+.payment-expiry-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .45rem; margin: .75rem 1.25rem .45rem; border: 1px solid #f0dfb9; border-radius: .65rem; background: #fffaf0; padding: .6rem .75rem; color: #765927; font-size: .76rem; }
+.payment-expiry-note strong { color: #9a4d25; font-variant-numeric: tabular-nums; }
+
 .order-card { min-width: 0; overflow: hidden; border: 1px solid #e3e9e4; border-radius: 1.05rem; background: #fff; box-shadow: 0 8px 26px rgb(28 56 44 / 5%); transition: box-shadow .18s ease, transform .18s ease; }
 .order-card:hover { box-shadow: 0 13px 32px rgb(28 56 44 / 9%); transform: translateY(-1px); }
 .order-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-bottom: 1px solid #edf0ed; background: linear-gradient(90deg, #fff 0%, #fcfdfb 100%); padding: 1rem 1.25rem; }
@@ -160,6 +173,7 @@
 
 @media (max-width: 760px) {
   .order-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .skeleton-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hero-mark { display: none; }
 }
 

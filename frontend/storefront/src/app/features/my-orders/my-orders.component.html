@@ -20,11 +20,12 @@
   }
 
   @if (loading()) {
-    <article class="empty-state loading-state" role="status">
-      <span class="loading-mark" aria-hidden="true">↻</span>
-      <strong>Đang tải đơn hàng</strong>
-      <span>Vui lòng đợi trong giây lát.</span>
-    </article>
+    <section class="orders-skeleton" role="status" aria-label="Đang tải đơn hàng">
+      <span class="sr-only">Đang tải đơn hàng</span>
+      <div class="skeleton-summary"><i></i><i></i><i></i><i></i></div>
+      <div class="skeleton-order"><i></i><i></i><i></i><i></i></div>
+      <div class="skeleton-order"><i></i><i></i><i></i><i></i></div>
+    </section>
   } @else if (rows(); as orders) {
     @if (orders.length) {
       <section class="order-summary" aria-label="Tổng quan đơn hàng">
@@ -176,11 +177,11 @@
               </div>
             </div>
 
-            @if (
-              row.order.status === "PREPARING" &&
-              row.payment?.method === "MOMO" &&
-              row.payment?.status === "EXPIRED"
-            ) {
+            @if (canRetryPayment(row)) {
+              <div class="payment-expiry-note">
+                Phiên thanh toán hết hạn lúc {{ row.payment?.expiresAt | date: "HH:mm dd/MM/yyyy" }}
+                <strong>Còn {{ remainingPaymentTime(row) }}</strong>
+              </div>
               <button
                 class="button retry-payment-button"
                 type="button"
@@ -189,8 +190,8 @@
               >
                 {{
                   retryingOrderId() === row.order.id
-                    ? "Đang tạo phiên…"
-                    : "Thanh toán lại qua MoMo"
+                    ? "Đang mở phiên…"
+                    : "Thanh toán lại"
                 }}
               </button>
             }

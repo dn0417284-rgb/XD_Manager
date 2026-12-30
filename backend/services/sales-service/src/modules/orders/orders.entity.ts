@@ -96,6 +96,7 @@ export interface Order {
   paymentId?: string;
   paymentMethod?: 'MOMO' | 'COD';
   paymentStatus?: 'PENDING' | 'PAID' | 'EXPIRED' | 'CANCELLED' | 'REFUNDED';
+  paymentExpiresAt?: string;
   checkoutUrl?: string | null;
   shipment?: { trackingCode: string; status: string };
   deliveredAt?: string | null;

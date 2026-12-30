@@ -1,4 +1,4 @@
-import { HttpClient } from "@angular/common/http";
+import { HttpClient, HttpHeaders } from "@angular/common/http";
 import { Injectable, inject } from "@angular/core";
 import { Order, Product, Shipment } from "../../../../shared/api";
 import { CustomerApi, CustomerAddress } from "../../../../shared/customer-api";
@@ -65,7 +65,9 @@ export class StorefrontApiService {
   }
 
   myOrders() {
-    return this.http.get<Order[]>('/api/orders/me');
+    return this.http.get<Order[]>('/api/orders/me', {
+      headers: new HttpHeaders({ 'Cache-Control': 'no-cache, no-store', Pragma: 'no-cache' }),
+    });
   }
 
   codQuota() {
