@@ -4,7 +4,40 @@ import { createTransport } from "nodemailer";
 const logger = new Logger("OtpMailer");
 type Message = { to: string; subject: string; text: string; html: string };
 
+function scriptConfirmedDelivery(body: string): boolean {
+  if (/^(ok|success|sent)$/i.test(body.trim())) return true;
+  try {
+    const result = JSON.parse(body);
+    return !result?.error && (result?.success ?? result?.ok ??
+      ["ok", "success", "sent"].includes(result?.status?.toLowerCase())) === true;
+  } catch {
+    return false;
+  }
+}
+
 export function smtpTransport() {
+  const scriptUrl = process.env.GOOGLE_SCRIPT_MAIL_URL?.trim();
+  if (scriptUrl) {
+    if (!/^https:\/\/script\.google\.com\/[^?#]+\/exec$/.test(scriptUrl)) {
+      logger.error("Invalid GOOGLE_SCRIPT_MAIL_URL");
+      return null;
+    }
+    return {
+      async sendMail({ to, subject, html, text }: Message) {
+        const response = await fetch(scriptUrl, {
+          method: "POST",
+          redirect: "follow",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ to, subject, html, text }),
+          signal: AbortSignal.timeout(10000),
+        });
+        if (!response.ok || !scriptConfirmedDelivery(await response.text())) {
+          logger.error(`Google Apps Script did not confirm OTP delivery (HTTP ${response.status})`);
+          throw new Error("Google Apps Script rejected OTP");
+        }
+      },
+    };
+  }
   const from = process.env.SMTP_FROM?.trim() || process.env.SMTP_USER?.trim();
   const key = process.env.RESEND_API_KEY?.trim();
   if (!from) return null;

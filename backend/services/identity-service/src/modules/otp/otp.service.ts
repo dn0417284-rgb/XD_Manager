@@ -37,7 +37,7 @@ export class OtpService {
     const purpose = googleSubject ? "GOOGLE" : this.purpose(purposeValue);
     const transport = smtpTransport();
     if (!transport) {
-      this.logger.error("OTP requires SMTP_FROM or SMTP_USER and either RESEND_API_KEY or SMTP_HOST");
+      this.logger.error("Configure a valid GOOGLE_SCRIPT_MAIL_URL or a sender with Resend or SMTP for OTP");
       throw new PublicServiceUnavailableException("Chưa cấu hình dịch vụ gửi email OTP.");
     }
     if (await this.codes.existsBy({

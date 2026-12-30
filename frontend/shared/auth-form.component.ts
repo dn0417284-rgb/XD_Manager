@@ -269,7 +269,7 @@ export class AuthFormComponent {
         return;
       }
       this.googleToken = '';
-      void this.router.navigateByUrl('/');
+      this.afterAuthenticated();
     } catch (error) {
       this.error.set(apiErrorMessage(error, 'Không đăng nhập được bằng Google.'));
     } finally { this.busy.set(false); }
@@ -284,13 +284,7 @@ export class AuthFormComponent {
     }
     const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
     const safeReturn = returnUrl?.startsWith('/') && !returnUrl.startsWith('//') ? returnUrl : null;
-    void this.router.navigateByUrl(user?.mustChangePassword ? '/change-password' : safeReturn ?? this.defaultDestination());
-  }
-
-  private defaultDestination() {
-    if (this.portal() === 'admin' && (this.auth.hasRole('ADMIN') || this.auth.hasRole('OWNER') || this.auth.hasRole('WAREHOUSE'))) return '/dashboard';
-    if (this.auth.hasRole('OWNER')) return '/chat';
-    if (this.auth.hasRole('ADMIN')) return '/accounts';
-    return this.portal() === 'admin' ? '/catalog' : '/account';
+    const destination = this.portal() === 'storefront' ? '/' : '/dashboard';
+    void this.router.navigateByUrl(user?.mustChangePassword ? '/change-password' : safeReturn ?? destination);
   }
 }

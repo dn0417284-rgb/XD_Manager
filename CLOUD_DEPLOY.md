@@ -21,7 +21,8 @@ Tạo Blueprint từ `render.yaml` ở gốc repo, chọn nhánh trên và đi�
 Sau build và migration, `npm run start:prod` mở gateway tại `0.0.0.0:$PORT` (mặc định 10000). Mười service dùng loopback 3001–3010, chatbot dùng 3011. Kiểm tra `/health` và `/api/products` trên URL Render. Gateway và các service chạy chung một tiến trình Node. Nếu thiếu `GATEWAY_ASSERTION_SECRET` hợp lệ, launcher tạo khóa ngẫu nhiên riêng cho tiến trình này và ghi cảnh báo. Khi chạy các service riêng, cần cấu hình cùng khóa cho chúng. `DB_POOL_SIZE` mặc định bằng 2 cho mỗi service dùng DB khi chạy production.
 
 - Đặt đồng thời `BOOTSTRAP_ADMIN_EMAIL` và `BOOTSTRAP_ADMIN_PASSWORD` nếu cần tạo quản trị viên.
-- Cấu hình `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` cho OTP. Nếu dùng Google, đặt `GOOGLE_CLIENT_ID` khớp frontend và đăng ký các origin Vercel.
+- Để gửi OTP qua Google Apps Script, đặt `GOOGLE_SCRIPT_MAIL_URL=https://script.google.com/macros/s/<deployment-id>/exec` cho identity-service. Web App nhận POST JSON gồm `to`, `subject`, `html`, `text` và cần trả HTTP 2xx kèm `{"success":true}` hoặc văn bản `OK` sau khi gửi thành công. Khi đã đặt URL, dịch vụ chỉ dùng Web App và không cần cấu hình SMTP.
+- Nếu bỏ trống `GOOGLE_SCRIPT_MAIL_URL`, dùng Resend hoặc cấu hình `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` cho OTP. Nếu dùng đăng nhập Google, đặt `GOOGLE_CLIENT_ID` khớp frontend và đăng ký các origin Vercel.
 - Khi cổng SMTP bị chặn, đặt `RESEND_API_KEY` và `SMTP_FROM` thuộc tên miền đã xác minh trên Resend để gửi qua HTTPS. Khi có khóa, dịch vụ ưu tiên HTTPS. Nếu dùng SMTP cổng 465, dịch vụ thử lại bằng STARTTLS trên cổng 587 khi lỗi. Gửi thất bại trả 503 và người dùng cần yêu cầu mã mới.
 - Payment mặc định dùng mock. Chatbot cần khóa của nhà cung cấp để dùng AI. Lưu ảnh chat riêng tư hiện bị vô hiệu hóa trong production theo mã nguồn customer-service.
 
