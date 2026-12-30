@@ -95,6 +95,30 @@ test("Signed tunnel registration probes Windows, preserves admin choice and reje
   assert.deepEqual(await relay.current(), { active: false, proxyUrl: second.proxyUrl });
 });
 
+test("Payment Relay startup creates a missing table and repairs missing settings columns", async t => {
+  const { source, db } = await fixture(t);
+  await source.query("DROP TABLE payment_relay");
+  const relay = new PaymentRelayService(db);
+  await relay.onModuleInit();
+  const initialRunner = source.createQueryRunner();
+  let table: Awaited<ReturnType<typeof initialRunner.getTable>>;
+  try { table = await initialRunner.getTable("payment_relay"); }
+  finally { await initialRunner.release(); }
+  assert.deepEqual(table?.columns.map(column => column.name).sort(), ["active", "id", "proxyUrl", "registeredAt"]);
+
+  await source.query("DROP TABLE payment_relay");
+  await source.query("CREATE TABLE payment_relay (id int PRIMARY KEY)");
+  await relay.onModuleInit();
+  const runner = source.createQueryRunner();
+  try {
+    table = await runner.getTable("payment_relay");
+    assert.deepEqual(table?.columns.map(column => column.name).sort(), ["active", "id", "proxyUrl", "registeredAt"]);
+    assert.deepEqual(await relay.current(), { active: false, proxyUrl: "" });
+  } finally {
+    await runner.release();
+  }
+});
+
 test("Relay settings override the environment across reads and switch an existing adapter immediately", async t => {
   const { db } = await fixture(t);
   const initial = "https://initial.example/relay";

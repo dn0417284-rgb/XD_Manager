@@ -1,5 +1,5 @@
 import {
-  Body, CanActivate, Controller, ExecutionContext, ForbiddenException, Get,
+  Body, CanActivate, Controller, ExecutionContext, ForbiddenException, Get, Logger,
   Header, HttpCode, Injectable, Post, UnauthorizedException, UseGuards,
 } from "@nestjs/common";
 import type { Request } from "express";
@@ -20,6 +20,7 @@ export class RelayAdminGuard implements CanActivate {
 
 @Controller("v1/admin/payment-relay")
 export class PaymentRelayController {
+  private readonly logger = new Logger(PaymentRelayController.name);
   constructor(private readonly relay: PaymentRelayService) {}
 
   @Post("register")
@@ -32,7 +33,10 @@ export class PaymentRelayController {
   @UseGuards(RelayAdminGuard)
   @Header("Cache-Control", "no-store")
   read() {
-    return this.relay.status();
+    return this.relay.status().catch(error => {
+      this.logger.error("Failed to read MoMo relay status; returning environment defaults.", error instanceof Error ? error.stack : undefined);
+      return this.relay.safeStatus();
+    });
   }
 
   @Post()

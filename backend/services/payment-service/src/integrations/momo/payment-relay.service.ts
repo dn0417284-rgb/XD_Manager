@@ -1,5 +1,6 @@
-import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, Logger, OnModuleInit, UnauthorizedException } from "@nestjs/common";
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { Table, TableColumn } from "typeorm";
 import { PaymentDatabase } from "../../database/database.module";
 
 export interface RelaySettings {
@@ -23,14 +24,54 @@ export function environmentRelay(): RelaySettings {
 }
 
 @Injectable()
-export class PaymentRelayService {
+export class PaymentRelayService implements OnModuleInit {
+  private readonly logger = new Logger(PaymentRelayService.name);
   constructor(private readonly db: PaymentDatabase) {}
+
+  async onModuleInit() {
+    const runner = this.db.source.createQueryRunner();
+    try {
+      await runner.connect();
+      await runner.createTable(new Table({
+        name: "payment_relay",
+        columns: [
+          { name: "id", type: "int", isPrimary: true },
+          { name: "proxyUrl", type: "text", isNullable: true },
+          { name: "active", type: "int", default: 0 },
+          { name: "registeredAt", type: "varchar", length: "24", isNullable: true },
+        ],
+      }), true);
+
+      const table = await runner.getTable("payment_relay");
+      if (!table) throw new Error("payment_relay table was not created");
+      const requiredColumns: TableColumn[] = [
+        new TableColumn({ name: "id", type: "int", isNullable: true }),
+        new TableColumn({ name: "proxyUrl", type: "text", isNullable: true }),
+        new TableColumn({ name: "active", type: "int", default: 0 }),
+        new TableColumn({ name: "registeredAt", type: "varchar", length: "24", isNullable: true }),
+      ].filter(column => !table.findColumnByName(column.name));
+      for (const column of requiredColumns) {
+        await runner.addColumn("payment_relay", column);
+        this.logger.warn(`Added missing payment_relay.${column.name} column during startup.`);
+      }
+      if (!table.primaryColumns.length) {
+        await runner.createPrimaryKey("payment_relay", ["id"]);
+      }
+    } catch (error) {
+      this.logger.error("Could not ensure payment_relay schema during startup; relay will use safe defaults.", error instanceof Error ? error.stack : undefined);
+    } finally {
+      await runner.release();
+    }
+  }
 
   // No row means inherit the environment. An explicit off switch survives redeploys.
   stored(): Promise<RelaySettings | undefined> {
     return this.db.read(async m => {
       const [row] = await m.query("SELECT proxyUrl, active FROM payment_relay WHERE id = 1");
-      return row ? { proxyUrl: row.proxyUrl, active: Number(row.active) === 1 } : undefined;
+      return row ? { proxyUrl: typeof row.proxyUrl === "string" ? row.proxyUrl : "", active: Number(row.active) === 1 } : undefined;
+    }).catch(error => {
+      this.logger.warn(`Unable to read payment_relay settings; using environment defaults (${error instanceof Error ? error.name : "unknown error"}).`);
+      return undefined;
     });
   }
 
@@ -63,7 +104,17 @@ export class PaymentRelayService {
 
   async status() {
     const settings = await this.current();
-    return { ...settings, ready: await this.ready(settings.proxyUrl) };
+    try {
+      return { ...settings, ready: await this.ready(settings.proxyUrl) };
+    } catch (error) {
+      this.logger.warn(`Unable to check MoMo relay readiness (${error instanceof Error ? error.name : "unknown error"}).`);
+      return { ...settings, ready: false };
+    }
+  }
+
+  safeStatus() {
+    const settings = environmentRelay();
+    return { ...settings, ready: false };
   }
 
   async register(input: { proxyUrl: string; timestamp: number; signature: string }) {
