@@ -4,7 +4,7 @@
   "buildCommand": "node ../../scripts/build-vercel.cjs admin-portal",
   "outputDirectory": "dist/browser",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://xd-manager-api.onrender.com/api/:path*" },
+    { "source": "/api/:path*", "destination": "https://xd-manager.onrender.com/api/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

@@ -25,6 +25,6 @@ Sau build và migration, `npm run start:prod` mở gateway tại `0.0.0.0:$PORT`
 
 Tạo hai project cùng repo, đặt Production Branch là `feat/integration`. Chọn Root Directory lần lượt là `frontend/storefront` và `frontend/admin-portal`. Bật **Include source files outside of the Root Directory in the Build Step** để truy cập Angular workspace và mã dùng chung. Chọn Node.js 24 và Framework Preset Other.
 
-Thay `https://xd-manager-api.onrender.com` bằng origin Render thực tế trong từng `vercel.json`, giữ đuôi `/api/:path*`. Build tự lấy origin này cho Socket.IO. Kiểm tra tải lại một đường dẫn Angular, gọi `/api/products`, đăng nhập và làm mới phiên trên từng domain.
+Hai file `vercel.json` chuyển tiếp `/api/:path*` đến `https://xd-manager.onrender.com/api/:path*` trước quy tắc trả về `/index.html` cho Angular. Build tự lấy origin này cho Socket.IO. Kiểm tra tải lại một đường dẫn Angular, gọi `/api/products`, đăng nhập và làm mới phiên trên từng domain.
 
-Mặc định HTTP đi qua rewrite cùng origin để giữ cookie refresh `SameSite=Lax`. Có thể đặt `window.__XD_API_BASE_URL__ = 'https://xd-manager-api.onrender.com'` trước khi Angular khởi động trong `src/index.html` để gọi trực tiếp cả HTTP và chat. Chỉ truyền origin tin cậy, không thêm `/api`. Khi gọi trực tiếp khác site, trình duyệt có thể chặn cookie refresh. Gateway cho phép HTTPS trên các subdomain Vercel và localhost, nên thu hẹp danh sách origin khi đã chốt domain.
+Trên Vercel, để trống `window.__XD_API_BASE_URL__` để HTTP đi qua rewrite cùng origin và giữ cookie refresh `SameSite=Lax`. Trong production, gateway cho phép CORS từ các subdomain HTTPS của `vercel.app`. Nên thu hẹp danh sách origin khi đã chốt domain.
