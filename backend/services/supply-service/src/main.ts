@@ -2,14 +2,11 @@ import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
+import type { BootstrapOptions } from '../../../shared/bootstrap';
 
-
-
-
-
-async function main(): Promise<void> {
+export async function bootstrap(options?: BootstrapOptions) {
   const app = await NestFactory.create(AppModule);
-  app.enableShutdownHooks();
+  if (require.main === module) app.enableShutdownHooks();
 
   const config = new DocumentBuilder()
     .setTitle('Supply Service')
@@ -23,8 +20,9 @@ async function main(): Promise<void> {
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('docs', app, document);
 
-  await app.listen(Number(process.env.PORT ?? 3006), process.env.HOST ?? '127.0.0.1');
+  await app.listen(options?.port ?? Number(process.env.PORT ?? 3006), options?.host ?? process.env.HOST ?? '127.0.0.1');
   console.log(`supply-service listening at ${await app.getUrl()}`);
+  return app;
 }
 
-void main();
+if (require.main === module) void bootstrap();

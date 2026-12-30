@@ -1,6 +1,6 @@
 import { Module, ValidationPipe } from '@nestjs/common';
 import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
-import { TypeOrmModule, type TypeOrmModuleOptions } from '@nestjs/typeorm';
+import { TypeOrmModule } from '@nestjs/typeorm';
 import { HealthModule } from '../../../shared/health/health.module';
 import { ApiExceptionFilter } from './common/api-exception.filter';
 import { RequestIdInterceptor } from './common/request-id.interceptor';
@@ -12,13 +12,7 @@ import { SuppliersModule } from './modules/suppliers/suppliers.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forRootAsync({
-      useFactory: (): TypeOrmModuleOptions =>
-        ({
-          ...buildDataSourceOptions(),
-          autoLoadEntities: true,
-        }) as TypeOrmModuleOptions,
-    }),
+    TypeOrmModule.forRootAsync({ useFactory: buildDataSourceOptions }),
     HealthModule,
     InfrastructureModule,
     EventsModule,

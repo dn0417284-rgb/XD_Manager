@@ -1,6 +1,10 @@
-import { bootstrap } from "../../shared/bootstrap";
+import { bootstrap as startApp, type BootstrapOptions } from "../../shared/bootstrap";
 import { AppModule } from "./app.module";
 
 import { gatewayCors } from "./cors";
 
-void bootstrap(AppModule, "api-gateway", 3000, gatewayCors);
+export function bootstrap(options?: BootstrapOptions) {
+  return startApp(AppModule, "api-gateway", 3000, options, gatewayCors);
+}
+
+if (require.main === module) void bootstrap();

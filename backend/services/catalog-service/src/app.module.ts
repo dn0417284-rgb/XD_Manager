@@ -1,5 +1,5 @@
 import { Module } from "@nestjs/common";
-import { TypeOrmModule, type TypeOrmModuleOptions } from '@nestjs/typeorm';
+import { TypeOrmModule } from '@nestjs/typeorm';
 import { HealthModule } from '../../../shared/health/health.module';
 import { buildDataSourceOptions } from './database/data-source';
 import { CategoriesModule } from "./modules/categories/categories.module";
@@ -8,9 +8,7 @@ import { ProductsModule } from "./modules/products/products.module";
 import { ReviewsModule } from './modules/reviews/reviews.module';
 
 @Module({ imports: [
-  TypeOrmModule.forRootAsync({ useFactory: (): TypeOrmModuleOptions => ({
-    ...buildDataSourceOptions(), autoLoadEntities: true,
-  }) as TypeOrmModuleOptions }),
+  TypeOrmModule.forRootAsync({ useFactory: buildDataSourceOptions }),
   HealthModule,
   CategoriesModule,
   ProductsModule,

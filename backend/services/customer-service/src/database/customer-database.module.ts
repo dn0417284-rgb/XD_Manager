@@ -7,14 +7,16 @@ import { ConversationEntity, ConversationReadEntity, MessageAttachmentEntity, Me
 
 @Module({
   imports: [
-    TypeOrmModule.forRoot({
-      type: 'mysql',
-      ...mysqlOptions(process.env.DATABASE_URL),
-      entities: [CustomerEntity, CustomerAddressEntity, ConversationEntity, ConversationReadEntity, MessageEntity, MessageAttachmentEntity],
-      synchronize: false,
-      migrationsRun: false,
-      migrationsTableName: 'typeorm_migrations',
-      retryAttempts: 1,
+    TypeOrmModule.forRootAsync({
+      useFactory: () => ({
+        type: 'mysql',
+        ...mysqlOptions(process.env.DATABASE_URL),
+        entities: [CustomerEntity, CustomerAddressEntity, ConversationEntity, ConversationReadEntity, MessageEntity, MessageAttachmentEntity],
+        synchronize: false,
+        migrationsRun: false,
+        migrationsTableName: 'typeorm_migrations',
+        retryAttempts: 1,
+      }),
     }),
   ],
 })

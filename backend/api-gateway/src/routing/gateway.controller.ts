@@ -372,6 +372,13 @@ const routes: RouteDefinition[] = [
   },
   {
     method: "GET",
+    path: /^\/v1\/catalog\/products$/,
+    service: "catalog",
+    port: 3002,
+    upstreamPath: "/products",
+  },
+  {
+    method: "GET",
     path: /^\/(?:products(?:\/[A-Za-z0-9_-]+)?|categories)$/,
     service: "catalog",
     port: 3002,
