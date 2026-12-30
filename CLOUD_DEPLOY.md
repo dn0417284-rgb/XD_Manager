@@ -24,7 +24,15 @@ Sau build và migration, `npm run start:prod` mở gateway tại `0.0.0.0:$PORT`
 - Để gửi OTP qua Google Apps Script, đặt `GOOGLE_SCRIPT_MAIL_URL=https://script.google.com/macros/s/<deployment-id>/exec` cho identity-service. Web App nhận POST JSON gồm `to`, `subject`, `html`, `text` và cần trả HTTP 2xx kèm `{"success":true}` hoặc văn bản `OK` sau khi gửi thành công. Khi đã đặt URL, dịch vụ chỉ dùng Web App và không cần cấu hình SMTP.
 - Nếu bỏ trống `GOOGLE_SCRIPT_MAIL_URL`, dùng Resend hoặc cấu hình `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` cho OTP. Nếu dùng đăng nhập Google, đặt `GOOGLE_CLIENT_ID` khớp frontend và đăng ký các origin Vercel.
 - Khi cổng SMTP bị chặn, đặt `RESEND_API_KEY` và `SMTP_FROM` thuộc tên miền đã xác minh trên Resend để gửi qua HTTPS. Khi có khóa, dịch vụ ưu tiên HTTPS. Nếu dùng SMTP cổng 465, dịch vụ thử lại bằng STARTTLS trên cổng 587 khi lỗi. Gửi thất bại trả 503 và người dùng cần yêu cầu mã mới.
-- Payment mặc định dùng mock. Chatbot cần khóa của nhà cung cấp để dùng AI. Lưu ảnh chat riêng tư hiện bị vô hiệu hóa trong production theo mã nguồn customer-service.
+- Chatbot cần khóa của nhà cung cấp để dùng AI. Lưu ảnh chat riêng tư hiện bị vô hiệu hóa trong production theo mã nguồn customer-service.
+
+### Thanh toán MoMo Sandbox trên Render
+
+Đặt `PAYMENT_PROVIDER=momo-sandbox` và nhập `MOMO_PARTNER_CODE`, `MOMO_ACCESS_KEY`, `MOMO_SECRET_KEY` của cùng tài khoản thử nghiệm trong Environment của Render. Đặt `MOMO_IPN_URL=https://xd-manager.onrender.com/api/webhooks/momo` và `MOMO_REDIRECT_URL=https://<tên-miền-storefront>/payment-result`. Dùng đúng tên miền cửa hàng nơi khách đã đăng nhập. Launcher không đọc file `.env` của từng service.
+
+Nếu thiếu `PAYMENT_PROVIDER`, Single Process chọn sandbox khi có đủ năm biến MoMo, mặc định còn lại là `mock`. Kiểm tra dòng `Payment provider:` khi khởi động. Sales gọi Payment bằng `INTERNAL_SHARED_SECRET`. Không cần đặt `PAYMENT_CUSTOMER_TOKENS` hoặc `PAYMENT_INTERNAL_TOKEN`.
+
+Khi tạo phiên thất bại, tìm `MoMo sandbox request failed` hoặc `MoMo create rejected` trong log theo mã lần thử. Kiểm tra mã lỗi mạng, HTTP và `resultCode`. Khi khách quay lại với `resultCode=0`, storefront yêu cầu Payment truy vấn MoMo nếu giao dịch còn chờ. Chỉ ghi nhận `PAID` sau khi xác minh kết quả qua MoMo hoặc IPN có chữ ký hợp lệ.
 
 ## Vercel
 

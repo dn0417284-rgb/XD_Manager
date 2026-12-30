@@ -88,11 +88,15 @@ export class StorefrontApiService {
     return this.http.get<Shipment>(`/api/shipments/by-tracking/${encodeURIComponent(code)}`);
   }
 
+  queryPaymentAttempt(id: string) {
+    return this.http.post<unknown>(`/api/payment-attempts/${encodeURIComponent(id)}/query`, {});
+  }
+
   payment(id: string) {
     return this.http.get<{
       status: 'PENDING' | 'PAID' | 'EXPIRED' | 'CANCELLED' | 'REFUNDED';
       method: 'MOMO' | 'COD';
-      attempts?: { status: string; payUrl?: string | null }[];
+      attempts?: { id: string; status: string; payUrl?: string | null }[];
     }>(`/api/orders/${encodeURIComponent(id)}/payment`);
   }
 

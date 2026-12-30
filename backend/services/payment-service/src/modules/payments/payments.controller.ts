@@ -80,7 +80,6 @@ export class PaymentsController {
     @Req() req: PaymentRequest,
   ) {
     if (req.actor.role !== "INTERNAL") throw new ForbiddenException();
-    await this.service.getByOrder(orderId);
     return this.attempts.createForInternalOrder(orderId, dto);
   }
   @Post("internal/v1/by-order/:orderId/retry")

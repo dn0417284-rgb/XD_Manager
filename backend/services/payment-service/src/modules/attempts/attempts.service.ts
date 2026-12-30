@@ -178,7 +178,7 @@ export class AttemptsService {
       if (
         returnedOrderId !== a.id ||
         (verifyRequest && returnedRequestId !== a.requestId) ||
-        (data.amount !== undefined && returnedAmount !== p.amount)
+        ((data.resultCode === 0 || data.amount !== undefined) && returnedAmount !== p.amount)
       )
         throw new ConflictException(
           `Kết quả MoMo không khớp (orderId=${String(returnedOrderId)}, amount=${String(data.amount)}).`,

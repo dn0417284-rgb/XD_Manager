@@ -4,6 +4,18 @@ const { ports, databaseUrl } = require('./cloud-config.cjs');
 
 const gatewayPort = Number(process.env.PORT) || 10000;
 const internal = { ...ports, chatbot: 3011 };
+// Values pasted from a dotenv file into Render can retain literal quotes.
+const momoKeys = ['MOMO_PARTNER_CODE', 'MOMO_ACCESS_KEY', 'MOMO_SECRET_KEY',
+  'MOMO_IPN_URL', 'MOMO_REDIRECT_URL'];
+for (const key of ['PAYMENT_PROVIDER', ...momoKeys]) {
+  const value = process.env[key]?.trim().replace(/^(["'])(.*)\1$/, '$2').trim();
+  if (value) process.env[key] = value;
+  else delete process.env[key];
+}
+if (!process.env.PAYMENT_PROVIDER && momoKeys.every(key => process.env[key])) {
+  process.env.PAYMENT_PROVIDER = 'momo-sandbox';
+}
+console.log('Payment provider:', process.env.PAYMENT_PROVIDER ?? 'mock');
 // Catalog and Sales authenticate loopback calls within this single process.
 if (!process.env.INTERNAL_SHARED_SECRET?.trim() || process.env.INTERNAL_SHARED_SECRET.startsWith('CHANGE_ME')) {
   process.env.INTERNAL_SHARED_SECRET = randomBytes(32).toString('base64url');

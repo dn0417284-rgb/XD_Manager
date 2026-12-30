@@ -7,6 +7,8 @@ import { PaymentDatabase } from "../../database/database.module";
 import { PaymentJournal } from "../../database/payment-journal";
 import { PaymentsRepository } from "./payments.repository";
 import { AttemptsRepository } from "../attempts/attempts.repository";
+import { AttemptsService } from "../attempts/attempts.service";
+import { MomoAdapter } from "../../integrations/momo/momo.adapter";
 import { RefundsRepository } from "../refunds/refunds.repository";
 import { PaymentsService } from "./payments.service";
 import { PaymentResponseDto } from "./dto/payment-response.dto";
@@ -43,6 +45,39 @@ async function fixture(t: TestContext) {
   );
   return { source, db, repo, journal, service };
 }
+
+test("MoMo return requires a matching provider result and credits only once", async (t) => {
+  const { db, repo, journal, service } = await fixture(t);
+  const previous = process.env.MOMO_PARTNER_CODE;
+  t.after(() => {
+    if (previous === undefined) delete process.env.MOMO_PARTNER_CODE;
+    else process.env.MOMO_PARTNER_CODE = previous;
+  });
+  process.env.MOMO_PARTNER_CODE = "TEST";
+  const payUrl = "https://test-payment.momo.vn/checkout";
+  const result: Record<string, unknown> = {
+    partnerCode: "TEST", resultCode: 0, transId: 123,
+  };
+  const momo = {
+    create: async () => ({ payUrl, simulated: false }),
+    query: async (orderId: string) => ({ orderId, ...result }),
+  } as unknown as MomoAdapter;
+  const attempts = new AttemptsService(db, new AttemptsRepository(), repo, journal, momo);
+  const payment = await service.create(input, internal);
+  const attempt = await attempts.createForInternalOrder(input.orderId, { requestId: "request-1" });
+  assert.equal(attempt.payUrl, payUrl);
+  await assert.rejects(attempts.query(attempt.id, { ...customer, id: "other" }), ForbiddenException);
+  await assert.rejects(attempts.query(attempt.id, customer), ConflictException);
+  result.amount = input.amount + 1;
+  await assert.rejects(attempts.query(attempt.id, customer), ConflictException);
+  assert.equal((await service.detail(payment.id, customer)).status, "PENDING");
+  result.amount = input.amount;
+  await attempts.query(attempt.id, customer);
+  await attempts.query(attempt.id, customer);
+  const detail = await service.detail(payment.id, customer);
+  assert.equal(detail.status, "PAID");
+  assert.equal(detail.collections.length, 1);
+});
 
 test("PaymentsService: retry of the same order keeps one payment and one creation event", async (t) => {
   const { db, repo, service } = await fixture(t);

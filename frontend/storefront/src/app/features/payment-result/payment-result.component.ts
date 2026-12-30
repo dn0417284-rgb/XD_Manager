@@ -1,6 +1,7 @@
 import { paymentStatusLabel } from '../../../../../shared/status-labels';
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink, ActivatedRoute } from '@angular/router';
+import { catchError, of, switchMap } from 'rxjs';
 import { apiErrorMessage } from '../../../../../shared/auth-state';
 import { StorefrontApiService } from '../../core/storefront-api.service';
 
@@ -18,7 +19,8 @@ interface PaymentResult {
 })
 export class PaymentResultComponent {
   private readonly api = inject(StorefrontApiService);
-  readonly salesOrderId = inject(ActivatedRoute).snapshot.queryParamMap.get('salesOrderId') ?? '';
+  private readonly params = inject(ActivatedRoute).snapshot.queryParamMap;
+  readonly salesOrderId = this.params.get('salesOrderId') ?? '';
   readonly payment = signal<PaymentResult | null>(null);
   readonly loading = signal(false);
   readonly error = signal('');
@@ -42,7 +44,22 @@ export class PaymentResultComponent {
     if (!this.salesOrderId || this.loading()) return;
     this.loading.set(true);
     this.error.set('');
-    this.api.payment(this.salesOrderId).subscribe({
+    this.api.payment(this.salesOrderId).pipe(
+      switchMap(payment => {
+        // The redirect only triggers verification. Payment checks the provider before crediting the order.
+        if (payment.status !== 'PENDING' || payment.method !== 'MOMO' || this.params.get('resultCode') !== '0') {
+          return of(payment);
+        }
+        const returnedId = this.params.get('orderId');
+        const attempt = payment.attempts?.find(a =>
+          (!returnedId || a.id === returnedId) && ['CREATING', 'PENDING', 'UNKNOWN'].includes(a.status));
+        if (!attempt) return of(payment);
+        return this.api.queryPaymentAttempt(attempt.id).pipe(
+          catchError(() => of(null)), // IPN may have arrived while the query was in flight.
+          switchMap(() => this.api.payment(this.salesOrderId)),
+        );
+      }),
+    ).subscribe({
       next: (payment) => { this.payment.set(payment); this.loading.set(false); },
       error: (error: unknown) => { this.error.set(apiErrorMessage(error, 'Không lấy được trạng thái thanh toán.')); this.loading.set(false); },
     });

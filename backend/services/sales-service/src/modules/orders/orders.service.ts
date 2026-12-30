@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { randomUUID } from 'node:crypto';
 import { MoreThanOrEqual, Repository } from 'typeorm';
 import { serviceFetch, serviceOrigin } from '../../../../../shared/service-http';
+import { PublicServiceUnavailableException } from '../../../../../shared/http-exception.filter';
 import { internalAuthHeaders } from '../../../../../shared/internal-auth';
 import { signGatewayIdentity } from '../../../../../shared/gateway-assertion';
 import { publishNotification, shortOrderCode } from '../../../../../shared/notification-publisher';
@@ -377,17 +378,24 @@ export class OrdersService {
         const attemptResponse = await serviceFetch(new URL(`/payments/internal/v1/by-order/${id}/attempts`, serviceOrigin('payment', 3009)), {
           method: 'POST', headers: { 'content-type': 'application/json', ...internalAuthHeaders() },
           body: JSON.stringify({ requestId: randomUUID() }),
-        });
-        if (!attemptResponse.ok) throw new BadGatewayException('Không khởi tạo được thanh toán MoMo.');
-        const attempt = await attemptResponse.json() as { paymentUrl?: unknown; simulated?: unknown };
-        if (typeof attempt.paymentUrl === 'string') checkoutUrl = attempt.paymentUrl;
-        if (attempt.simulated === true) checkoutUrl = null;
+        }, 45_000);
+        if (!attemptResponse.ok) {
+          console.error('Payment attempt failed', { orderId: id, status: attemptResponse.status });
+          throw new Error('Could not start MoMo checkout');
+        }
+        const attempt = await attemptResponse.json() as { paymentUrl?: unknown; payUrl?: unknown; simulated?: unknown };
+        const url = attempt.paymentUrl ?? attempt.payUrl;
+        if (typeof url === 'string' && url.startsWith('https://test-payment.momo.vn/')) checkoutUrl = url;
+        else if (attempt.simulated !== true) throw new Error('Missing MoMo checkout URL');
       }
     } catch (error) {
       await this.orders.update({ id }, { status: 'CANCELLED' });
       await this.releaseStock(id);
       await this.cancelPayment(id, 'sales-order-creation-failed');
-      throw error;
+      console.error('Checkout failed', { orderId: id, method: input.paymentMethod, error: error instanceof Error ? error.name : 'unknown' });
+      throw new PublicServiceUnavailableException(input.paymentMethod === 'MOMO'
+        ? 'Không thể mở phiên thanh toán MoMo. Đơn đã hủy, bạn có thể thử lại sau hoặc chọn COD.'
+        : 'Chưa tạo được giao dịch COD. Đơn đã hủy, vui lòng thử lại sau.');
     }
     await this.notifyOrderCreated(id, userId);
     return { ...toOrder(saved), paymentMethod: input.paymentMethod, checkoutUrl };
@@ -517,8 +525,11 @@ export class OrdersService {
     const response = await serviceFetch(new URL('/payments', serviceOrigin('payment', 3009)), {
       method: 'POST', headers: { 'content-type': 'application/json', ...internalAuthHeaders() },
       body: JSON.stringify({ orderId, customerId, amount, method }),
-    });
-    if (!response.ok) throw new BadGatewayException('Không tạo được giao dịch thanh toán.');
+    }, 10_000);
+    if (!response.ok) {
+      console.error('Payment creation failed', { orderId, status: response.status });
+      throw new BadGatewayException('Không tạo được giao dịch thanh toán.');
+    }
     const payload = await response.json() as { id?: unknown };
     if (typeof payload.id !== 'string') throw new BadGatewayException('Payment trả về mã thanh toán không hợp lệ.');
     return payload as { id: string };
@@ -559,7 +570,7 @@ export class OrdersService {
     const details = await detailsResponse.json() as { attempts?: { id: string; status: string }[] };
     for (const attempt of details.attempts ?? []) {
       if (!['CREATING', 'PENDING', 'UNKNOWN'].includes(attempt.status)) continue;
-      const queryResponse = await serviceFetch(new URL(`/payment-attempts/${encodeURIComponent(attempt.id)}/query`, serviceOrigin('payment', 3009)), { method: 'POST', headers: internalAuthHeaders() });
+      const queryResponse = await serviceFetch(new URL(`/payment-attempts/${encodeURIComponent(attempt.id)}/query`, serviceOrigin('payment', 3009)), { method: 'POST', headers: internalAuthHeaders() }, 45_000);
       if (!queryResponse.ok) {
         const message = await queryResponse.text().catch(() => '');
         throw new ConflictException(message || 'Chưa xác định được kết quả MoMo; vui lòng thử lại sau.');
@@ -568,7 +579,7 @@ export class OrdersService {
     const response = await serviceFetch(new URL(`/payments/internal/v1/by-order/${encodeURIComponent(orderId)}/retry`, serviceOrigin('payment', 3009)), {
       method: 'POST', headers: { 'content-type': 'application/json', ...internalAuthHeaders() },
       body: JSON.stringify({ requestId: randomUUID() }),
-    });
+    }, 45_000);
     if (!response.ok) {
       const message = await response.text().catch(() => '');
       throw new ConflictException(message || 'Không tạo được phiên thanh toán mới.');

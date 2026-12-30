@@ -6,6 +6,7 @@ import {
 } from "@nestjs/common";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { body } from "../../payment.validation";
+import { PublicServiceUnavailableException } from "../../../../../shared/http-exception.filter";
 
 @Injectable()
 export class MomoAdapter {
@@ -79,10 +80,13 @@ export class MomoAdapter {
       result.resultCode !== 0 ||
       typeof result.payUrl !== "string" ||
       !result.payUrl.startsWith("https://test-payment.momo.vn/")
-    )
-      throw new BadGatewayException(
-        "MoMo chưa cấp URL thanh toán sandbox; hãy truy vấn lại lần thử.",
-      );
+    ) {
+      console.error("MoMo create rejected", {
+        orderId, requestId, salesOrderId, resultCode: result.resultCode,
+        hasPayUrl: typeof result.payUrl === "string",
+      });
+      throw new PublicServiceUnavailableException("MoMo chưa cấp URL thanh toán sandbox.");
+    }
     return { payUrl: result.payUrl, simulated: false };
   }
   async query(orderId: string, requestId: string) {
@@ -165,7 +169,10 @@ export class MomoAdapter {
       throw new UnauthorizedException("Chữ ký hoặc partnerCode không hợp lệ.");
     return data;
   }
-  private async post(path: string, payload: unknown) {
+  private async post(path: string, payload: Record<string, unknown>) {
+    const started = Date.now();
+    let status: number | undefined;
+    let resultCode: number | undefined;
     try {
       const response = await fetch(
         `https://test-payment.momo.vn/v2/gateway/api/${path}`,
@@ -177,10 +184,19 @@ export class MomoAdapter {
           redirect: "error",
         },
       );
+      status = response.status;
+      const data = body(await response.json());
+      if (typeof data.resultCode === "number") resultCode = data.resultCode;
       if (!response.ok) throw new Error("Provider HTTP error");
-      return body(await response.json());
-    } catch {
-      throw new BadGatewayException(
+      return data;
+    } catch (error) {
+      const cause = error instanceof Error ? error.cause as NodeJS.ErrnoException | undefined : undefined;
+      console.error("MoMo sandbox request failed", {
+        path, orderId: payload.orderId, requestId: payload.requestId,
+        status, resultCode, elapsedMs: Date.now() - started,
+        error: error instanceof Error ? error.name : "unknown", code: cause?.code,
+      });
+      throw new PublicServiceUnavailableException(
         "Chưa xác định kết quả MoMo. Cần truy vấn lại, không tạo giao dịch thay thế ngay.",
       );
     }
