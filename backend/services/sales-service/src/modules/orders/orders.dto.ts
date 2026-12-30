@@ -16,6 +16,7 @@ export interface ShippingStatusUpdateDto {
 }
 
 export interface RequestOrderReturnDto { reason: string; refundAccount: string | null }
+export interface CancelOrderDto { refundAccount: string | null }
 export type ResolveOrderReturnAction = 'APPROVE' | 'REJECT' | 'RECEIVED' | 'REFUNDED';
 // Tình trạng hàng khi nhận hoàn về: đạt chuẩn (nhập lại tồn bán) hoặc hư hỏng / lỗi thời (không nhập lại tồn bán).
 export type ReturnCondition = 'GOOD' | 'DAMAGED' | 'OBSOLETE';
@@ -31,6 +32,16 @@ export function parseRequestOrderReturn(body: unknown): RequestOrderReturnDto {
     throw new BadRequestException('LÃ½ do tráº£ hÃ ng hoáº·c thÃ´ng tin nháº­n hoÃ n tiá»n khÃ´ng há»£p lá»‡.');
   }
   return { reason: input.reason.trim(), refundAccount: typeof input.refundAccount === 'string' ? input.refundAccount.trim() || null : null };
+}
+
+export function parseCancelOrder(body: unknown): CancelOrderDto {
+  const input = body as { refundAccount?: unknown } | null;
+  if (!input || (input.refundAccount !== undefined && input.refundAccount !== null &&
+      (typeof input.refundAccount !== 'string' || input.refundAccount.trim().length > 300)) ||
+      Object.keys(input).some(key => key !== 'refundAccount')) {
+    throw new BadRequestException('Thông tin tài khoản nhận hoàn tiền không hợp lệ.');
+  }
+  return { refundAccount: typeof input.refundAccount === 'string' ? input.refundAccount.trim() || null : null };
 }
 
 export function parseResolveOrderReturn(body: unknown): ResolveOrderReturnDto {

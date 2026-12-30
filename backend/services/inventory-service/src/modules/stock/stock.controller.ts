@@ -88,6 +88,16 @@ export class StockController {
   }
 }
 
+@Controller('public/v1/inventory')
+export class PublicStockController {
+  constructor(private readonly service: StockService) {}
+
+  @Get('availability')
+  availability() {
+    return this.service.publicAvailability();
+  }
+}
+
 
 @Controller('stock')
 @UseGuards(InventoryGatewayGuard)

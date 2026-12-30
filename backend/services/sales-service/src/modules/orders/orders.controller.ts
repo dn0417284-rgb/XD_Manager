@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { SalesAccessGuard, SalesRoles, type SalesAuthenticatedRequest } from '../../auth/sales-access.guard';
-import { parseCreateOrder, parseRequestOrderReturn, parseResolveOrderReturn, parseUpdateOrderStatus } from './orders.dto';
+import { parseCancelOrder, parseCreateOrder, parseRequestOrderReturn, parseResolveOrderReturn, parseUpdateOrderStatus } from './orders.dto';
 import { OrdersService } from './orders.service';
 
 @Controller('orders')
@@ -68,8 +68,8 @@ export class OrdersController {
   @Post(':id/cancel')
   @UseGuards(SalesAccessGuard)
   @SalesRoles('CUSTOMER')
-  cancel(@Param('id') id: string, @Req() request: SalesAuthenticatedRequest) {
-    return this.orders.cancelByCustomer(id, request.gatewayIdentity!.userId);
+  cancel(@Param('id') id: string, @Body() body: unknown, @Req() request: SalesAuthenticatedRequest) {
+    return this.orders.cancelByCustomer(id, request.gatewayIdentity!.userId, parseCancelOrder(body).refundAccount);
   }
 
   @Post(':id/return')

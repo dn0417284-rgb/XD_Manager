@@ -38,7 +38,7 @@ export class ShippingManagementComponent {
 
   constructor() { this.load(); }
 
-  canManage() { return this.auth.hasRole('OWNER') || this.auth.hasRole('WAREHOUSE'); }
+  canManage() { return this.auth.hasRole('OWNER'); }
   label(status: ShipmentStatus) { return labels[status]; }
   statusClass(status: ShipmentStatus) {
     return ['DELIVERED', 'RETURNED'].includes(status) ? 'status complete' : 'status active';

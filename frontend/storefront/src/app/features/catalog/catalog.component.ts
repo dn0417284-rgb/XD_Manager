@@ -83,7 +83,15 @@ export class CatalogComponent {
     this.error.set("");
     this.products.set(null);
     this.api.products().subscribe({
-      next: (products) => this.products.set(products),
+      next: (products) => {
+        this.products.set(products);
+        this.api.inventoryAvailability().subscribe({
+          next: (balances) => {
+            const availableById = new Map(balances.map((balance) => [balance.productId, Number(balance.available)]));
+            this.products.update((current) => current?.map((product) => ({ ...product, stock: availableById.get(product.id) ?? 0 })) ?? current);
+          },
+        });
+      },
       error: (error) =>
         this.error.set(
           getApiErrorMessage(

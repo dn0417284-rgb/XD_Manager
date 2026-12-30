@@ -3,30 +3,7 @@
     <div>
       <span class="admin-page-eyebrow">BÁN HÀNG</span>
       <h1>Quản lý đơn hàng</h1>
-      <p>
-        OWNER kích hoạt giao hàng. Đơn hoàn thành sẽ được đồng bộ tự động khi
-        vận chuyển báo đã giao.
-      </p>
     </div>
-    <button
-      class="admin-refresh-button"
-      type="button"
-      (click)="load()"
-      [disabled]="loading()"
-    >
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.7"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M20 7v5h-5M4 17v-5h5" />
-        <path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3" /></svg
-      >{{ loading() ? "Đang tải…" : "Làm mới" }}
-    </button>
   </header>
   @if (error()) {
     <p class="notice notice-error" role="alert">{{ error() }}</p>
@@ -43,8 +20,17 @@
             <strong>{{ shortId(order.id) }}</strong>
             <span>{{ order.total | currency: "VND" }}</span>
           </div>
-          <button class="confirm-cod-button" type="button" [disabled]="paymentSavingId() === order.id" (click)="confirmCodPayment(order)">
-            {{ paymentSavingId() === order.id ? "Đang cập nhật…" : "Xác nhận đã thu COD" }}
+          <button
+            class="confirm-cod-button"
+            type="button"
+            [disabled]="paymentSavingId() === order.id"
+            (click)="confirmCodPayment(order)"
+          >
+            {{
+              paymentSavingId() === order.id
+                ? "Đang cập nhật…"
+                : "Xác nhận đã thu COD"
+            }}
           </button>
         </article>
       }
@@ -99,9 +85,37 @@
                 </td>
                 @if (isOwner()) {
                   <td>
-                    @if (order.status === 'COMPLETED' && order.paymentMethod === 'COD' && order.paymentStatus === 'PENDING') {
-                      <button class="confirm-cod-button" type="button" [disabled]="paymentSavingId() === order.id" (click)="confirmCodPayment(order)">{{ paymentSavingId() === order.id ? 'Đang cập nhật…' : 'Cập nhật đã thanh toán' }}</button>
-                    } @else if (order.status === 'COMPLETED' && order.paymentMethod === 'COD' && order.paymentStatus === 'PAID') {
+                    @if (order.status === "CANCELLATION_REQUESTED" && order.paymentMethod === "MOMO") {
+                      <button
+                        class="refund-open-button"
+                        type="button"
+                        [attr.aria-expanded]="refundFormOrderId() === order.id"
+                        (click)="toggleRefundForm(order.id)"
+                      >
+                        {{ refundFormOrderId() === order.id ? "Đóng" : "Xử lý hoàn tiền" }}
+                      </button>
+                    } @else if (
+                      order.status === "COMPLETED" &&
+                      order.paymentMethod === "COD" &&
+                      order.paymentStatus === "PENDING"
+                    ) {
+                      <button
+                        class="confirm-cod-button"
+                        type="button"
+                        [disabled]="paymentSavingId() === order.id"
+                        (click)="confirmCodPayment(order)"
+                      >
+                        {{
+                          paymentSavingId() === order.id
+                            ? "Đang cập nhật…"
+                            : "Cập nhật đã thanh toán"
+                        }}
+                      </button>
+                    } @else if (
+                      order.status === "COMPLETED" &&
+                      order.paymentMethod === "COD" &&
+                      order.paymentStatus === "PAID"
+                    ) {
                       <span class="cod-paid-label">Đã thanh toán</span>
                     } @else if (transitions(order.status).length) {
                       <div class="order-status-editor">
@@ -138,6 +152,38 @@
                   </td>
                 }
               </tr>
+              @if (isOwner() && order.status === "CANCELLATION_REQUESTED" && order.paymentMethod === "MOMO" && refundFormOrderId() === order.id) {
+                <tr class="refund-detail-row">
+                  <td colspan="5">
+                    <div class="refund-detail-panel">
+                      <div class="refund-detail-copy">
+                        <strong>Hoàn tiền MoMo thủ công</strong>
+                        <span>Chuyển khoản cho khách trước, sau đó nhập mã giao dịch để ghi nhận.</span>
+                        @if (order.returnRefundAccount) {
+                          <span class="refund-customer-bank">Tài khoản khách: {{ order.returnRefundAccount }}</span>
+                        }
+                      </div>
+                      <label class="refund-reference-field" [for]="'refund-reference-' + order.id">
+                        Mã giao dịch chuyển khoản
+                        <input
+                          [id]="'refund-reference-' + order.id"
+                          [value]="cancellationReferences()[order.id] || ''"
+                          (input)="setCancellationReference(order.id, $event)"
+                          placeholder="Ví dụ: mã giao dịch ngân hàng"
+                        />
+                      </label>
+                      <button
+                        class="confirm-cod-button"
+                        type="button"
+                        [disabled]="cancellationSavingId() === order.id"
+                        (click)="approveMomoCancellation(order)"
+                      >
+                        {{ cancellationSavingId() === order.id ? "Đang cập nhật…" : "Xác nhận đã chuyển khoản" }}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
             } @empty {
               <tr>
                 <td

@@ -1,30 +1,80 @@
-
-    <div class="account-page">
-      <nav class="account-tabs" aria-label="Tài khoản của tôi">
-        <a routerLink="/account" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Hồ sơ</a>
-        <a routerLink="/addresses" routerLinkActive="active">Địa chỉ nhận hàng</a>
-        <a routerLink="/chat" routerLinkActive="active">Trao đổi với cửa hàng</a>
-      </nav>
-      <div class="account-content">
-        <section class="page-heading"><h1>Hồ sơ của tôi</h1><p>Thông tin dùng cho tài khoản và liên hệ với cửa hàng.</p></section>
-        @if (loading()) { <div class="skeleton-form" aria-label="Đang tải hồ sơ"><i></i><i></i><i></i></div> }
-        @if (error()) { <p class="notice notice-error" role="alert">{{ error() }}</p> }
-        @if (saved()) { <p class="notice notice-success" role="status">Hồ sơ đã được cập nhật.</p> }
-        @if (!loading() && profile()) {
-          <section class="profile-account-card" aria-label="Tài khoản đang đăng nhập">
-            <span class="profile-account-avatar" aria-hidden="true">{{ auth.user()?.displayName?.slice(0, 1) ?? 'K' }}</span>
-            <div><small>Email tài khoản</small><strong>{{ auth.user()?.email }}</strong></div>
-            <a routerLink="/addresses">Quản lý địa chỉ <span aria-hidden="true">→</span></a>
-          </section>
-          <form class="surface form-stack profile-form" (ngSubmit)="save()" #form="ngForm" novalidate>
-        <label for="profileName">Tên hiển thị <span aria-hidden="true">*</span></label>
-        <input id="profileName" name="name" [(ngModel)]="name" required maxlength="120" autocomplete="name">
-        <label for="profilePhone">Số điện thoại</label>
-        <input id="profilePhone" name="phone" [(ngModel)]="phone" maxlength="32" type="tel" autocomplete="tel" aria-describedby="phoneHelp">
-        <p id="phoneHelp" class="field-hint">Được lưu như bạn nhập, không tự chuẩn hóa.</p>
-        <div class="form-actions"><button type="submit" [disabled]="saving() || form.invalid">{{ saving() ? 'Đang lưu…' : 'Lưu thay đổi' }}</button></div>
-          </form>
-        }
+<div class="account-page">
+  <nav class="account-tabs" aria-label="Tài khoản của tôi">
+    <a
+      routerLink="/account"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
+      >Hồ sơ</a
+    >
+    <a routerLink="/addresses" routerLinkActive="active">Địa chỉ nhận hàng</a>
+    <a routerLink="/chat" routerLinkActive="active">Trao đổi với cửa hàng</a>
+  </nav>
+  <div class="account-content">
+    <section class="page-heading">
+      <h1>Hồ sơ của tôi</h1>
+      <p>Thông tin dùng cho tài khoản và liên hệ với cửa hàng.</p>
+    </section>
+    @if (loading()) {
+      <div class="skeleton-form" aria-label="Đang tải hồ sơ">
+        <i></i><i></i><i></i>
       </div>
-    </div>
+    }
+    @if (error()) {
+      <p class="notice notice-error" role="alert">{{ error() }}</p>
+    }
+    @if (saved()) {
+      <p class="notice notice-success" role="status">Hồ sơ đã được cập nhật.</p>
+    }
+    @if (!loading() && profile()) {
+      <section
+        class="profile-account-card"
+        aria-label="Tài khoản đang đăng nhập"
+      >
+        <span class="profile-account-avatar" aria-hidden="true">{{
+          auth.user()?.displayName?.slice(0, 1) ?? "K"
+        }}</span>
+        <div>
+          <small>Email tài khoản</small
+          ><strong>{{ auth.user()?.email }}</strong>
+        </div>
+        <a routerLink="/addresses"
+          >Quản lý địa chỉ <span aria-hidden="true">→</span></a
+        >
+      </section>
+      <form
+        class="surface form-stack profile-form"
+        (ngSubmit)="save()"
+        #form="ngForm"
+        novalidate
+      >
+        <label for="profileName"
+          >Tên hiển thị <span aria-hidden="true">*</span></label
+        >
+        <input
+          id="profileName"
+          name="name"
+          [(ngModel)]="name"
+          required
+          maxlength="120"
+          autocomplete="name"
+        />
+        <label for="profilePhone">Số điện thoại</label>
+        <input
+          id="profilePhone"
+          name="phone"
+          [(ngModel)]="phone"
+          maxlength="32"
+          type="tel"
+          autocomplete="tel"
+          aria-describedby="phoneHelp"
+        />
 
+        <div class="form-actions">
+          <button type="submit" [disabled]="saving() || form.invalid">
+            {{ saving() ? "Đang lưu…" : "Lưu thay đổi" }}
+          </button>
+        </div>
+      </form>
+    }
+  </div>
+</div>

@@ -63,7 +63,12 @@
           </div>
         </div>
         @if (shipping.status === "READY_TO_PICK") {
-          <button type="button" class="tracking-cancel-button" [disabled]="cancelling()" (click)="cancelOrder(result)">
+          @if (payment()?.method === "MOMO" && payment()?.status === "PAID") {
+            <label class="tracking-refund-account">Thông tin ngân hàng nhận hoàn tiền
+              <input [value]="refundAccount()" (input)="refundAccount.set($any($event.target).value)" maxlength="300" placeholder="Ngân hàng - số tài khoản - tên chủ tài khoản" />
+            </label>
+          }
+          <button type="button" class="tracking-cancel-button" [disabled]="cancelling() || paymentLoading()" (click)="cancelOrder(result)">
             {{ cancelling() ? "Đang hủy…" : "Hủy đơn hàng" }}
           </button>
           @if (cancelError()) { <p class="notice notice-error" role="alert">{{ cancelError() }}</p> }
@@ -116,10 +121,15 @@
             Đơn đang được chuẩn bị. Trạng thái giao hàng và mã vận đơn sẽ xuất
             hiện sau khi cửa hàng kích hoạt giao hàng.
           </p>
+          @if (payment()?.method === "MOMO" && payment()?.status === "PAID") {
+            <label class="tracking-refund-account">Thông tin ngân hàng nhận hoàn tiền
+              <input [value]="refundAccount()" (input)="refundAccount.set($any($event.target).value)" maxlength="300" placeholder="Ngân hàng - số tài khoản - tên chủ tài khoản" />
+            </label>
+          }
           <button
             type="button"
             class="tracking-cancel-button"
-            [disabled]="cancelling()"
+            [disabled]="cancelling() || paymentLoading()"
             (click)="cancelOrder(result)"
           >
             {{ cancelling() ? "Đang hủy…" : "Hủy đơn hàng" }}
@@ -128,9 +138,9 @@
             <p class="notice notice-error" role="alert">{{ cancelError() }}</p>
           }
         } @else if (result.status === "CANCELLATION_REQUESTED") {
-          <p class="tracking-next-step">Cửa hàng đã nhận yêu cầu hủy. Khoản thanh toán MoMo sẽ được hoàn sau khi cửa hàng xử lý.</p>
+          <p class="tracking-next-step">Cửa hàng đã nhận yêu cầu hủy. Nếu yêu cầu được duyệt, cửa hàng sẽ chuyển tiền hoàn vào tài khoản bạn đã cung cấp.</p>
         } @else if (result.status === "REFUNDED") {
-          <p class="tracking-next-step">Đơn hàng đã được hủy và MoMo xác nhận hoàn tiền thành công.</p>
+          <p class="tracking-next-step">Đơn hàng đã hủy và cửa hàng đã ghi nhận hoàn tiền thủ công.</p>
         } @else {
           <p class="tracking-next-step">Đơn hàng này đã được hủy.</p>
         }

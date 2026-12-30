@@ -305,6 +305,14 @@ export class StockService {
     return rows.map(toLegacyStockDto);
   }
 
+  async publicAvailability(): Promise<{ productId: string; available: string }[]> {
+    const rows = await this.balances.find({ order: { productId: "ASC" } });
+    return rows.map((row) => ({
+      productId: row.productId,
+      available: new Decimal(row.onHand).minus(row.reserved).toFixed(3),
+    }));
+  }
+
   async getOperationById(operationId: string): Promise<StockOperationEntity> {
     const entity = await this.operations.findOne({
       where: { id: operationId },

@@ -16,6 +16,13 @@ export class OrdersApiService {
     return this.http.post<Order>(`/api/orders/${encodeURIComponent(id)}/payment/confirm-cod`, {});
   }
 
+  refundManually(id: string, reference: string) {
+    return this.http.post<Order>(`/api/refunds/manual`, {
+      orderId: id,
+      reference,
+    });
+  }
+
   listReturns() { return this.http.get<Order[]>('/api/orders/returns'); }
   resolveReturn(
     id: string,

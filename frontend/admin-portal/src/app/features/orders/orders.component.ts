@@ -41,6 +41,9 @@ export class OrdersComponent {
   readonly savingId = signal<string | null>(null);
   readonly error = signal("");
   readonly paymentSavingId = signal("");
+  readonly cancellationSavingId = signal("");
+  readonly cancellationReferences = signal<Record<string, string>>({});
+  readonly refundFormOrderId = signal("");
   private readonly drafts = signal<Record<string, Order["status"]>>({});
 
   constructor() {
@@ -155,6 +158,40 @@ export class OrdersComponent {
       error: (error) => {
         this.error.set(apiErrorMessage(error, "Không xác nhận được khoản COD đã thu."));
         this.paymentSavingId.set("");
+      },
+    });
+  }
+
+  setCancellationReference(id: string, event: Event) {
+    this.cancellationReferences.update((current) => ({
+      ...current,
+      [id]: (event.target as HTMLInputElement).value,
+    }));
+  }
+
+  toggleRefundForm(orderId: string) {
+    this.refundFormOrderId.update((current) => current === orderId ? "" : orderId);
+    this.error.set("");
+  }
+
+  approveMomoCancellation(order: Order) {
+    if (this.cancellationSavingId() || order.status !== "CANCELLATION_REQUESTED" || order.paymentMethod !== "MOMO") return;
+    const reference = this.cancellationReferences()[order.id]?.trim();
+    if (!reference) {
+      this.error.set("Nhập mã tham chiếu chuyển khoản hoàn tiền trước khi xác nhận.");
+      return;
+    }
+    this.cancellationSavingId.set(order.id);
+    this.error.set("");
+    this.api.refundManually(order.id, reference).subscribe({
+      next: (updated) => {
+        this.orders.update((orders) => (orders ?? []).map((row) => row.id === updated.id ? { ...row, ...updated, paymentStatus: "REFUNDED" } : row));
+        this.cancellationSavingId.set("");
+        this.refundFormOrderId.set("");
+      },
+      error: (error) => {
+        this.error.set(apiErrorMessage(error, "Không ghi nhận được khoản hoàn tiền thủ công."));
+        this.cancellationSavingId.set("");
       },
     });
   }

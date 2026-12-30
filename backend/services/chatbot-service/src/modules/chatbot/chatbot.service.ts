@@ -38,7 +38,9 @@ function money(value: number): string {
 }
 
 function qty(value: number): string {
-  return new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 3 }).format(value);
+  return new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 3 }).format(
+    value,
+  );
 }
 
 function statusLabel(status: string): string {
@@ -82,7 +84,12 @@ export class ChatbotService {
     const base = { scope: actor.scope, intent } as const;
 
     if (intent === "REFUSE")
-      return { ...base, reply: CUSTOMER_REFUSAL, provider: "RULE", sources: [] };
+      return {
+        ...base,
+        reply: CUSTOMER_REFUSAL,
+        provider: "RULE",
+        sources: [],
+      };
 
     if (intent === "GREETING")
       return {
@@ -124,7 +131,9 @@ export class ChatbotService {
         message,
         text,
         { norms, products },
-        products.length ? ["knowledge-base", "catalog-service"] : ["knowledge-base"],
+        products.length
+          ? ["knowledge-base", "catalog-service"]
+          : ["knowledge-base"],
       );
     }
 
@@ -140,7 +149,9 @@ export class ChatbotService {
     const text =
       "Tôi có thể tư vấn sản phẩm, giá bán, định mức vật tư và tra cứu đơn hàng của bạn. " +
       "Một vài sản phẩm cửa hàng đang kinh doanh:\n" +
-      (products.length ? productListText(products) : "- (chưa có dữ liệu sản phẩm)") +
+      (products.length
+        ? productListText(products)
+        : "- (chưa có dữ liệu sản phẩm)") +
       "\n\nBạn cần tìm loại vật liệu nào?";
     return this.composeCustomer("FALLBACK", message, text, { products }, [
       "catalog-service",
@@ -160,7 +171,9 @@ export class ChatbotService {
         intent,
         message,
         "Bạn muốn tìm sản phẩm nào? Một vài sản phẩm đang kinh doanh:\n" +
-          (products.length ? productListText(products) : "- (chưa có dữ liệu sản phẩm)"),
+          (products.length
+            ? productListText(products)
+            : "- (chưa có dữ liệu sản phẩm)"),
         { products },
         ["catalog-service"],
       );
@@ -171,9 +184,13 @@ export class ChatbotService {
       const text =
         `Tôi tìm thấy ${matches.length} sản phẩm phù hợp với "${keyword}":\n` +
         productListText(matches.slice(0, 6));
-      return this.composeCustomer(intent, message, text, { keyword, products: matches }, [
-        "catalog-service",
-      ]);
+      return this.composeCustomer(
+        intent,
+        message,
+        text,
+        { keyword, products: matches },
+        ["catalog-service"],
+      );
     }
 
     // Cửa hàng chưa kinh doanh: ghi nhận nhu cầu và báo lịch sự.
@@ -182,9 +199,13 @@ export class ChatbotService {
       `Rất tiếc, cửa hàng hiện chưa kinh doanh "${keyword}". ` +
       "Tôi đã ghi nhận nhu cầu của bạn để cửa hàng bổ sung trong thời gian tới. " +
       "Bạn có thể cho biết thêm quy cách/chủng loại mong muốn không?";
-    return this.composeCustomer(intent, message, text, { keyword, recorded: true }, [
-      "product_demands",
-    ]);
+    return this.composeCustomer(
+      intent,
+      message,
+      text,
+      { keyword, recorded: true },
+      ["product_demands"],
+    );
   }
 
   private async composeCustomer(
@@ -210,7 +231,6 @@ export class ChatbotService {
     };
   }
 
-  // ---- Phạm vi OWNER / WAREHOUSE ----
   private async operations(
     actor: ChatActor,
     message: string,
@@ -236,7 +256,13 @@ export class ChatbotService {
               )
               .join("\n")
           : "Hiện chưa có sản phẩm nào dưới định mức tồn kho.";
-        return this.composeOperations(intent, message, text, { lowStock: low }, sources);
+        return this.composeOperations(
+          intent,
+          message,
+          text,
+          { lowStock: low },
+          sources,
+        );
       }
 
       const keyword = extractKeyword(message);
@@ -289,7 +315,13 @@ export class ChatbotService {
             )
             .join("\n")
         : "Chưa có dữ liệu bán hàng để xếp hạng sản phẩm.";
-      return this.composeOperations(intent, message, text, { top: ranked }, sources);
+      return this.composeOperations(
+        intent,
+        message,
+        text,
+        { top: ranked },
+        sources,
+      );
     }
 
     if (intent === "RESTOCK") {
@@ -312,7 +344,13 @@ export class ChatbotService {
             )
             .join("\n")
         : "Chưa có mặt hàng nào cần nhập gấp tại thời điểm này.";
-      return this.composeOperations(intent, message, text, { recommendations: list }, sources);
+      return this.composeOperations(
+        intent,
+        message,
+        text,
+        { recommendations: list },
+        sources,
+      );
     }
 
     if (intent === "REVENUE") {
@@ -330,10 +368,19 @@ export class ChatbotService {
         ? `Tổng doanh thu ghi nhận: ${money(total)} qua ${rows.length} kỳ.\n` +
           rows
             .slice(-6)
-            .map((row) => `- ${row.period}: ${money(row.revenue)} (${row.successfulCount} đơn hoàn tất)`)
+            .map(
+              (row) =>
+                `- ${row.period}: ${money(row.revenue)} (${row.successfulCount} đơn hoàn tất)`,
+            )
             .join("\n")
         : "Chưa có dữ liệu doanh thu.";
-      return this.composeOperations(intent, message, text, { total, periods: rows }, sources);
+      return this.composeOperations(
+        intent,
+        message,
+        text,
+        { total, periods: rows },
+        sources,
+      );
     }
 
     // FALLBACK: tổng quan nhanh tình hình kho.
@@ -346,7 +393,10 @@ export class ChatbotService {
         ? "Mặt hàng cần chú ý:\n" +
           low
             .slice(0, 8)
-            .map((row) => `- ${row.name}: khả dụng ${qty(row.available)} (định mức ${qty(row.minStock)})`)
+            .map(
+              (row) =>
+                `- ${row.name}: khả dụng ${qty(row.available)} (định mức ${qty(row.minStock)})`,
+            )
             .join("\n")
         : "Tồn kho đang ở mức an toàn.") +
       "\n\nBạn có thể hỏi: tồn kho sản phẩm X, danh sách hàng sắp hết, top sản phẩm bán chạy, gợi ý nhập hàng, doanh thu.";
@@ -399,7 +449,11 @@ export class ChatbotService {
       "- Hệ thống: tình trạng dịch vụ, cổng dịch vụ, nhật ký kiểm toán (audit), lỗi đăng nhập.\n" +
       "Tôi không truy cập dữ liệu kinh doanh (doanh thu, giá nhập, tồn kho, đơn hàng).";
 
-    const answer = await this.llm.generate(ADMIN_SYSTEM_PROMPT, message, capabilities);
+    const answer = await this.llm.generate(
+      ADMIN_SYSTEM_PROMPT,
+      message,
+      capabilities,
+    );
     return {
       reply: answer?.text ?? capabilities,
       scope: "ADMIN",
@@ -431,8 +485,10 @@ function productListText(products: ProductLite[]): string {
   return products
     .map((product) => {
       const parts = [`- ${product.name} (${product.id})`];
-      if (product.price > 0) parts.push(`giá ${money(product.price)}/${product.unit || "đơn vị"}`);
-      if (product.specification) parts.push(`quy cách: ${product.specification}`);
+      if (product.price > 0)
+        parts.push(`giá ${money(product.price)}/${product.unit || "đơn vị"}`);
+      if (product.specification)
+        parts.push(`quy cách: ${product.specification}`);
       if (product.brand) parts.push(`thương hiệu: ${product.brand}`);
       return parts.join(" — ");
     })
@@ -455,7 +511,10 @@ function ordersReplyText(orders: OrderLite[]): string {
   return `Bạn có ${orders.length} đơn hàng. Chi tiết gần đây:\n${lines}`;
 }
 
-function materialNormText(norms: ReturnType<typeof matchMaterialNorms>, products: ProductLite[]): string {
+function materialNormText(
+  norms: ReturnType<typeof matchMaterialNorms>,
+  products: ProductLite[],
+): string {
   const sections: string[] = [];
   if (norms.length) {
     sections.push(
@@ -467,10 +526,13 @@ function materialNormText(norms: ReturnType<typeof matchMaterialNorms>, products
   } else {
     sections.push(
       "Bạn muốn tính định mức cho hạng mục nào (bê tông, xây tường, trát, lát nền, ốp, chống thấm, sơn...)? " +
-        "Ví dụ: \"định mức 1m3 bê tông\".",
+        'Ví dụ: "định mức 1m3 bê tông".',
     );
   }
   if (products.length)
-    sections.push("Sản phẩm liên quan đang kinh doanh:\n" + productListText(products.slice(0, 5)));
+    sections.push(
+      "Sản phẩm liên quan đang kinh doanh:\n" +
+        productListText(products.slice(0, 5)),
+    );
   return sections.join("\n\n");
 }

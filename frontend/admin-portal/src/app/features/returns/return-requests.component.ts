@@ -78,8 +78,8 @@ export class ReturnRequestsComponent {
   resolve(order: Order, action: "APPROVE" | "REJECT" | "RECEIVED" | "REFUNDED") {
     if (this.savingId()) return;
     const reference = this.refundReferences()[order.id]?.trim();
-    if (action === "REFUNDED" && order.returnRefundAccount && !reference) {
-      this.error.set("Nhập mã tham chiếu chuyển khoản COD trước khi xác nhận hoàn tiền.");
+    if (action === "REFUNDED" && !reference) {
+      this.error.set("Nhập mã tham chiếu chuyển khoản hoàn tiền trước khi xác nhận.");
       return;
     }
     const items = action === "RECEIVED"

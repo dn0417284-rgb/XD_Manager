@@ -10,7 +10,7 @@
         <h3><a [routerLink]="['/product', product.id]">{{ product.name }}</a></h3>
         <p class="store-product-price">{{ product.price | currency:'VND' }} <span>/ {{ product.unit }}</span></p>
         @if (product.specification) { <p class="store-product-spec">{{ product.specification }}</p> }
-        @if (product.stock !== undefined) { <p class="store-product-stock"><span aria-hidden="true"></span>Tồn kho tham khảo: {{ product.stock.toLocaleString('vi-VN') }} {{ product.unit }}</p> }
+        @if (product.stock !== undefined) { <p class="store-product-stock"><span aria-hidden="true"></span>Còn {{ product.stock.toLocaleString('vi-VN') }} {{ product.unit }} trong kho</p> }
         <div class="store-product-quantity">
           <label [for]="'quantity-' + product.id">Số lượng ({{ product.unit }})</label>
           <div class="quantity-control">

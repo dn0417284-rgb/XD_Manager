@@ -12,6 +12,10 @@ export class StorefrontApiService {
     return this.http.get<Product[]>("/api/products");
   }
 
+  inventoryAvailability() {
+    return this.http.get<{ productId: string; available: string }[]>("/api/public/inventory/availability");
+  }
+
   product(id: string) {
     return this.http.get<Product>("/api/products/" + encodeURIComponent(id));
   }
@@ -68,8 +72,8 @@ export class StorefrontApiService {
     return this.http.get<{ limit: number; used: number; remaining: number }>('/api/orders/cod-quota');
   }
 
-  cancelOrder(id: string) {
-    return this.http.post<Order>(`/api/orders/${encodeURIComponent(id)}/cancel`, {});
+  cancelOrder(id: string, refundAccount?: string) {
+    return this.http.post<Order>(`/api/orders/${encodeURIComponent(id)}/cancel`, { refundAccount });
   }
 
   requestReturn(id: string, reason: string, refundAccount?: string) {

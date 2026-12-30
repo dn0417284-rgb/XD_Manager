@@ -5,9 +5,6 @@
       <h1>Yêu cầu trả hàng</h1>
       <p>Duyệt hàng trả, xác nhận nhập kho và hoàn tiền cho khách.</p>
     </div>
-    <button class="admin-refresh-button" type="button" (click)="load()" [disabled]="loading()">
-      {{ loading() ? "Đang tải…" : "Làm mới" }}
-    </button>
   </header>
 
   @if (error()) {
@@ -15,25 +12,40 @@
   }
 
   @if (loading()) {
-    <section class="admin-data-card"><div class="admin-resource-skeleton"><i></i><i></i><i></i></div></section>
+    <section class="admin-data-card">
+      <div class="admin-resource-skeleton"><i></i><i></i><i></i></div>
+    </section>
   } @else {
     <section class="admin-data-card return-requests-card">
       <div class="admin-data-card-heading">
-        <div><strong>Danh sách yêu cầu</strong><small>{{ rows().length }} yêu cầu</small></div>
-        <span class="admin-record-indicator"><i></i>OWNER · WAREHOUSE</span>
+        <div>
+          <strong>Danh sách yêu cầu</strong
+          ><small>{{ rows().length }} yêu cầu</small>
+        </div>
       </div>
       @for (order of rows(); track order.id) {
         <article class="return-request-row">
           <div class="return-request-info">
             <div class="return-request-title">
               <strong>Đơn {{ shortId(order.id) }}</strong>
-              <span class="return-status-chip" [class]="'return-status-chip status-' + order.returnStatus">{{ statusLabel(order.returnStatus) }}</span>
+              <span
+                class="return-status-chip"
+                [class]="'return-status-chip status-' + order.returnStatus"
+                >{{ statusLabel(order.returnStatus) }}</span
+              >
             </div>
             <p>{{ order.returnReason || "Không có ghi chú" }}</p>
             <div class="return-request-meta">
               <span>{{ order.total | currency: "VND" }}</span>
-              @if (order.returnRequestedAt) { <span>Gửi {{ order.returnRequestedAt | date: "dd/MM/yyyy HH:mm" }}</span> }
-              @if (order.returnRefundAccount) { <span>Tài khoản nhận COD: {{ order.returnRefundAccount }}</span> }
+              @if (order.returnRequestedAt) {
+                <span
+                  >Gửi
+                  {{ order.returnRequestedAt | date: "dd/MM/yyyy HH:mm" }}</span
+                >
+              }
+              @if (order.returnRefundAccount) {
+                <span>Tài khoản nhận hoàn: {{ order.returnRefundAccount }}</span>
+              }
             </div>
             @if (order.returnStatus === "APPROVED") {
               <div class="return-condition-picker">
@@ -41,10 +53,15 @@
                 @for (item of order.items; track item.productId) {
                   <label class="return-condition-row">
                     <span>{{ item.name }} · SL {{ item.quantity }}</span>
-                    <select [value]="conditionFor(order, item.productId)" (change)="setCondition(order, item.productId, $event)">
+                    <select
+                      [value]="conditionFor(order, item.productId)"
+                      (change)="setCondition(order, item.productId, $event)"
+                    >
                       <option value="GOOD">Nguyên vẹn · nhập lại kho</option>
                       <option value="DAMAGED">Hư hỏng · không nhập bán</option>
-                      <option value="OBSOLETE">Lỗi thời · không nhập bán</option>
+                      <option value="OBSOLETE">
+                        Lỗi thời · không nhập bán
+                      </option>
                     </select>
                   </label>
                 }
@@ -53,15 +70,50 @@
           </div>
           <div class="return-request-actions">
             @if (order.returnStatus === "REQUESTED") {
-              <button class="button-primary" type="button" [disabled]="savingId() === order.id" (click)="resolve(order, 'APPROVE')">Duyệt yêu cầu</button>
-              <button class="button-secondary" type="button" [disabled]="savingId() === order.id" (click)="resolve(order, 'REJECT')">Từ chối</button>
+              <button
+                class="button-primary"
+                type="button"
+                [disabled]="savingId() === order.id"
+                (click)="resolve(order, 'APPROVE')"
+              >
+                Duyệt yêu cầu
+              </button>
+              <button
+                class="button-secondary"
+                type="button"
+                [disabled]="savingId() === order.id"
+                (click)="resolve(order, 'REJECT')"
+              >
+                Từ chối
+              </button>
             } @else if (order.returnStatus === "APPROVED") {
-              <button class="button-primary" type="button" [disabled]="savingId() === order.id" (click)="resolve(order, 'RECEIVED')">Đã nhận hàng hoàn · nhập kho</button>
+              <button
+                class="button-primary"
+                type="button"
+                [disabled]="savingId() === order.id"
+                (click)="resolve(order, 'RECEIVED')"
+              >
+                Đã nhận hàng hoàn · nhập kho
+              </button>
             } @else if (order.returnStatus === "RECEIVED") {
-              @if (order.returnRefundAccount) {
-                <input [value]="refundReferences()[order.id] || ''" (input)="setRefundReference(order.id, $event)" placeholder="Mã tham chiếu chuyển khoản COD" aria-label="Mã tham chiếu chuyển khoản COD" />
-              }
-              <button class="button-primary" type="button" [disabled]="savingId() === order.id" (click)="resolve(order, 'REFUNDED')">{{ savingId() === order.id ? "Đang cập nhật…" : "Xác nhận đã hoàn tiền" }}</button>
+              <input
+                [value]="refundReferences()[order.id] || ''"
+                (input)="setRefundReference(order.id, $event)"
+                [placeholder]="order.paymentMethod === 'MOMO' ? 'Mã tham chiếu chuyển khoản MoMo' : 'Mã tham chiếu chuyển khoản COD'"
+                aria-label="Mã tham chiếu chuyển khoản hoàn tiền"
+              />
+              <button
+                class="button-primary"
+                type="button"
+                [disabled]="savingId() === order.id"
+                (click)="resolve(order, 'REFUNDED')"
+              >
+                {{
+                  savingId() === order.id
+                    ? "Đang cập nhật…"
+                    : "Xác nhận đã hoàn tiền"
+                }}
+              </button>
             }
           </div>
         </article>

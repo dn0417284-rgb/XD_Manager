@@ -1,7 +1,12 @@
 import { Body, Controller, Post, UseGuards, UsePipes, ValidationPipe } from '@nestjs/common';
+import { IsNotEmpty, IsString, IsUUID, MaxLength } from 'class-validator';
 import { SalesAccessGuard, SalesRoles } from '../../auth/sales-access.guard';
 import { OrdersService } from './orders.service';
-import { MomoRefundRequestDto } from './momo-refund.dto';
+
+class ManualRefundRequestDto {
+  @IsUUID() orderId!: string;
+  @IsString() @IsNotEmpty() @MaxLength(100) reference!: string;
+}
 
 @Controller('refunds')
 @UseGuards(SalesAccessGuard)
@@ -10,8 +15,8 @@ import { MomoRefundRequestDto } from './momo-refund.dto';
 export class RefundsController {
   constructor(private readonly orders: OrdersService) {}
 
-  @Post('momo')
-  refundMomo(@Body() dto: MomoRefundRequestDto) {
-    return this.orders.refundMomo(dto);
+  @Post('manual')
+  refundManually(@Body() dto: ManualRefundRequestDto) {
+    return this.orders.refundManually(dto);
   }
 }

@@ -104,7 +104,7 @@
             } @else if (row.order.status === "CANCELLATION_REQUESTED") {
               <div class="cancelled-note">
                 <span aria-hidden="true">◷</span> Cửa hàng đã nhận yêu cầu hủy.
-                Khoản MoMo sẽ được hoàn sau khi cửa hàng xử lý.
+                Nếu được duyệt, cửa hàng sẽ chuyển tiền hoàn vào tài khoản bạn đã cung cấp.
               </div>
             } @else if (row.order.status === "REFUNDED") {
               <div class="refunded-note">
@@ -206,15 +206,14 @@
                       (input)="returnReason.set($any($event.target).value)"
                     ></textarea>
                   </label>
-                  @if (row.payment?.method === "COD") {
-                    <label
-                      >Tài khoản nhận hoàn tiền<input
-                        maxlength="300"
-                        [value]="returnAccount()"
-                        (input)="returnAccount.set($any($event.target).value)"
-                        placeholder="Ngân hàng - số tài khoản - chủ tài khoản"
-                    /></label>
-                  }
+                  <label
+                    >Thông tin ngân hàng nhận hoàn tiền<input
+                      maxlength="300"
+                      [value]="returnAccount()"
+                      (input)="returnAccount.set($any($event.target).value)"
+                      placeholder="Ngân hàng - số tài khoản - tên chủ tài khoản"
+                      required
+                  /></label>
                   <button
                     type="button"
                     [disabled]="returnBusy()"

@@ -15,11 +15,14 @@ export class TrackingComponent {
   readonly initialCode = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
   readonly order = signal<Order | null>(null);
   readonly shipment = signal<Shipment | null>(null);
+  readonly payment = signal<{ status: 'PENDING' | 'PAID' | 'EXPIRED' | 'CANCELLED' | 'REFUNDED'; method: 'MOMO' | 'COD' } | null>(null);
   readonly error = signal('');
   readonly shipmentError = signal('');
   readonly cancelError = signal('');
   readonly busy = signal(false);
   readonly cancelling = signal(false);
+  readonly paymentLoading = signal(false);
+  readonly refundAccount = signal('');
   readonly copied = signal(false);
 
   constructor() {
@@ -46,6 +49,8 @@ export class TrackingComponent {
     if (this.busy() || !code.trim()) return;
     this.order.set(null);
     this.shipment.set(null);
+    this.payment.set(null);
+    this.refundAccount.set('');
     this.shipmentError.set('');
     this.error.set('');
     this.busy.set(true);
@@ -64,6 +69,11 @@ export class TrackingComponent {
   private loadShipment(order: Order) {
     this.order.set(order);
     this.cancelError.set('');
+    this.paymentLoading.set(true);
+    this.api.payment(order.id).subscribe({
+      next: payment => { this.payment.set(payment); this.paymentLoading.set(false); },
+      error: () => { this.payment.set(null); this.paymentLoading.set(false); },
+    });
     if (order.status === 'PREPARING' || order.status === 'CANCELLED' || order.status === 'CANCELLATION_REQUESTED' || order.status === 'REFUNDED' || order.status === 'RETURNED') {
       this.busy.set(false);
       return;
@@ -77,9 +87,14 @@ export class TrackingComponent {
 
   cancelOrder(order: Order) {
     if (this.cancelling() || (order.status !== 'PREPARING' && !(order.status === 'SHIPPING' && this.shipment()?.status === 'READY_TO_PICK'))) return;
+    const refundAccount = this.refundAccount().trim();
+    if (this.payment()?.method === 'MOMO' && this.payment()?.status === 'PAID' && !refundAccount) {
+      this.cancelError.set('Vui lòng nhập ngân hàng, số tài khoản và tên chủ tài khoản để nhận tiền hoàn.');
+      return;
+    }
     this.cancelling.set(true);
     this.cancelError.set('');
-    this.api.cancelOrder(order.id).subscribe({
+    this.api.cancelOrder(order.id, refundAccount || undefined).subscribe({
       next: updated => {
         this.order.set(updated);
         this.shipment.set(null);

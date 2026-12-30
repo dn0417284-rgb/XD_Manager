@@ -38,7 +38,7 @@ export class ShipmentsController {
   updateStatus(@Param('id') id: string, @Body() body: unknown, @Req() request: ShipmentRequest) {
     if (!/^[0-9a-f-]{36}$/i.test(id)) throw new BadRequestException('Mã vận chuyển không hợp lệ.');
     const identity = request.shipmentIdentity!;
-    requireShipmentRole(identity, 'OWNER', 'WAREHOUSE');
+    requireShipmentRole(identity, 'OWNER');
     return this.service.updateStatus(id, parseUpdateShipmentStatus(body), identity.userId);
   }
 }

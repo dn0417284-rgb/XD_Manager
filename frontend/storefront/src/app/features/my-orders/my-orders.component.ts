@@ -117,8 +117,8 @@ export class MyOrdersComponent {
 
   submitReturn(row: CustomerOrderRow) {
     if (this.returnBusy() || !this.returnReason().trim()) return;
-    if (row.payment?.method === 'COD' && !this.returnAccount().trim()) {
-      this.error.set('Cần thông tin tài khoản ngân hàng để nhận hoàn tiền COD.');
+    if (!this.returnAccount().trim()) {
+      this.error.set('Cần thông tin ngân hàng, số tài khoản và tên chủ tài khoản để nhận tiền hoàn.');
       return;
     }
     this.returnBusy.set(true);

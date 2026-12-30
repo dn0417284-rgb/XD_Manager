@@ -1,7 +1,10 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { signGatewayIdentity } from "../../../../../shared/gateway-assertion";
 import { internalAuthHeaders } from "../../../../../shared/internal-auth";
-import { serviceFetch, serviceOrigin } from "../../../../../shared/service-http";
+import {
+  serviceFetch,
+  serviceOrigin,
+} from "../../../../../shared/service-http";
 import type { BalanceLite, OrderLite, ProductLite } from "./chatbot.types";
 
 type Row = Record<string, unknown>;
@@ -20,7 +23,6 @@ function asString(value: unknown, fallback = ""): string {
 export class ChatbotTools {
   private readonly logger = new Logger(ChatbotTools.name);
 
-  // Danh tính đọc nội bộ: chatbot là dịch vụ tin cậy, dùng vai trò OWNER để đọc catalog/inventory/reporting.
   private internalHeaders(): Record<string, string> {
     return {
       "content-type": "application/json",
@@ -64,7 +66,9 @@ export class ChatbotTools {
 
   // Danh sách sản phẩm đang kinh doanh (kèm thông số, giá bán).
   async listProducts(): Promise<ProductLite[]> {
-    return this.rows(await this.getJson("/products", "catalog", 3002)).map(toProduct);
+    return this.rows(await this.getJson("/products", "catalog", 3002)).map(
+      toProduct,
+    );
   }
 
   // Tìm sản phẩm theo từ khóa (dùng API gợi ý sẵn có của catalog).
@@ -98,7 +102,12 @@ export class ChatbotTools {
 
   // Top sản phẩm bán chạy (tổng hợp từ reporting).
   async topProducts(): Promise<Row[]> {
-    const payload = await this.getJson("/sales-reports/products", "reporting", 3007, 15_000);
+    const payload = await this.getJson(
+      "/sales-reports/products",
+      "reporting",
+      3007,
+      15_000,
+    );
     return this.rows(payload);
   }
 
@@ -170,7 +179,11 @@ export class ChatbotTools {
       if (userId) headers["x-authenticated-user-id"] = userId;
       await serviceFetch(
         new URL("/product-demands", serviceOrigin("catalog", 3002)),
-        { method: "POST", headers, body: JSON.stringify({ keyword: trimmed.slice(0, 255) }) },
+        {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ keyword: trimmed.slice(0, 255) }),
+        },
         5000,
       );
     } catch (error) {
@@ -187,7 +200,8 @@ function toProduct(row: Row): ProductLite {
     unit: asString(row.unit),
     price: asNumber(row.price),
     brand: typeof row.brand === "string" ? row.brand : null,
-    specification: typeof row.specification === "string" ? row.specification : null,
+    specification:
+      typeof row.specification === "string" ? row.specification : null,
     category: category
       ? { id: asString(category.id), name: asString(category.name) }
       : null,

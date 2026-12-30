@@ -3,18 +3,7 @@
     <div>
       <span class="eyebrow">THEO DÕI ĐƠN HÀNG</span>
       <h1>Vận chuyển nội bộ</h1>
-      <p>
-        Vận đơn được tạo khi OWNER chuyển đơn từ đang chuẩn bị sang đang giao.
-      </p>
     </div>
-    <button
-      class="refresh-button"
-      type="button"
-      (click)="load()"
-      [disabled]="loading()"
-    >
-      {{ loading() ? "Đang tải…" : "Làm mới" }}
-    </button>
   </header>
 
   @if (error()) {
@@ -50,7 +39,9 @@
             <div>
               <span>Phương thức</span
               ><strong>{{
-                shipment.paymentMethod === "COD" ? "Thanh toán khi nhận hàng (COD)" : "MoMo"
+                shipment.paymentMethod === "COD"
+                  ? "Thanh toán khi nhận hàng (COD)"
+                  : "MoMo"
               }}</strong>
             </div>
             <div>
@@ -83,15 +74,17 @@
                   [value]="note(shipment)"
                   maxlength="500"
                   (input)="setNote(shipment.id, $event)"
-                  placeholder="Ghi chú cập nhật (không bắt buộc)" /></label
-              >@if (draft(shipment) === 'DELIVERY_FAILED') {
+                  placeholder="Ghi chú cập nhật (không bắt buộc)"
+              /></label>
+              @if (draft(shipment) === "DELIVERY_FAILED") {
                 <label
                   >Lý do giao thất bại<input
                     [value]="failureReason(shipment)"
                     maxlength="500"
                     required
                     (input)="setFailureReason(shipment.id, $event)"
-                    placeholder="Nhập lý do giao thất bại" />
+                    placeholder="Nhập lý do giao thất bại"
+                  />
                 </label>
               }
               <button
@@ -118,4 +111,3 @@
     </div>
   }
 </section>
-

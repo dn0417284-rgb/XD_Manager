@@ -3,6 +3,9 @@
 .sales-report-heading { align-items: flex-end; margin-bottom: 1.25rem; }
 .sales-report-heading p { max-width: 42rem; }
 .report-filter { display: flex; flex-wrap: wrap; align-items: end; gap: .85rem; margin-bottom: 1rem; padding: 1rem; }
+.report-presets { display: flex; flex-wrap: wrap; gap: .4rem; margin-right: auto; }
+.report-presets button { min-height: 2.5rem; border: 1px solid #d9e2de; border-radius: .6rem; background: #fff; padding: 0 .7rem; color: #355b51; font: inherit; font-size: .75rem; font-weight: 650; cursor: pointer; }
+.report-presets button:hover { border-color: #9bbcae; background: #f2f8f4; }
 .report-filter label { display: grid; gap: .35rem; color: #56666a; font-size: .76rem; font-weight: 650; }
 .report-filter input { min-height: 2.65rem; border: 1px solid #d9e2de; border-radius: .65rem; background: #fff; padding: 0 .7rem; color: #253d43; font: inherit; }
 .report-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .85rem; margin-bottom: 1rem; }
@@ -28,6 +31,18 @@
 .report-breakdown > div { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem .65rem; border-radius: .55rem; background: #f7f9f8; font-size: .78rem; }
 .report-breakdown span { color: #647477; }
 .report-breakdown strong { color: #294b4d; text-align: right; font-variant-numeric: tabular-nums; }
+.report-chart-layout { display: grid; grid-template-columns: minmax(9rem, .8fr) minmax(0, 1.2fr); align-items: center; gap: .6rem; padding: .65rem; }
+.report-chart-layout .report-breakdown { padding: .2rem; }
+.report-donut { display: grid; width: min(13rem, 100%); aspect-ratio: 1; place-items: center; margin: auto; border-radius: 50%; position: relative; }
+.report-donut::before { position: absolute; inset: 20%; border-radius: 50%; background: white; content: ''; }
+.report-donut > span { z-index: 1; display: grid; color: #294b4d; font-size: 1.4rem; font-weight: 750; text-align: center; }
+.report-donut small { color: #778486; font-size: .7rem; font-weight: 500; }
+.report-line-chart { padding: 1rem 1.2rem .75rem; }
+.report-line-chart svg { display: block; width: 100%; height: 13rem; overflow: visible; }
+.report-line-chart line { stroke: #e5ece8; stroke-width: .7; }
+.report-line-chart polyline { fill: none; stroke: #438568; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.report-line-chart circle { fill: #438568; stroke: white; stroke-width: .8; }
+.report-chart-labels { display: flex; justify-content: space-between; color: #7a8788; font-size: .68rem; }
 .report-stock-summary { display: flex; gap: .65rem; padding: .8rem 1rem; }
 .report-stock-summary > div { display: grid; gap: .22rem; min-width: 7.5rem; padding: .65rem .75rem; border-radius: .65rem; background: #f6f9f7; }
 .report-stock-summary span { color: #778486; font-size: .7rem; }
@@ -42,4 +57,4 @@
 .report-warning { margin: 0 0 1rem; border: 1px solid #ead8ae; border-radius: .75rem; background: #fff9eb; padding: .8rem 1rem; color: #71551a; font-size: .82rem; }
 @keyframes report-shimmer { to { background-position-x: -220%; } }
 @media (max-width: 900px) { .report-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .report-grid { grid-template-columns: 1fr; } }
-@media (max-width: 600px) { .sales-report-heading { align-items: flex-start; flex-direction: column; } .report-kpis { grid-template-columns: 1fr 1fr; gap: .55rem; } .report-kpi { padding: .8rem; } .report-kpi strong { font-size: 1.12rem; } .report-filter { align-items: stretch; flex-direction: column; } .report-filter input, .report-filter button { width: 100%; } }
+@media (max-width: 600px) { .sales-report-heading { align-items: flex-start; flex-direction: column; } .report-kpis { grid-template-columns: 1fr 1fr; gap: .55rem; } .report-kpi { padding: .8rem; } .report-kpi strong { font-size: 1.12rem; } .report-filter { align-items: stretch; flex-direction: column; } .report-filter input, .report-filter button { width: 100%; } .report-presets { display: grid; grid-template-columns: repeat(2, 1fr); width: 100%; } .report-chart-layout { grid-template-columns: 1fr; } .report-donut { width: 10rem; } }

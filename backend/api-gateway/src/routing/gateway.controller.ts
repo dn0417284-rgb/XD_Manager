@@ -28,6 +28,12 @@ interface RouteDefinition extends AuthRoutePolicy {
 const routes: RouteDefinition[] = [
   {
     method: "GET",
+    path: /^\/public\/inventory\/availability$/,
+    service: "inventory",
+    port: 3003,
+  },
+  {
+    method: "GET",
     path: /^\/(?:v1\/)?roles$/,
     service: "identity",
     port: 3001,
@@ -558,7 +564,7 @@ const routes: RouteDefinition[] = [
     service: "reporting",
     port: 3007,
     authenticated: true,
-    roles: ["OWNER"],
+    roles: ["ADMIN", "OWNER"],
   },
   {
     method: "GET",
@@ -602,7 +608,7 @@ const routes: RouteDefinition[] = [
   },
   {
     method: "POST",
-    path: /^\/refunds\/momo$/,
+    path: /^\/refunds\/(momo|manual)$/,
     service: "sales",
     port: 3004,
     authenticated: true,
@@ -736,6 +742,14 @@ export class GatewayController {
         gatewayPath,
       ) &&
       request.headers["content-type"]?.startsWith("multipart/form-data");
+    const upstreamTimeoutMs =
+      route.service === "sales" &&
+      request.method === "POST" &&
+      (gatewayPath === "/refunds/momo" || gatewayPath === "/refunds/manual")
+        ? 45_000
+        : isMultipart
+          ? 60_000
+          : 5000;
     const upstream = await serviceFetch(
       target,
       {
@@ -748,7 +762,7 @@ export class GatewayController {
             : undefined,
         ...(isMultipart ? ({ duplex: "half" } as RequestInit) : {}),
       },
-      isMultipart ? 60_000 : 5000,
+      upstreamTimeoutMs,
     );
 
     const contentType = upstream.headers.get("content-type");

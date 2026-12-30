@@ -68,6 +68,11 @@ export class PaymentsController {
     if (req.actor.role !== "INTERNAL") throw new ForbiddenException();
     return PaymentResponseDto.from(await this.service.refundCodForOrder(orderId, dto.reference, req.actor));
   }
+  @Post("internal/v1/by-order/:orderId/refund-manual")
+  async refundManuallyForOrder(@Param("orderId") orderId: string, @Body() dto: RefundCodDto, @Req() req: PaymentRequest) {
+    if (req.actor.role !== "INTERNAL") throw new ForbiddenException();
+    return PaymentResponseDto.from(await this.service.refundCodForOrder(orderId, dto.reference, req.actor));
+  }
   @Post("internal/v1/by-order/:orderId/attempts")
   async createAttempt(
     @Param("orderId") orderId: string,

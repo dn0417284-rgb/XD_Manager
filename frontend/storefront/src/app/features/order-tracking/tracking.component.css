@@ -274,6 +274,8 @@
 .tracking-code-panel span { color: #71847a; font-size: .65rem; font-weight: 800; letter-spacing: .1em; }
 .tracking-code-panel strong { color: #315b40; font-size: .9rem; overflow-wrap: anywhere; }
 .tracking-cancel-button { border: 1px solid #e7b9ae; border-radius: .7rem; background: #fff7f5; color: #963f31; padding: .65rem .9rem; font-weight: 700; cursor: pointer; }
+.tracking-refund-account { display: grid; max-width: 32rem; gap: .4rem; margin: .8rem 0; color: #42534a; font-size: .78rem; font-weight: 700; }
+.tracking-refund-account input { box-sizing: border-box; width: 100%; min-height: 2.6rem; border: 1px solid #cedbd1; border-radius: .55rem; background: #fff; padding: .65rem; color: #30464a; font: inherit; font-weight: 450; }
 .tracking-cancel-button:hover:not(:disabled) { border-color: #cf8b7d; background: #fff0ed; }
 .tracking-cancel-button:disabled { cursor: wait; opacity: .65; }
 .tracking-refresh-button { margin: 0 0 .9rem .55rem; border: 1px solid #cad7d0; border-radius: .7rem; background: #fff; color: #365b49; padding: .65rem .9rem; font-weight: 700; cursor: pointer; }

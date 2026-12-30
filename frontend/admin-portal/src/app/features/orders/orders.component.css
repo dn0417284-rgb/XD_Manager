@@ -22,3 +22,13 @@
 .confirm-cod-button:hover:not(:disabled) { background: #854323; }
 .confirm-cod-button:disabled { background: #aab4b1; cursor: wait; }
 .cod-paid-label { display: inline-block; border-radius: 999px; background: #e9f5ed; padding: .35rem .65rem; color: #326848; font-size: .72rem; font-weight: 750; }
+.refund-open-button { min-height: 2.2rem; border: 1px solid #d8e1dd; border-radius: .6rem; background: #fff; padding: .4rem .7rem; color: #405854; font-size: .74rem; font-weight: 700; cursor: pointer; }
+.refund-open-button:hover { border-color: #a6532d; color: #914724; }
+.refund-detail-row td { padding: 0 !important; background: #f7f9f7; }
+.refund-detail-panel { display: flex; align-items: end; flex-wrap: wrap; gap: .9rem 1.2rem; border-top: 1px solid #e4ebe6; padding: 1rem 1.25rem; }
+.refund-detail-copy { display: grid; flex: 1 1 14rem; gap: .25rem; }
+.refund-detail-copy strong { color: #294349; font-size: .82rem; }
+.refund-detail-copy span { color: #66766c; font-size: .72rem; line-height: 1.45; }
+.refund-reference-field { display: grid; flex: 1 1 18rem; gap: .35rem; color: #405854; font-size: .72rem; font-weight: 700; }
+.refund-reference-field input { box-sizing: border-box; width: 100%; min-height: 2.4rem; border: 1px solid #d9e1de; border-radius: .55rem; background: #fff; padding: .45rem .65rem; color: #30464a; font-size: .78rem; }
+.refund-reference-field input:focus { border-color: #a6532d; outline: 3px solid rgb(166 83 45 / 13%); }

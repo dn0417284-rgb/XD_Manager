@@ -117,12 +117,12 @@ export class PaymentsService {
     return this.db.write(async (m) => {
       const payment = await this.repo.byOrder(m, orderId);
       if (!payment) throw new NotFoundException("Payment not found for order.");
-      if (payment.method !== "COD") throw new ConflictException("Only COD payments can use manual transfer refund confirmation.");
+      if (payment.method !== "COD" && payment.method !== "MOMO") throw new ConflictException("Payment method does not support manual transfer refund confirmation.");
       if (payment.status === "REFUNDED") return payment;
-      if (payment.status !== "PAID") throw new ConflictException("COD must be collected before it can be refunded.");
+      if (payment.status !== "PAID") throw new ConflictException("Payment must be collected before it can be refunded.");
       payment.status = "REFUNDED";
       await this.repo.save(m, payment);
-      await this.journal.record(m, "payment.refunded", payment.id, { orderId, method: "COD", reference }, actor);
+      await this.journal.record(m, "payment.refunded", payment.id, { orderId, method: payment.method, reference, channel: "manual-bank-transfer" }, actor);
       return payment;
     });
   }
