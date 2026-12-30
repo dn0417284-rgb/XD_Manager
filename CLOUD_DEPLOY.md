@@ -18,7 +18,7 @@ Lưu URI dạng `mysql://avnadmin:password@host:port/defaultdb?ssl-mode=REQUIRED
 
 Tạo Blueprint từ `render.yaml` ở gốc repo, chọn nhánh trên và điền `AIVEN_MYSQL_URI`. Cấu hình dùng gói Standard trả phí, chạy migration trước deploy và sinh ba secret dùng chung. Khi chạy thủ công cần đặt `ACCESS_TOKEN_SECRET`, `INTERNAL_SHARED_SECRET`, `GATEWAY_ASSERTION_SECRET` riêng biệt, mỗi giá trị ngẫu nhiên ít nhất 32 byte.
 
-Sau build và migration, `npm run start:prod` mở gateway tại `0.0.0.0:$PORT` (mặc định 10000). Mười service dùng loopback 3001–3010, chatbot dùng 3011. Kiểm tra `/health` và `/api/products` trên URL Render. Gateway và các service chạy chung một tiến trình Node. `DB_POOL_SIZE` mặc định bằng 2 cho mỗi service dùng DB khi chạy production.
+Sau build và migration, `npm run start:prod` mở gateway tại `0.0.0.0:$PORT` (mặc định 10000). Mười service dùng loopback 3001–3010, chatbot dùng 3011. Kiểm tra `/health` và `/api/products` trên URL Render. Gateway và các service chạy chung một tiến trình Node. Nếu thiếu `GATEWAY_ASSERTION_SECRET` hợp lệ, launcher tạo khóa ngẫu nhiên riêng cho tiến trình này và ghi cảnh báo. Khi chạy các service riêng, cần cấu hình cùng khóa cho chúng. `DB_POOL_SIZE` mặc định bằng 2 cho mỗi service dùng DB khi chạy production.
 
 - Đặt đồng thời `BOOTSTRAP_ADMIN_EMAIL` và `BOOTSTRAP_ADMIN_PASSWORD` nếu cần tạo quản trị viên.
 - Cấu hình `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` cho OTP. Nếu dùng Google, đặt `GOOGLE_CLIENT_ID` khớp frontend và đăng ký các origin Vercel.

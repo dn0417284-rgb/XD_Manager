@@ -1,8 +1,16 @@
 const path = require('node:path');
+const { randomBytes } = require('node:crypto');
 const { ports, databaseUrl } = require('./cloud-config.cjs');
 
 const gatewayPort = Number(process.env.PORT) || 10000;
 const internal = { ...ports, chatbot: 3011 };
+// All assertion issuers and verifiers share this process and loopback network.
+// Session JWTs still require their own persistent ACCESS_TOKEN_SECRET.
+const assertionKey = process.env.GATEWAY_ASSERTION_SECRET;
+if (!assertionKey || assertionKey.startsWith('CHANGE_ME') || Buffer.byteLength(assertionKey) < 32) {
+  process.env.GATEWAY_ASSERTION_SECRET = randomBytes(32).toString('base64url');
+  console.warn('GATEWAY_ASSERTION_SECRET missing or invalid. Using a per-process key for loopback assertions.');
+}
 if (!Number.isInteger(gatewayPort) || gatewayPort < 1 || gatewayPort > 65535 ||
     Object.values(internal).includes(gatewayPort)) throw new Error('Invalid or conflicting gateway PORT');
 
