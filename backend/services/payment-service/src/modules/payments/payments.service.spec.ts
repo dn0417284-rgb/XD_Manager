@@ -58,6 +58,31 @@ function sandbox(t: TestContext, proxy = "") {
   return new MomoAdapter();
 }
 
+test("MoMo supports HTTP(S) proxies on any host and ignores malformed or unsupported URLs", async t => {
+  sandbox(t);
+  const warnings = t.mock.method(console, "warn", () => {});
+  const errors = t.mock.method(console, "error", () => {});
+  const destinations: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    destinations.push(url);
+    throw new TypeError("offline");
+  });
+  const direct = "https://test-payment.momo.vn/v2/gateway/api/query";
+  for (const proxy of ["https://demo.trycloudflare.com", "https://demo.ngrok-free.dev/pay?mode=test", "http://127.0.0.1:8080/relay"]) {
+    process.env.MOMO_PROXY_URL = proxy;
+    await assert.rejects(new MomoAdapter().query("attempt", "request"));
+    assert.equal(destinations.at(-1), proxy);
+    assert.equal(errors.mock.calls.at(-1)?.arguments[1].via, "proxy");
+  }
+  for (const invalid of ["ftp://example.com", "https://", "http://bad host", "https:example.com"]) {
+    process.env.MOMO_PROXY_URL = invalid;
+    await assert.rejects(new MomoAdapter().query("attempt", "request"));
+    assert.equal(destinations.at(-1), direct);
+    assert.equal(errors.mock.calls.at(-1)?.arguments[1].via, "direct");
+  }
+  assert.equal(warnings.mock.callCount(), 4);
+});
+
 test("Apps Script relays signed create/query, keeps refunds direct and falls back only on create", async t => {
   const proxy = "https://script.google.com/macros/s/test-deployment/exec";
   const momo = sandbox(t, proxy);

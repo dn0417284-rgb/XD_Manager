@@ -20,10 +20,10 @@ export class MomoAdapter {
     if (this.mode === "momo-sandbox") {
       const proxy = process.env.MOMO_PROXY_URL?.trim().replace(/^"([^"]+)"$|^'([^']+)'$/, "$1$2");
       if (proxy) {
-        if (/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(proxy)) {
+        if (/^https?:\/\/[^/\s]/i.test(proxy) && URL.canParse(proxy)) {
           this.proxyUrl = proxy;
         } else {
-          console.warn("Invalid MOMO_PROXY_URL, using MoMo Sandbox directly. Expected Google Apps Script /exec URL.");
+          console.warn("Invalid MOMO_PROXY_URL, using MoMo Sandbox directly. Expected an HTTP or HTTPS URL.");
         }
       }
       for (const key of [
@@ -187,7 +187,7 @@ export class MomoAdapter {
     const logFailure = (error: unknown) => {
       const cause = error instanceof Error ? error.cause as NodeJS.ErrnoException | undefined : undefined;
       console.error("MoMo sandbox request failed", {
-        path, via: proxy ? "apps-script" : "direct", orderId: payload.orderId, requestId: payload.requestId,
+        path, via: proxy ? "proxy" : "direct", orderId: payload.orderId, requestId: payload.requestId,
         status, resultCode: data.resultCode,
         message: typeof data.message === "string" ? data.message.slice(0, 500) : undefined,
         elapsedMs: Date.now() - started,
