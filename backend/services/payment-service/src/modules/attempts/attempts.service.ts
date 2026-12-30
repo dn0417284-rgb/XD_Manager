@@ -157,7 +157,7 @@ export class AttemptsService {
   }
   sandboxResult(id: string, dto: SandboxResultDto, actor: Actor) {
     requireRole(actor, "CUSTOMER");
-    if (this.momo.mode !== "momo-sandbox") throw new ForbiddenException();
+    if (this.momo.mode !== "momo-sandbox" && this.momo.mode !== "mock") throw new ForbiddenException();
     return this.result(id, {
       orderId: id, salesOrderId: dto.orderId, requestId: dto.requestId,
       amount: dto.amount, resultCode: dto.resultCode, transId: `SANDBOX:${id}`,

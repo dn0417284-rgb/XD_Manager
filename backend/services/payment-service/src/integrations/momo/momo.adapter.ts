@@ -50,7 +50,10 @@ export class MomoAdapter {
     amount: number,
     salesOrderId: string,
   ) {
-    if (this.mode === "mock") return { payUrl: undefined, simulated: true };
+    if (this.mode === "mock") {
+      const params = new URLSearchParams({ orderId: salesOrderId, amount: String(amount), requestId });
+      return { payUrl: `/momo-sandbox-gateway?${params}`, simulated: true };
+    }
     if (
       !Number.isSafeInteger(amount) ||
       amount < 1_000 ||
