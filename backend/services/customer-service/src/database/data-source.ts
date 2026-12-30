@@ -1,3 +1,4 @@
+import { mysqlOptions } from '../../../../shared/mysql';
 import 'reflect-metadata';
 import { DataSource } from 'typeorm';
 import { CustomerAddressEntity } from '../modules/addresses/customer-address.entity';
@@ -10,7 +11,7 @@ if (!url) throw new Error('DATABASE_URL is required for customer migrations.');
 
 export default new DataSource({
   type: 'mysql',
-  url,
+  ...mysqlOptions(url),
   entities: [CustomerEntity, CustomerAddressEntity, ConversationEntity, ConversationReadEntity, MessageEntity, MessageAttachmentEntity],
   migrations: [CustomerBaseline1764000000100],
   synchronize: false,

@@ -1,3 +1,4 @@
+import { mysqlOptions } from '../../../../shared/mysql';
 import 'reflect-metadata';
 import { DataSource, type DataSourceOptions } from 'typeorm';
 import { NotificationEntity } from '../modules/notifications/notification.entity';
@@ -14,13 +15,13 @@ export function buildDataSourceOptions(): DataSourceOptions {
   }
   return {
     type: 'mysql',
-    url,
+    ...mysqlOptions(url),
     entities: notificationEntities,
     migrations: notificationMigrations,
     migrationsTableName: 'typeorm_migrations',
     synchronize: false,
     charset: 'utf8mb4',
-    extra: { timezone: 'Z', connectionLimit: 10 },
+    extra: { timezone: 'Z' },
   };
 }
 

@@ -1,3 +1,4 @@
+import { mysqlOptions } from '../../../../shared/mysql';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuditLogEntity } from '../modules/users/audit-log.entity';
@@ -10,7 +11,7 @@ import { UserEntity } from '../modules/users/user.entity';
   imports: [
     TypeOrmModule.forRoot({
       type: 'mysql',
-      url: process.env.DATABASE_URL,
+      ...mysqlOptions(process.env.DATABASE_URL),
       entities: [UserEntity, RoleEntity, SessionEntity, AuditLogEntity, OtpCodeEntity],
       synchronize: false,
       migrationsRun: false,

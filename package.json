@@ -3,6 +3,8 @@
   "private": true,
   "scripts": {
     "build:backend": "tsc -p backend/tsconfig.json",
+    "cloud:migrate": "npm run build:backend && node scripts/cloud-setup-db.cjs",
+    "start:prod": "node scripts/start-prod-backend.cjs",
     "build:frontend": "ng build storefront && ng build admin-portal",
     "build": "npm run build:backend && npm run build:frontend",
     "start:backend": "node scripts/run-backend.cjs",

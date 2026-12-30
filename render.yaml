@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: xd-manager-api
+    runtime: node
+    branch: feat/integration
+    plan: standard
+    buildCommand: npm ci --include=dev && npm run build:backend
+    preDeployCommand: node scripts/cloud-setup-db.cjs
+    startCommand: npm run start:prod
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: AIVEN_MYSQL_URI
+        sync: false
+      - key: ACCESS_TOKEN_SECRET
+        generateValue: true
+      - key: INTERNAL_SHARED_SECRET
+        generateValue: true
+      - key: GATEWAY_ASSERTION_SECRET
+        generateValue: true
+      - key: CLOUD_SEED
+        value: "false"
+      - key: DB_POOL_SIZE
+        value: "2"

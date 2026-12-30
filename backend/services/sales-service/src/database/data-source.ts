@@ -1,3 +1,4 @@
+import { mysqlOptions } from '../../../../shared/mysql';
 import "reflect-metadata";
 import { DataSource, type DataSourceOptions } from "typeorm";
 import { CartItemEntity } from "../modules/cart/cart.entity";
@@ -15,13 +16,13 @@ export function buildDataSourceOptions(): DataSourceOptions {
   }
   return {
     type: "mysql",
-    url,
+    ...mysqlOptions(url),
     entities: salesEntities,
     migrations: salesMigrations,
     migrationsTableName: "typeorm_migrations",
     synchronize: false,
     charset: "utf8mb4",
-    extra: { timezone: "Z", connectionLimit: 10 },
+    extra: { timezone: "Z" },
   };
 }
 

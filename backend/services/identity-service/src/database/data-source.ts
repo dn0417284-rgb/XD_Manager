@@ -1,3 +1,4 @@
+import { mysqlOptions } from '../../../../shared/mysql';
 import 'reflect-metadata';
 import { DataSource } from 'typeorm';
 import { AuditLogEntity } from '../modules/users/audit-log.entity';
@@ -15,7 +16,7 @@ if (!url) throw new Error('DATABASE_URL is required for identity migrations.');
 
 export default new DataSource({
   type: 'mysql',
-  url,
+  ...mysqlOptions(url),
   entities: [UserEntity, RoleEntity, SessionEntity, AuditLogEntity, OtpCodeEntity],
   migrations: [IdentityBaseline1764000000000, OtpCodes1771000000000, HasPassword1798000000000],
   synchronize: false,

@@ -1,3 +1,4 @@
+import { gatewayCors } from '../cors';
 import { Injectable } from "@nestjs/common";
 import {
   OnGatewayConnection,
@@ -19,7 +20,7 @@ interface SocketIdentity {
   mustChangePassword: boolean;
 }
 
-@WebSocketGateway({ namespace: "/chat" })
+@WebSocketGateway({ namespace: "/chat", cors: gatewayCors })
 @Injectable()
 export class ChatSocketGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect

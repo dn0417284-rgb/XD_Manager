@@ -1,3 +1,4 @@
+import { mysqlOptions } from '../../../../shared/mysql';
 import 'reflect-metadata';
 import { DataSource, type DataSourceOptions } from 'typeorm';
 import { AuditLogEntity } from '../infrastructure/entities/audit-log.entity';
@@ -46,14 +47,14 @@ export function buildDataSourceOptions(): DataSourceOptions {
   }
   return {
     type: 'mysql',
-    url,
+    ...mysqlOptions(url),
     entities: inventoryEntities,
     migrations: inventoryMigrations,
     migrationsTableName: 'typeorm_migrations',
     synchronize: false,
     charset: 'utf8mb4',
 
-    extra: { timezone: 'Z', connectionLimit: 10 },
+    extra: { timezone: 'Z' },
   };
 }
 

@@ -1,3 +1,4 @@
+import { chatUrl } from './api-origin';
 import { Component, effect, inject, OnDestroy, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
@@ -150,7 +151,7 @@ export class ChatComponent implements OnDestroy {
 
   private connect(token: string) {
     this.disconnect();
-    this.socket = io('/chat', { path: '/socket.io', auth: { accessToken: token }, reconnection: true, reconnectionDelay: 800, reconnectionDelayMax: 8000 });
+    this.socket = io(chatUrl(), { path: '/socket.io', auth: { accessToken: token }, reconnection: true, reconnectionDelay: 800, reconnectionDelayMax: 8000 });
     this.socket.on('connect', () => this.connected.set(true));
     this.socket.on('disconnect', () => this.connected.set(false));
     this.socket.on('connect_error', () => this.connected.set(false));

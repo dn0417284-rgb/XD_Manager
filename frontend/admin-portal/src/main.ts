@@ -1,3 +1,4 @@
+import { apiOriginInterceptor } from '../../shared/api-origin';
 import { registerLocaleData } from '@angular/common';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import localeVi from '@angular/common/locales/vi';
@@ -11,5 +12,5 @@ import { authInterceptor, AuthState } from '../../shared/auth-state';
 registerLocaleData(localeVi);
 
 void bootstrapApplication(AppComponent, {
-  providers: [provideHttpClient(withInterceptors([authInterceptor])), provideRouter(routes), provideAppInitializer(() => inject(AuthState).restore()), { provide: LOCALE_ID, useValue: 'vi' }],
+  providers: [provideHttpClient(withInterceptors([authInterceptor, apiOriginInterceptor])), provideRouter(routes), provideAppInitializer(() => inject(AuthState).restore()), { provide: LOCALE_ID, useValue: 'vi' }],
 }).catch(console.error);

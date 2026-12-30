@@ -1,3 +1,4 @@
+import { mysqlOptions } from '../../../../shared/mysql';
 import 'reflect-metadata';
 import { DataSource } from 'typeorm';
 import { Payment } from '../modules/payments/entities/payment.entity';
@@ -19,6 +20,6 @@ export function createPaymentDataSource(): DataSource {
   }
   const url = process.env.DATABASE_URL;
   if (!url || !url.startsWith('mysql://')) throw new Error('DATABASE_URL must point to the xd_payment MySQL schema.');
-  return new DataSource({ ...common, type: 'mysql', url, charset: 'utf8mb4', supportBigNumbers: true, bigNumberStrings: false });
+  return new DataSource({ ...common, type: 'mysql', ...mysqlOptions(url), charset: 'utf8mb4', supportBigNumbers: true, bigNumberStrings: false });
 }
 

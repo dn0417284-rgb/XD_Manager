@@ -1,3 +1,4 @@
+import { mysqlOptions } from '../../../../shared/mysql';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CustomerAddressEntity } from '../modules/addresses/customer-address.entity';
@@ -8,7 +9,7 @@ import { ConversationEntity, ConversationReadEntity, MessageAttachmentEntity, Me
   imports: [
     TypeOrmModule.forRoot({
       type: 'mysql',
-      url: process.env.DATABASE_URL,
+      ...mysqlOptions(process.env.DATABASE_URL),
       entities: [CustomerEntity, CustomerAddressEntity, ConversationEntity, ConversationReadEntity, MessageEntity, MessageAttachmentEntity],
       synchronize: false,
       migrationsRun: false,
