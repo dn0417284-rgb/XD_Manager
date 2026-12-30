@@ -12,6 +12,11 @@
   letter-spacing: .035em;
 }
 
+.auth-brand-mark {
+  background: url('../../admin-logo.svg') center / cover no-repeat;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
 .admin-auth-brand:hover {
   color: inherit;
 }
