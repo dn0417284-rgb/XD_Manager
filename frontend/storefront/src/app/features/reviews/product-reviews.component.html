@@ -1,0 +1,41 @@
+<section class="reviews-section" aria-labelledby="reviews-title">
+  <div class="reviews-heading">
+    <div><p class="reviews-eyebrow">CHIA SẺ TRẢI NGHIỆM</p><h2 id="reviews-title">Đánh giá sản phẩm</h2></div>
+    @if (result(); as summary) {
+      <div class="reviews-summary"><strong>{{ summary.averageRating.toFixed(1) }}</strong><span class="stars" aria-label="Điểm trung bình">{{ starsForAverage(summary.averageRating) }}</span><small>{{ summary.reviewCount }} đánh giá</small></div>
+    }
+  </div>
+
+  @if (error()) { <p class="review-message is-error" role="alert">{{ error() }}</p> }
+  @if (success()) { <p class="review-message is-success" role="status">{{ success() }}</p> }
+
+  @if (eligibility()?.eligible) {
+    <form class="review-form" (ngSubmit)="submit()">
+      <label for="review-rating">Mức đánh giá</label>
+      <select id="review-rating" name="rating" [(ngModel)]="rating">
+        <option [ngValue]="5">5 sao · Rất hài lòng</option><option [ngValue]="4">4 sao · Hài lòng</option><option [ngValue]="3">3 sao · Bình thường</option><option [ngValue]="2">2 sao · Chưa hài lòng</option><option [ngValue]="1">1 sao · Không hài lòng</option>
+      </select>
+      <label for="review-comment">Nhận xét <span>(không bắt buộc)</span></label>
+      <textarea id="review-comment" name="comment" [(ngModel)]="comment" maxlength="1000" rows="4" placeholder="Chất lượng vật liệu, đóng gói hoặc trải nghiệm của bạn…"></textarea>
+      <button type="submit" [disabled]="saving()">{{ saving() ? 'Đang gửi…' : 'Gửi đánh giá' }}</button>
+    </form>
+  } @else if (eligibility()?.reviewed) {
+    <p class="review-eligibility">Bạn đã gửi đánh giá cho sản phẩm này.</p>
+  } @else if (eligibility()) {
+    <p class="review-eligibility">Chỉ khách đã mua và nhận hàng thành công mới có thể đánh giá.</p>
+  } @else if (!authUserIsCustomer()) {
+    <p class="review-eligibility"><a routerLink="/login" [queryParams]="{ returnUrl: '/product/' + productId() }">Đăng nhập</a> bằng tài khoản khách hàng để gửi đánh giá sau khi nhận hàng.</p>
+  }
+
+  <div class="review-list" aria-live="polite">
+    @if (loading()) { <p class="review-empty">Đang tải đánh giá…</p> }
+    @else if (result()?.reviews?.length) {
+      @for (review of result()!.reviews; track review.id) {
+        <article class="review-card">
+          <div class="review-card-heading"><div><strong>{{ review.reviewer }}</strong><span class="stars">{{ stars(review.rating) }}</span></div><time [dateTime]="review.createdAt">{{ review.createdAt | date:'dd/MM/yyyy' }}</time></div>
+          @if (review.comment) { <p>{{ review.comment }}</p> }
+        </article>
+      }
+    } @else { <p class="review-empty">Chưa có đánh giá cho sản phẩm này.</p> }
+  </div>
+</section>

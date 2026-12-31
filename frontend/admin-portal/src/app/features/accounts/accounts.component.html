@@ -1,0 +1,378 @@
+<div
+  class="admin-feature-page admin-accounts-page"
+  [class.account-admin-view]="isAdmin"
+  [class.account-owner-view]="!isAdmin"
+>
+  <header class="admin-page-heading account-page-heading">
+    <div>
+      <span class="admin-page-eyebrow">{{
+        isAdmin ? "QUẢN TRỊ TÀI KHOẢN" : "ĐỘI NGŨ CỬA HÀNG"
+      }}</span>
+        <h1>{{ isAdmin ? (tab() === 'OWNER' ? "Chủ cửa hàng" : "Khách hàng") : "Nhân viên kho" }}</h1>
+      <p>
+        {{
+          isAdmin
+            ? (tab() === 'OWNER' ? "Quản lý tài khoản chủ cửa hàng và trạng thái truy cập." : "Xem và quản lý trạng thái tài khoản khách hàng.")
+            : "Quản lý tài khoản WAREHOUSE và hỗ trợ nhân viên trong quá trình đăng nhập."
+        }}
+      </p>
+    </div>
+      <span class="account-role-chip"
+      ><i></i>{{ isAdmin ? "ADMIN" : "OWNER" }} ·
+      {{ isAdmin ? (tab() === 'OWNER' ? "QUẢN LÝ OWNER" : "QUẢN LÝ CUSTOMER") : "QUẢN LÝ NHÂN VIÊN" }}</span
+    >
+  </header>
+  @if (error()) {
+    <p class="notice notice-error" role="alert">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="notice notice-success" role="status">{{ success() }}</p>
+  }
+
+  <section class="account-stats" aria-label="Tổng quan tài khoản">
+    <article>
+      <span class="account-stat-icon"
+        ><svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="9" cy="8" r="4" />
+          <path d="M2 21v-2a7 7 0 0 1 14 0v2M19 8v6M22 11h-6" /></svg></span
+      ><span
+        ><small>Tổng tài khoản</small
+        ><strong>{{ loading() ? "…" : total() }}</strong
+        ><em>Đang quản lý</em></span
+      >
+    </article>
+    <article>
+      <span class="account-stat-icon account-stat-active"
+        ><svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m5 12 4 4L19 6" />
+          <circle cx="12" cy="12" r="10" /></svg></span
+      ><span
+        ><small>Đang hoạt động</small
+        ><strong>{{ loading() ? "…" : activeCount }}</strong
+        ><em>Trong trang hiện tại</em></span
+      >
+    </article>
+    @if (!isAdmin || tab() === 'OWNER') { <article>
+      <span class="account-stat-icon account-stat-password"
+        ><svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="4" y="10" width="16" height="11" rx="2" />
+          <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" /></svg></span
+      ><span
+        ><small>Chờ đổi mật khẩu</small
+        ><strong>{{ loading() ? "…" : passwordSetupCount }}</strong
+        ><em>Trong trang hiện tại</em></span
+      >
+    </article> }
+  </section>
+
+  @if (!isAdmin) {
+  <section class="surface account-create">
+    <div class="account-create-heading">
+      <span class="account-create-icon"
+        ><svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="9" cy="8" r="4" />
+          <path d="M2 21v-2a7 7 0 0 1 14 0v2M19 8v6M22 11h-6" /></svg></span
+      ><span
+        ><h2>Tạo tài khoản {{ isAdmin ? "OWNER" : "WAREHOUSE" }}</h2>
+        <small>{{
+          isAdmin
+            ? "Cấp quyền quản lý cửa hàng cho người phụ trách."
+            : "Thêm nhân viên kho vào không gian vận hành."
+        }}</small></span
+      >
+    </div>
+    <form
+      class="account-create-grid"
+      (ngSubmit)="create()"
+      #form="ngForm"
+      novalidate
+    >
+      <label
+        >Email<input
+          name="newEmail"
+          [(ngModel)]="newEmail"
+          type="email"
+          required
+          email
+          maxlength="254"
+          autocomplete="off"
+      /></label>
+      <label
+        >Tên hiển thị<input
+          name="newName"
+          [(ngModel)]="newName"
+          required
+          maxlength="120"
+          autocomplete="off"
+      /></label>
+      <label
+        >Mật khẩu tạm<input
+          name="temporaryPassword"
+          [(ngModel)]="temporaryPassword"
+          type="password"
+          required
+          minlength="8"
+          maxlength="128"
+          autocomplete="new-password"
+      /></label>
+      <button type="submit" [disabled]="busy() || form.invalid">
+        {{ busy() ? "Đang tạo…" : "Tạo tài khoản" }}
+      </button>
+    </form>
+    <p class="field-hint">
+      Tài khoản hoạt động ngay và phải đổi mật khẩu tạm khi đăng nhập lần đầu.
+    </p>
+  </section>
+
+  }
+
+  <section class="account-table-section">
+    <div class="account-list-heading">
+      @if (isAdmin) {
+        <div class="account-tabs" role="tablist" aria-label="Account type">
+          <button type="button" role="tab" [attr.aria-selected]="tab() === 'OWNER'" [class.active]="tab() === 'OWNER'" (click)="selectTab('OWNER')">Ch&#7911; c&#7917;a h&#224;ng</button>
+          <button type="button" role="tab" [attr.aria-selected]="tab() === 'CUSTOMER'" [class.active]="tab() === 'CUSTOMER'" (click)="selectTab('CUSTOMER')">Kh&#225;ch h&#224;ng</button>
+        </div>
+      }
+      <div>
+        <span class="admin-page-eyebrow">DANH SÁCH TÀI KHOẢN</span>
+        <h2>{{ isAdmin ? (tab() === 'OWNER' ? "Chủ cửa hàng trong hệ thống" : "Khách hàng trong hệ thống") : "Nhân viên kho" }}</h2>
+        <p>
+          {{
+            loading() ? "Đang tải danh sách…" : total() + " tài khoản tổng cộng"
+          }}
+        </p>
+      </div>
+      @if (isAdmin && tab() === 'OWNER') { <button class="account-create-trigger" type="button" (click)="createOpen.set(true)">+ T&#7841;o t&#224;i kho&#7843;n</button> }
+      <button
+        class="button-secondary"
+        type="button"
+        (click)="load()"
+        [disabled]="loading()"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M20 7v5h-5M4 17v-5h5" />
+          <path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3" />
+        </svg>
+      </button>
+    </div>
+    @if (loading()) {
+      <div class="skeleton-list" aria-label="Đang tải tài khoản">
+        <i></i><i></i><i></i>
+      </div>
+    }
+    @if (!loading() && !error() && accounts().length === 0) {
+      <div class="empty-state">
+        <h3>Chưa có tài khoản</h3>
+        <p>Tạo tài khoản đầu tiên bằng biểu mẫu phía trên.</p>
+      </div>
+    }
+    @if (accounts().length) {
+      <div class="table-wrap">
+        <table class="account-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ isAdmin && tab() === 'CUSTOMER' ? 'Tên hiển thị / Email' : 'Người dùng' }}</th>
+              @if (isAdmin && tab() === 'CUSTOMER') { <th scope="col">Số điện thoại</th><th scope="col">Ngày tạo</th> }
+              @else { <th scope="col">Thiết lập đăng nhập</th> }
+              <th scope="col">Trạng thái</th>
+              <th scope="col">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (account of accounts(); track account.id) {
+              <tr>
+                <td>
+                  <div class="managed-account">
+                    <span class="managed-account-avatar">{{
+                      account.displayName.slice(0, 1).toUpperCase()
+                    }}</span>
+                    @if (editingId() === account.id) {
+                      <div class="managed-account-edit">
+                        <input
+                          [name]="'displayName-' + account.id"
+                          [(ngModel)]="editingName"
+                          maxlength="120"
+                          required
+                        />
+                        <div class="inline-edit">
+                          <button
+                            class="button-secondary"
+                            type="button"
+                            [disabled]="busy()"
+                            (click)="saveName(account)"
+                          >
+                            Lưu tên</button
+                          ><button
+                            class="button-quiet"
+                            type="button"
+                            (click)="editingId.set('')"
+                          >
+                            Hủy
+                          </button>
+                        </div>
+                      </div>
+                    } @else {
+                      <span class="managed-account-details"
+                        ><strong>{{ account.displayName }}</strong
+                        ><small>{{ account.email }}</small></span
+                      >
+                    }
+                  </div>
+                </td>
+                @if (isAdmin && tab() === 'CUSTOMER') {
+                  <td>{{ account.phone || '-' }}</td><td>{{ account.createdAt | date:'dd/MM/yyyy' }}</td>
+                } @else { <td>
+                  <span
+                    class="account-password-state"
+                    [class.awaiting]="account.mustChangePassword"
+                    ><i></i
+                    >{{
+                      account.mustChangePassword
+                        ? "Đổi mật khẩu lần đầu"
+                        : "Đã thiết lập"
+                    }}</span
+                  >
+                </td> }
+                <td>
+                  <span
+                    class="status-label"
+                    [class.status-label-active]="account.isActive"
+                    [class.status-label-inactive]="!account.isActive"
+                    >{{ account.isActive ? "Đang hoạt động" : "Đã khóa" }}</span
+                  >
+                </td>
+                <td>
+                  <div class="table-actions">
+                    @if (isAdmin) {
+                      <button
+                        class="button-secondary"
+                        type="button"
+                        [disabled]="busy()"
+                        (click)="toggleActive(account)"
+                      >
+                        {{ account.isActive ? "Khóa" : "Mở khóa" }}
+                      </button>
+                    } @else {
+                      @if (editingId() !== account.id) {
+                        <button
+                          class="button-secondary"
+                          type="button"
+                          (click)="beginEdit(account)"
+                        >
+                          Sửa tên
+                        </button>
+                      }
+                      <button
+                        class="button-secondary"
+                        type="button"
+                        (click)="
+                          resetId.set(
+                            resetId() === account.id ? '' : account.id
+                          )
+                        "
+                      >
+                        Đặt mật khẩu tạm
+                      </button>
+                    }
+                  </div>
+                  @if (!isAdmin && resetId() === account.id) {
+                    <form
+                      class="inline-reset"
+                      (ngSubmit)="resetPassword(account)"
+                      #resetForm="ngForm"
+                    >
+                      <label [for]="'reset-' + account.id"
+                        >Mật khẩu tạm mới</label
+                      >
+                      <input
+                        [id]="'reset-' + account.id"
+                        [name]="'reset-' + account.id"
+                        [(ngModel)]="resetPasswordValue"
+                        type="password"
+                        required
+                        minlength="8"
+                        maxlength="128"
+                        autocomplete="new-password"
+                      />
+                      <button
+                        class="button-secondary"
+                        type="submit"
+                        [disabled]="busy() || resetForm.invalid"
+                      >
+                        Đặt lại
+                      </button>
+                    </form>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="table-count">
+        {{ accounts().length }} tài khoản trong trang này
+        @if (total() > accounts().length) {
+          · tổng {{ total() }}
+        }
+      </p>
+    }
+  </section>
+
+  @if (createOpen()) {
+    <div class="account-modal-backdrop" (click)="createOpen.set(false)">
+      <section class="account-modal" role="dialog" aria-modal="true" aria-labelledby="create-account-title" (click)="$event.stopPropagation()">
+        <button class="account-modal-close" type="button" aria-label="Close" (click)="createOpen.set(false)">&#215;</button>
+        <span class="admin-page-eyebrow">T&#192;I KHO&#7842;N M&#7898;I</span><h2 id="create-account-title">T&#7841;o t&#224;i kho&#7843;n OWNER</h2>
+        <form class="account-modal-form" (ngSubmit)="create()" #createForm="ngForm" novalidate>
+          <label>Email<input name="newEmail" [(ngModel)]="newEmail" type="email" required email maxlength="254" autocomplete="off"></label>
+          <label>T&#234;n hi&#7875;n th&#7883;<input name="newName" [(ngModel)]="newName" required maxlength="120" autocomplete="off"></label>
+          <label>M&#7853;t kh&#7849;u t&#7841;m<span class="password-field"><input name="temporaryPassword" [(ngModel)]="temporaryPassword" [type]="showPassword() ? 'text' : 'password'" required minlength="8" maxlength="128" autocomplete="new-password"><button type="button" (click)="showPassword.update(v => !v)" [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>@if(showPassword()){<path d="m3 3 18 18"/>}</svg></button></span></label>
+          <label>X&#225;c nh&#7853;n m&#7853;t kh&#7849;u<span class="password-field"><input name="confirmPassword" [(ngModel)]="confirmPassword" [type]="showConfirmPassword() ? 'text' : 'password'" required minlength="8" maxlength="128" autocomplete="new-password"><button type="button" (click)="showConfirmPassword.update(v => !v)" [attr.aria-label]="showConfirmPassword() ? 'Hide password' : 'Show password'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>@if(showConfirmPassword()){<path d="m3 3 18 18"/>}</svg></button></span></label>
+          @if (temporaryPassword && confirmPassword && temporaryPassword !== confirmPassword) { <small class="password-mismatch">M&#7853;t kh&#7849;u x&#225;c nh&#7853;n ch&#432;a kh&#7899;p.</small> }
+          <div class="account-modal-actions"><button class="button-secondary" type="button" (click)="createOpen.set(false)">H&#7911;y</button><button class="account-create-trigger" type="submit" [disabled]="busy() || createForm.invalid || temporaryPassword !== confirmPassword">{{ busy() ? '&#272;ang t&#7841;o...' : 'T&#7841;o t&#224;i kho&#7843;n' }}</button></div>
+        </form>
+      </section>
+    </div>
+  }
+</div>

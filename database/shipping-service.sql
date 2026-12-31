@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS shipments (
     order_id CHAR(36) NOT NULL,
     carrier_id VARCHAR(32) NOT NULL,
     tracking_code VARCHAR(100),
-    status ENUM('pending', 'in_transit', 'delivered', 'cancelled') NOT NULL DEFAULT 'pending',
+    status ENUM('READY_TO_PICK', 'PICKED', 'DELIVERING', 'DELIVERED') NOT NULL DEFAULT 'READY_TO_PICK',
     created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     KEY idx_shipments_order_id (order_id),
     UNIQUE KEY uq_shipments_tracking (carrier_id, tracking_code),

@@ -1,0 +1,204 @@
+<div class="admin-feature-page admin-orders-page">
+  <header class="admin-page-heading">
+    <div>
+      <span class="admin-page-eyebrow">BÁN HÀNG</span>
+      <h1>Quản lý đơn hàng</h1>
+    </div>
+  </header>
+  @if (error()) {
+    <p class="notice notice-error" role="alert">{{ error() }}</p>
+  }
+  @if (isOwner() && pendingCodPayments().length) {
+    <section class="admin-data-card cod-confirmation-card">
+      <div class="admin-data-card-heading">
+        <strong>COD chờ xác nhận đã thu tiền</strong>
+        <small>{{ pendingCodPayments().length }} đơn</small>
+      </div>
+      @for (order of pendingCodPayments(); track order.id) {
+        <article class="cod-confirmation-row">
+          <div>
+            <strong>{{ shortId(order.id) }}</strong>
+            <span>{{ order.total | currency: "VND" }}</span>
+          </div>
+          <button
+            class="confirm-cod-button"
+            type="button"
+            [disabled]="paymentSavingId() === order.id"
+            (click)="confirmCodPayment(order)"
+          >
+            {{
+              paymentSavingId() === order.id
+                ? "Đang cập nhật…"
+                : "Xác nhận đã thu COD"
+            }}
+          </button>
+        </article>
+      }
+    </section>
+  }
+  @if (loading()) {
+    <section class="admin-data-card">
+      <div class="admin-resource-skeleton"><i></i><i></i><i></i></div>
+    </section>
+  } @else if (orders(); as rows) {
+    <section class="admin-data-card">
+      <div class="admin-data-card-heading">
+        <div>
+          <strong>Đơn đã ghi nhận</strong><small>{{ rows.length }} đơn</small>
+        </div>
+        <span class="admin-record-indicator"><i></i>Sales</span>
+      </div>
+      <div class="table-wrap resource-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Mã đơn</th>
+              <th>Ngày tạo</th>
+              <th>Trạng thái</th>
+              <th class="numeric">Tổng tiền</th>
+              @if (isOwner()) {
+                <th>Cập nhật</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (order of rows; track order.id) {
+              <tr>
+                <td>
+                  <span class="dashboard-order-id">{{
+                    shortId(order.id)
+                  }}</span>
+                </td>
+                <td>{{ order.createdAt | date: "dd/MM/yyyy HH:mm" }}</td>
+                <td>
+                  <span
+                    class="order-state-chip"
+                    [class]="'order-state-chip order-state-' + order.status"
+                    >{{ label(order.status) }}</span
+                  >
+                  @if (paymentNote(order); as note) {
+                    <small class="order-cancel-note">{{ note }}</small>
+                  }
+                </td>
+                <td class="numeric">
+                  <strong>{{ order.total | currency: "VND" }}</strong>
+                </td>
+                @if (isOwner()) {
+                  <td>
+                    @if (order.status === "CANCELLATION_REQUESTED" && order.paymentMethod === "MOMO") {
+                      <button
+                        class="refund-open-button"
+                        type="button"
+                        [attr.aria-expanded]="refundFormOrderId() === order.id"
+                        (click)="toggleRefundForm(order.id)"
+                      >
+                        {{ refundFormOrderId() === order.id ? "Đóng" : "Xử lý hoàn tiền" }}
+                      </button>
+                    } @else if (
+                      order.status === "COMPLETED" &&
+                      order.paymentMethod === "COD" &&
+                      order.paymentStatus === "PENDING"
+                    ) {
+                      <button
+                        class="confirm-cod-button"
+                        type="button"
+                        [disabled]="paymentSavingId() === order.id"
+                        (click)="confirmCodPayment(order)"
+                      >
+                        {{
+                          paymentSavingId() === order.id
+                            ? "Đang cập nhật…"
+                            : "Cập nhật đã thanh toán"
+                        }}
+                      </button>
+                    } @else if (
+                      order.status === "COMPLETED" &&
+                      order.paymentMethod === "COD" &&
+                      order.paymentStatus === "PAID"
+                    ) {
+                      <span class="cod-paid-label">Đã thanh toán</span>
+                    } @else if (transitions(order.status).length) {
+                      <div class="order-status-editor">
+                        <select
+                          [value]="draft(order)"
+                          [attr.aria-label]="
+                            'Trạng thái mới cho đơn ' + shortId(order.id)
+                          "
+                          (change)="setDraft(order.id, $event)"
+                        >
+                          <option [value]="order.status">
+                            {{ label(order.status) }}
+                          </option>
+                          @for (next of transitions(order.status); track next) {
+                            <option [value]="next">{{ label(next) }}</option>
+                          }</select
+                        ><button
+                          type="button"
+                          (click)="save(order)"
+                          [disabled]="
+                            savingId() === order.id ||
+                            draft(order) === order.status ||
+                            !transitions(order.status).includes(draft(order))
+                          "
+                        >
+                          {{
+                            savingId() === order.id
+                              ? "Đang cập nhật…"
+                              : "Cập nhật"
+                          }}
+                        </button>
+                      </div>
+                    }
+                  </td>
+                }
+              </tr>
+              @if (isOwner() && order.status === "CANCELLATION_REQUESTED" && order.paymentMethod === "MOMO" && refundFormOrderId() === order.id) {
+                <tr class="refund-detail-row">
+                  <td colspan="5">
+                    <div class="refund-detail-panel">
+                      <div class="refund-detail-copy">
+                        <strong>Hoàn tiền MoMo thủ công</strong>
+                        <span>Chuyển khoản cho khách trước, sau đó nhập mã giao dịch để ghi nhận.</span>
+                        @if (order.returnRefundAccount) {
+                          <span class="refund-customer-bank">Tài khoản khách: {{ order.returnRefundAccount }}</span>
+                        }
+                      </div>
+                      <label class="refund-reference-field" [for]="'refund-reference-' + order.id">
+                        Mã giao dịch chuyển khoản
+                        <input
+                          [id]="'refund-reference-' + order.id"
+                          [value]="cancellationReferences()[order.id] || ''"
+                          (input)="setCancellationReference(order.id, $event)"
+                          placeholder="Ví dụ: mã giao dịch ngân hàng"
+                        />
+                      </label>
+                      <button
+                        class="confirm-cod-button"
+                        type="button"
+                        [disabled]="cancellationSavingId() === order.id"
+                        (click)="approveMomoCancellation(order)"
+                      >
+                        {{ cancellationSavingId() === order.id ? "Đang cập nhật…" : "Xác nhận đã chuyển khoản" }}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            } @empty {
+              <tr>
+                <td
+                  class="admin-resource-empty"
+                  [attr.colspan]="isOwner() ? 5 : 4"
+                >
+                  <span class="admin-empty-mark">—</span
+                  ><strong>Chưa có đơn hàng</strong
+                  ><small>Đơn mới từ cửa hàng sẽ xuất hiện tại đây.</small>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>

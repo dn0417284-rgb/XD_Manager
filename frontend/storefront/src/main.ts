@@ -1,14 +1,16 @@
+import { apiOriginInterceptor } from '../../shared/api-origin';
 import { registerLocaleData } from '@angular/common';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import localeVi from '@angular/common/locales/vi';
-import { LOCALE_ID } from '@angular/core';
+import { inject, LOCALE_ID, provideAppInitializer } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
-import { provideRouter } from '@angular/router';
+import { provideRouter, withInMemoryScrolling } from '@angular/router';
 import { AppComponent } from './app/app.component';
 import { routes } from './app/app.routes';
+import { authInterceptor, AuthState } from '../../shared/auth-state';
 
 registerLocaleData(localeVi);
 
 void bootstrapApplication(AppComponent, {
-  providers: [provideHttpClient(), provideRouter(routes), { provide: LOCALE_ID, useValue: 'vi' }],
+  providers: [provideHttpClient(withInterceptors([authInterceptor, apiOriginInterceptor])), provideRouter(routes, withInMemoryScrolling({ anchorScrolling: 'enabled' })), provideAppInitializer(() => inject(AuthState).restore()), { provide: LOCALE_ID, useValue: 'vi' }],
 }).catch(console.error);

@@ -1,0 +1,206 @@
+<section class="catalog-page">
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">DỮ LIỆU CỬA HÀNG</span>
+      <h1>Danh mục sản phẩm</h1>
+      <p>Quản lý sản phẩm đang kinh doanh và thông tin giá bán.</p>
+    </div>
+    <div class="heading-actions">
+      @if (isOwner()) {
+        <button
+          class="button button-primary"
+          type="button"
+          (click)="startCreate()"
+        >
+          Thêm sản phẩm
+        </button>
+      }
+    </div>
+  </header>
+
+  @if (error()) {
+    <p class="notice error" role="alert">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="notice success" role="status">{{ success() }}</p>
+  }
+
+  @if (formOpen() && isOwner()) {
+    <form class="product-form" (ngSubmit)="save()">
+      <div class="form-heading">
+        <div>
+          <span class="eyebrow">{{
+            editingId() ? "CẬP NHẬT" : "SẢN PHẨM MỚI"
+          }}</span>
+          <h2>
+            {{ editingId() ? "Sửa thông tin sản phẩm" : "Thêm sản phẩm" }}
+          </h2>
+        </div>
+        <button
+          class="icon-button"
+          type="button"
+          aria-label="Đóng biểu mẫu"
+          (click)="cancelEdit()"
+        >
+          ×
+        </button>
+      </div>
+      <div class="form-grid">
+        @if (!editingId()) {
+          <label
+            >Mã sản phẩm<input
+              name="id"
+              [(ngModel)]="draft.id"
+              required
+              maxlength="32"
+              pattern="[A-Za-z0-9][A-Za-z0-9_-]{0,31}"
+              placeholder="VD: XMPCB40"
+          /></label>
+        } @else {
+          <label>Mã sản phẩm<input [value]="draft.id" disabled /></label>
+        }
+        <label
+          >Tên sản phẩm<input
+            name="name"
+            [(ngModel)]="draft.name"
+            required
+            maxlength="255"
+        /></label>
+        <label
+          >Danh mục<select
+            name="categoryId"
+            [(ngModel)]="draft.categoryId"
+            required
+          >
+            <option value="" disabled>Chọn danh mục</option>
+            @for (category of categories(); track category.id) {
+              <option [value]="category.id">{{ category.name }}</option>
+            }
+          </select></label
+        >
+        <label
+          >Đơn vị<input
+            name="unit"
+            [(ngModel)]="draft.unit"
+            required
+            maxlength="32"
+            placeholder="bao, viên, kg…"
+        /></label>
+        <label
+          >Giá bán (VND)<input
+            name="price"
+            type="number"
+            [(ngModel)]="draft.price"
+            required
+            min="0"
+            step="1"
+        /></label>
+        <label
+          >Thương hiệu<input
+            name="brand"
+            [(ngModel)]="draft.brand"
+            maxlength="120"
+        /></label>
+        <label class="wide"
+          >Quy cách<input
+            name="specification"
+            [(ngModel)]="draft.specification"
+            maxlength="500"
+            placeholder="Thông số hoặc mô tả quy cách"
+        /></label>
+      </div>
+      <div class="form-actions">
+        <button
+          class="button button-light"
+          type="button"
+          (click)="cancelEdit()"
+        >
+          Hủy</button
+        ><button
+          class="button button-primary"
+          type="submit"
+          [disabled]="saving() || !categories().length"
+        >
+          {{ saving() ? "Đang lưu…" : "Lưu sản phẩm" }}
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (loading()) {
+    <section class="data-card loading-state" role="status">
+      Đang tải sản phẩm…
+    </section>
+  } @else if (products(); as rows) {
+    <section class="data-card">
+      <div class="table-heading">
+        <div>
+          <strong>Sản phẩm</strong><small>{{ rows.length }} sản phẩm</small>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Mã</th>
+              <th>Sản phẩm</th>
+              <th>Danh mục</th>
+              <th>Đơn vị</th>
+              <th class="number">Giá bán</th>
+              @if (isOwner()) {
+                <th class="actions">Thao tác</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (product of rows; track product.id) {
+              <tr>
+                <td class="code">{{ product.id }}</td>
+                <td>
+                  <strong>{{ product.name }}</strong
+                  ><small>{{
+                    product.brand || product.specification || "—"
+                  }}</small>
+                </td>
+                <td>{{ product.category }}</td>
+                <td>{{ product.unit }}</td>
+                <td class="number price">
+                  {{ product.price | currency: "VND" }}
+                </td>
+                @if (isOwner()) {
+                  <td class="actions">
+                    <button
+                      class="table-action"
+                      type="button"
+                      (click)="startEdit(product)"
+                    >
+                      Sửa</button
+                    ><button
+                      class="table-action danger"
+                      type="button"
+                      (click)="remove(product)"
+                      [disabled]="deletingId() === product.id"
+                    >
+                      {{ deletingId() === product.id ? "Đang xóa…" : "Xóa" }}
+                    </button>
+                  </td>
+                }
+              </tr>
+            } @empty {
+              <tr>
+                <td [attr.colspan]="isOwner() ? 6 : 5" class="empty">
+                  Chưa có sản phẩm.
+                  @if (isOwner()) {
+                    <button type="button" (click)="startCreate()">
+                      Thêm sản phẩm đầu tiên
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</section>

@@ -1,7 +1,11 @@
 import { HealthModule } from '../../../shared/health/health.module';
 import { Module } from '@nestjs/common';
-import { CarriersModule } from './modules/carriers/carriers.module';
+import { TypeOrmModule } from '@nestjs/typeorm';
 import { ShipmentsModule } from './modules/shipments/shipments.module';
+import { buildDataSourceOptions } from './database/data-source';
 
-@Module({ imports: [HealthModule, CarriersModule, ShipmentsModule] })
+@Module({ imports: [
+  TypeOrmModule.forRootAsync({ useFactory: buildDataSourceOptions }),
+  HealthModule, ShipmentsModule,
+] })
 export class AppModule {}

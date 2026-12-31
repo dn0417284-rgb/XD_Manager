@@ -1,0 +1,181 @@
+<div class="tracking-page">
+  <div class="order-flow-head">
+    <a routerLink="/">← Về cửa hàng</a>
+    <p>TRA CỨU ĐƠN HÀNG</p>
+    <h1>Kiểm tra tình trạng đơn</h1>
+    <span>Nhập mã đơn hoặc mã vận đơn nội bộ để xem trạng thái mới nhất.</span>
+  </div>
+
+  <form
+    class="surface tracking-form"
+    (submit)="$event.preventDefault(); lookup(code.value)"
+  >
+    <label for="code">Mã đơn hàng hoặc mã vận đơn</label>
+    <div class="tracking-controls">
+      <div class="tracking-input-wrap">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <circle cx="10.5" cy="10.5" r="6.5" />
+          <path d="m16 16 5 5" />
+        </svg>
+        <input #code id="code" type="text" [value]="initialCode" required />
+      </div>
+      <button type="submit" [disabled]="busy()">
+        {{ busy() ? "Đang tra cứu…" : "Tra cứu" }}
+        <span aria-hidden="true">→</span>
+      </button>
+    </div>
+  </form>
+
+  @if (busy()) {
+    <p class="notice" role="status">Đang tra cứu…</p>
+  }
+  @if (error()) {
+    <p class="notice notice-error" role="alert">{{ error() }}</p>
+  }
+
+  @if (order(); as result) {
+    @if (shipment(); as shipping) {
+      <article class="card shipment-result">
+        <div class="tracking-result-heading">
+          <div>
+            <p class="product-code">TRẠNG THÁI GIAO HÀNG</p>
+            <h2>{{ statusLabel(shipping.status) }}</h2>
+            <span class="shipment-order-reference"
+              >Mã đơn: {{ result.id }}</span
+            >
+          </div>
+          <span
+            class="status-label"
+            [class]="shipmentStatusClass(shipping.status)"
+            >{{ statusLabel(shipping.status) }}</span
+          >
+        </div>
+        <div class="tracking-code-panel">
+          <div>
+            <span>MÃ VẬN ĐƠN</span><strong>{{ shipping.trackingCode }}</strong>
+          </div>
+        </div>
+        @if (shipping.status === "READY_TO_PICK") {
+          @if (payment()?.method === "MOMO" && payment()?.status === "PAID") {
+            <label class="tracking-refund-account">Thông tin ngân hàng nhận hoàn tiền
+              <input [value]="refundAccount()" (input)="refundAccount.set($any($event.target).value)" maxlength="300" placeholder="Ngân hàng - số tài khoản - tên chủ tài khoản" />
+            </label>
+          }
+          <button type="button" class="tracking-cancel-button" [disabled]="cancelling() || paymentLoading()" (click)="cancelOrder(result)">
+            {{ cancelling() ? "Đang hủy…" : "Hủy đơn hàng" }}
+          </button>
+          @if (cancelError()) { <p class="notice notice-error" role="alert">{{ cancelError() }}</p> }
+        }
+
+        @if (shipping.history?.length) {
+          <ol class="shipment-history">
+            @for (
+              event of shipping.history;
+              track event.createdAt + event.status
+            ) {
+              <li>
+                <span class="history-dot"></span>
+                <div>
+                  <strong>{{ statusLabel(event.status) }}</strong>
+                  @if (event.note) {
+                    <p>{{ event.note }}</p>
+                  }
+                  <time [dateTime]="event.createdAt">{{
+                    event.createdAt | date: "dd/MM/yyyy HH:mm"
+                  }}</time>
+                </div>
+              </li>
+            }
+          </ol>
+        }
+      </article>
+    } @else if (
+      result.status === "PREPARING" || result.status === "CANCELLED" || result.status === "CANCELLATION_REQUESTED" || result.status === "REFUNDED"
+    ) {
+      <article class="card tracking-result">
+        <div class="tracking-result-heading">
+          <div>
+            <p class="product-code">MÃ ĐƠN HÀNG</p>
+            <h2>{{ result.id }}</h2>
+            <button
+              type="button"
+              class="tracking-copy"
+              (click)="copyCode(result.id)"
+            >
+              {{ copied() ? "Đã sao chép" : "Sao chép mã đơn" }}
+            </button>
+          </div>
+          <span class="status-label" [class]="statusClass(result.status)">{{
+            statusLabel(result.status)
+          }}</span>
+        </div>
+        @if (result.status === "PREPARING") {
+          <p class="tracking-next-step">
+            Đơn đang được chuẩn bị. Trạng thái giao hàng và mã vận đơn sẽ xuất
+            hiện sau khi cửa hàng kích hoạt giao hàng.
+          </p>
+          @if (payment()?.method === "MOMO" && payment()?.status === "PAID") {
+            <label class="tracking-refund-account">Thông tin ngân hàng nhận hoàn tiền
+              <input [value]="refundAccount()" (input)="refundAccount.set($any($event.target).value)" maxlength="300" placeholder="Ngân hàng - số tài khoản - tên chủ tài khoản" />
+            </label>
+          }
+          <button
+            type="button"
+            class="tracking-cancel-button"
+            [disabled]="cancelling() || paymentLoading()"
+            (click)="cancelOrder(result)"
+          >
+            {{ cancelling() ? "Đang hủy…" : "Hủy đơn hàng" }}
+          </button>
+          @if (cancelError()) {
+            <p class="notice notice-error" role="alert">{{ cancelError() }}</p>
+          }
+        } @else if (result.status === "CANCELLATION_REQUESTED") {
+          <p class="tracking-next-step">Cửa hàng đã nhận yêu cầu hủy. Nếu yêu cầu được duyệt, cửa hàng sẽ chuyển tiền hoàn vào tài khoản bạn đã cung cấp.</p>
+        } @else if (result.status === "REFUNDED") {
+          <p class="tracking-next-step">Đơn hàng đã hủy và cửa hàng đã ghi nhận hoàn tiền thủ công.</p>
+        } @else {
+          <p class="tracking-next-step">Đơn hàng này đã được hủy.</p>
+        }
+        <ul>
+          @for (item of result.items; track item.productId) {
+            <li>
+              <span>{{ item.name }} × {{ item.quantity }}</span
+              ><span>{{
+                item.unitPrice * item.quantity | currency: "VND"
+              }}</span>
+            </li>
+          }
+        </ul>
+        <p class="tracking-total">
+          Tổng tiền <strong>{{ result.total | currency: "VND" }}</strong>
+        </p>
+      </article>
+    } @else if (result.status === "RETURNED") {
+      <article class="card tracking-result"><h2>{{ result.id }}</h2><p>Hàng đã được hoàn về kho.</p></article>
+    } @else if (busy()) {
+      <p class="notice" role="status">Đang tải trạng thái giao hàng…</p>
+    } @else if (shipmentError()) {
+      <p class="notice notice-error" role="alert">{{ shipmentError() }}</p>
+      <button
+        type="button"
+        class="tracking-refresh-button"
+        [disabled]="busy()"
+        (click)="refresh(result)"
+      >
+        Thử tải lại trạng thái giao hàng
+      </button>
+    } @else {
+      <p class="notice" role="status">
+        Đơn hàng đã chuyển sang giao vận nhưng chưa có dữ liệu vận chuyển.
+      </p>
+    }
+  }
+</div>

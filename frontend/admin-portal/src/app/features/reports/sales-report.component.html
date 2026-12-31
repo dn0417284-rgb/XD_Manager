@@ -1,0 +1,317 @@
+<div class="admin-feature-page sales-report-page">
+  <header class="admin-page-heading sales-report-heading">
+    <div>
+      <span class="admin-page-eyebrow">PHÂN TÍCH CỬA HÀNG</span>
+      <h1>Báo cáo tổng hợp</h1>
+    </div>
+  </header>
+
+  <section class="report-filter surface" aria-label="Bộ lọc thời gian">
+    <label
+      >Từ ngày
+      <input
+        type="date"
+        [value]="from()"
+        (change)="setFrom($any($event.target).value)"
+    /></label>
+    <label
+      >Đến ngày
+      <input
+        type="date"
+        [value]="to()"
+        (change)="setTo($any($event.target).value)"
+    /></label>
+    <button
+      class="button"
+      type="button"
+      [disabled]="loading()"
+      (click)="load()"
+    >
+      Áp dụng
+    </button>
+  </section>
+
+  @if (error()) {
+    <section class="sales-report-error" role="alert">
+      <strong>Chưa tải được báo cáo</strong>
+      <p>{{ error() }}</p>
+      <button type="button" class="button" (click)="load()">Thử lại</button>
+    </section>
+  } @else if (loading() && !orders()) {
+    <section class="sales-report-loading" role="status">
+      <span></span><span></span>
+      <p>Đang tổng hợp dữ liệu từ các dịch vụ…</p>
+    </section>
+  } @else {
+    @if (warning()) {
+      <p class="report-warning" role="status">{{ warning() }}</p>
+    }
+    <section class="report-kpis" aria-label="Tổng quan">
+      <article class="report-kpi">
+        <span>Doanh thu</span
+        ><strong>{{ totalRevenue() | currency: "VND" }}</strong
+        ><small>Đơn đã giao thành công</small>
+      </article>
+      <article class="report-kpi">
+        <span>Tổng đơn</span><strong>{{ orders()?.total | number }}</strong
+        ><small>Trong khoảng thời gian đã chọn</small>
+      </article>
+      <article class="report-kpi">
+        <span>Thành công</span
+        ><strong>{{ totalSuccessfulOrders() | number }}</strong
+        ><small>Đơn hoàn tất</small>
+      </article>
+      <article class="report-kpi">
+        <span>{{ statusLabel('CANCELLED') }}</span><strong>{{ cancelledOrders() | number }}</strong
+        ><small>Đơn bị hủy</small>
+      </article>
+    </section>
+
+    <div class="report-grid">
+      <section class="report-panel">
+        <header>
+          <div>
+            <span class="admin-page-eyebrow">ĐƠN HÀNG</span>
+            <h2>Theo trạng thái</h2>
+          </div>
+        </header>
+        <div class="report-chart-layout">
+          <div class="report-donut" [style.background]="statusChartStyle()">
+            <span>{{ orders()?.total ?? 0 }}<small>đơn</small></span>
+          </div>
+          <div class="report-breakdown">
+            @for (entry of statusEntries(orders()?.byStatus); track entry[0]) {
+              <div>
+                <span>{{ statusLabel(entry[0]) }}</span
+                ><strong>{{ entry[1] | number }}</strong>
+              </div>
+            } @empty {
+              <p class="empty-cell">Chưa có đơn hàng.</p>
+            }
+          </div>
+        </div>
+      </section>
+      <section class="report-panel">
+        <header>
+          <div>
+            <span class="admin-page-eyebrow">DOANH THU</span>
+            <h2>Biểu đồ doanh thu</h2>
+          </div>
+          <strong>{{ totalRevenue() | currency: "VND" }}</strong>
+        </header>
+        @if (revenue().length) {
+          <div class="report-line-chart">
+            <svg
+              viewBox="0 0 100 100"
+              role="img"
+              aria-label="Biểu đồ doanh thu theo ngày"
+            >
+              <line x1="5" y1="94" x2="95" y2="94" />
+              <line x1="5" y1="12" x2="5" y2="94" />
+              <polyline [attr.points]="chartPoints()" />
+              <ng-container>
+                @for (row of revenue(); track row.period; let i = $index) {
+                  <circle
+                    [attr.cx]="
+                      revenue().length === 1
+                        ? 50
+                        : 6 + (i * 88) / (revenue().length - 1)
+                    "
+                    [attr.cy]="94 - row.revenue * 82 / (revenue().reduce((max, item) => item.revenue > max ? item.revenue : max, 1))"
+                    r="1.5"
+                  />
+                }
+              </ng-container>
+            </svg>
+            <div class="report-chart-labels">
+              <span>{{ revenue()[0].period }}</span
+              ><span>{{ revenue()[revenue().length - 1].period }}</span>
+            </div>
+          </div>
+        } @else {
+          <p class="empty-cell">Không có dữ liệu trong khoảng thời gian này.</p>
+        }
+      </section>
+    </div>
+
+    <div class="report-grid">
+      <section class="report-panel">
+        <header>
+          <div>
+            <span class="admin-page-eyebrow">HIỆU QUẢ SẢN PHẨM</span>
+            <h2>Top 5 sản phẩm bán chạy</h2>
+          </div>
+        </header>
+        <div class="report-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Sản phẩm</th>
+                <th>Mã</th>
+                <th class="numeric">Số lượng</th>
+                <th class="numeric">Doanh thu</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (product of topProducts(); track product.productId) {
+                <tr>
+                  <td>{{ product.name }}</td>
+                  <td>{{ product.productId }}</td>
+                  <td class="numeric">{{ product.quantity | number }}</td>
+                  <td class="numeric">
+                    {{ product.revenue | currency: "VND" }}
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="4" class="empty-cell">
+                    Chưa có sản phẩm bán hoàn tất.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="report-panel">
+        <header>
+          <div>
+            <span class="admin-page-eyebrow">TỒN KHO</span>
+            <h2>Hiện trạng kho</h2>
+          </div>
+        </header>
+        <div class="report-stock-summary">
+          <div>
+            <span>Tổng sản phẩm</span
+            ><strong>{{ inventory()?.itemCount | number }}</strong>
+          </div>
+          <div>
+            <span>Sắp hết hàng</span
+            ><strong>{{ inventory()?.lowStock | number }}</strong>
+          </div>
+          <div>
+            <span>Hết hàng</span
+            ><strong>{{ outOfStockCount() | number }}</strong>
+          </div>
+        </div>
+        <div class="report-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Sản phẩm</th>
+                <th class="numeric">Tồn</th>
+                <th class="numeric">Khả dụng</th>
+                <th>Cảnh báo</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of inventory()?.balances ?? []; track row.productId) {
+                <tr>
+                  <td>{{ row.productId }}</td>
+                  <td class="numeric">{{ row.onHand }}</td>
+                  <td class="numeric">{{ row.available }}</td>
+                  <td>{{ row.lowStock ? "Sắp hết" : "Bình thường" }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="4" class="empty-cell">
+                    Không có dữ liệu tồn kho.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <h3>Biến động theo loại</h3>
+        <div class="report-breakdown">
+          @for (
+            entry of movementEntries(inventory()?.byMovementType);
+            track entry[0]
+          ) {
+            <div>
+              <span>{{ movementTypeLabel(entry[0]) }}</span
+              ><strong
+                >{{ entry[1].count }} lần ·
+                {{ entry[1].onHandDelta | number: "1.0-3" }}</strong
+              >
+            </div>
+          }
+        </div>
+      </section>
+    </div>
+
+    <div class="report-grid">
+      <section class="report-panel">
+        <header>
+          <div>
+            <span class="admin-page-eyebrow">THANH TOÁN</span>
+            <h2>Trạng thái giao dịch</h2>
+          </div>
+        </header>
+        <div class="report-breakdown">
+          @for (entry of statusEntries(payments()?.byStatus); track entry[0]) {
+            <div>
+              <span>{{ paymentStatusLabel(entry[0]) }}</span
+              ><strong
+                >{{ entry[1] | number }} ·
+                {{
+                  payments()?.amountByStatus?.[entry[0]] | currency: "VND"
+                }}</strong
+              >
+            </div>
+          }
+        </div>
+        <p class="report-caption">
+          MoMo: {{ payments()?.momoReconciliation?.momoPayments | number }} giao
+          dịch · {{ payments()?.momoReconciliation?.refunded | number }} đã hoàn
+          tiền.
+        </p>
+      </section>
+      <section class="report-panel">
+        <header>
+          <div>
+            <span class="admin-page-eyebrow">NHẬP HÀNG</span>
+            <h2>Nhà cung cấp</h2>
+          </div>
+        </header>
+        <div class="report-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nhà cung cấp</th>
+                <th class="numeric">Phiếu</th>
+                <th class="numeric">Giá trị xác nhận</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (supplier of suppliers(); track supplier.supplierId) {
+                <tr>
+                  <td>{{ supplier.supplierName }}</td>
+                  <td class="numeric">{{ supplier.receiptCount | number }}</td>
+                  <td class="numeric">
+                    {{ supplier.confirmedValue | currency: "VND" }}
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="3" class="empty-cell">
+                    Chưa có dữ liệu nhà cung cấp.
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="report-caption">
+          {{ receipts()?.confirmedCount | number }} /
+          {{ receipts()?.receiptCount | number }} phiếu đã xác nhận.
+        </p>
+      </section>
+    </div>
+
+    <footer class="sales-report-updated">
+      Cập nhật lúc {{ refreshedAt() | date: "dd/MM/yyyy, HH:mm:ss" }}
+    </footer>
+  }
+</div>

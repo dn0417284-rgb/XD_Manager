@@ -1,0 +1,138 @@
+
+    <div class="auth-form-content">
+      @if (googleEmail()) {
+        <div class="auth-form-heading">
+          <p class="auth-form-kicker">ĐĂNG NHẬP VỚI GOOGLE</p>
+          <h1>Xác thực email</h1>
+          <p role="status">Nhập 6 chữ số đã gửi tới <strong>{{ googleEmail() }}</strong>. Mã có hiệu lực trong 5 phút.</p>
+        </div>
+        @if (error()) { <p class="auth-error" role="alert">{{ error() }}</p> }
+        <form class="auth-fields google-otp" (ngSubmit)="confirmGoogle()">
+          <div class="google-digits">
+            @for (i of [0, 1, 2, 3, 4, 5]; track i) {
+              <div class="otp-cell" aria-hidden="true" [class.active]="otpPosition() === i">{{ googleOtp()[i] }}</div>
+            }
+            <input #otpInput type="tel" maxlength="6" inputmode="numeric" autocomplete="one-time-code"
+              aria-label="Mã OTP 6 chữ số" [readonly]="busy()" [value]="googleOtp()"
+              (input)="updateOtp(otpInput, $event)" (compositionend)="updateOtp(otpInput, $event)"
+              (selectionchange)="syncOtpPosition(otpInput)" (paste)="pasteOtp(otpInput, $event)">
+          </div>
+          <button type="submit" class="auth-submit" [disabled]="busy() || googleOtp().length !== 6">
+            {{ busy() ? 'Đang xử lý…' : 'Xác nhận mã OTP' }}
+          </button>
+          <div class="otp-actions">
+            <button class="change-email" type="button" (click)="resendGoogle()" [disabled]="busy() || remaining()">
+              {{ remaining() ? 'Gửi lại mã sau ' + remaining() + 's' : 'Gửi lại mã' }}
+            </button>
+            <button class="change-email" type="button" (click)="cancelGoogle()" [disabled]="busy()">Quay lại đăng nhập</button>
+          </div>
+        </form>
+      }
+      <div [hidden]="!!googleEmail()">
+      <div class="auth-form-heading">
+        <p class="auth-form-kicker">{{ portal() === 'admin' ? 'XD MANAGER · QUẢN TRỊ' : mode() === 'register' ? 'TÀI KHOẢN KHÁCH HÀNG' : 'CHÀO MỪNG TRỞ LẠI' }}</p>
+        <h1>{{ portal() === 'admin' ? 'Đăng nhập quản trị' : mode() === 'register' ? 'Tạo tài khoản' : 'Đăng nhập' }}</h1>
+        <p>{{ portal() === 'admin' ? 'Dành cho nhân sự được cấp tài khoản bởi XD Manager.' : mode() === 'register' ? 'Lưu hồ sơ, địa chỉ nhận hàng và trao đổi với cửa hàng thuận tiện hơn.' : 'Tiếp tục quản lý hồ sơ, địa chỉ và cuộc trao đổi với cửa hàng.' }}</p>
+      </div>
+
+      @if (error()) { <p class="auth-error" role="alert" tabindex="-1">{{ error() }}</p> }
+
+      @if (mode() === 'register' && !proof()) {
+        <form class="auth-fields" #step="ngForm" (ngSubmit)="step.valid && (sent() ? verifyOtp() : sendOtp())">
+          <div class="auth-field">
+            <label for="authEmail">Email đăng nhập *</label>
+            <div class="auth-otp-row">
+              <input id="authEmail" name="email" [(ngModel)]="email" [readonly]="busy() || sent()" required email maxlength="254" type="email" autocomplete="email" placeholder="ban@example.com" #address="ngModel">
+              <button type="button" class="auth-otp-send" [disabled]="busy() || address.invalid || remaining()" (click)="sendOtp()">
+                {{ remaining() ? 'Gửi lại (' + remaining() + 's)' : sent() ? 'Gửi lại' : busy() ? 'Đang gửi…' : 'Gửi mã' }}
+              </button>
+            </div>
+          </div>
+          @if (sent()) {
+            <p class="auth-otp-note" role="status">Mã xác thực 6 số đã được gửi tới hộp thư email của bạn. Mã có hiệu lực trong 5 phút.</p>
+            <div class="auth-field">
+              <label for="otp">Mã OTP *</label>
+              <input id="otp" name="otp" [ngModel]="otp" (ngModelChange)="updateRegistrationOtp($event)"
+                [readonly]="busy()" required inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="one-time-code" placeholder="Nhập 6 chữ số">
+            </div>
+            <button class="auth-submit" type="submit" [disabled]="busy() || step.invalid">Xác nhận mã OTP</button>
+            <button type="button" class="change-email" [disabled]="busy()" (click)="resetEmail()">Đổi email</button>
+          }
+        </form>
+      } @else {
+      <form class="auth-fields" (ngSubmit)="form.valid && submit()" #form="ngForm">
+        @if (mode() === 'register') {
+          <div class="auth-otp-note">
+            Đã xác thực <strong>{{ email }}</strong>
+            <button type="button" class="change-email" [disabled]="busy()" (click)="resetEmail()">Xác thực lại</button>
+          </div>
+          <div class="auth-field">
+            <label for="authDisplayName">Tên hiển thị *</label>
+            <input id="authDisplayName" name="displayName" [(ngModel)]="displayName" required maxlength="120" autocomplete="name" [readonly]="busy()" placeholder="Nguyễn Minh Anh">
+          </div>
+          <div class="auth-field">
+            <label for="phone">Số điện thoại</label>
+            <input id="phone" type="tel" name="phone" [(ngModel)]="phone" [readonly]="busy()" maxlength="32" autocomplete="tel" pattern="[+]?[0-9]( *[0-9]){7,14}" #tel="ngModel">
+            @if (tel.invalid && tel.touched) { <small>Số điện thoại không hợp lệ.</small> }
+          </div>
+        } @else {
+          <div class="auth-field">
+            <label for="authEmail">Email</label>
+            <input id="authEmail" name="email" [(ngModel)]="email" required email maxlength="254" type="email" autocomplete="username" [readonly]="busy()" placeholder="ban@example.com">
+          </div>
+        }
+        <div class="auth-field">
+          <label for="password">Mật khẩu{{ mode() === 'register' ? ' *' : '' }}</label>
+          <div class="auth-password-wrap">
+            <input id="password" name="password" [(ngModel)]="password" required minlength="8" maxlength="128" [readonly]="busy()" [type]="showPassword() ? 'text' : 'password'" [attr.autocomplete]="mode() === 'register' ? 'new-password' : 'current-password'" placeholder="Tối thiểu 8 ký tự">
+            <button class="auth-password-toggle" type="button" (click)="showPassword.set(!showPassword())" [attr.aria-label]="(showPassword() ? 'Ẩn' : 'Hiện') + ' mật khẩu'">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/>
+                @if (showPassword()) { <path d="M3 3L21 21"/> }
+              </svg>
+            </button>
+          </div>
+        </div>
+        @if (mode() === 'register') {
+        <div class="auth-field">
+          <label for="confirmation">Xác nhận mật khẩu{{ mode() === 'register' ? ' *' : '' }}</label>
+          <div class="auth-password-wrap">
+            <input id="confirmation" name="confirmation" [(ngModel)]="confirmation" required minlength="8" maxlength="128" [readonly]="busy()" [type]="showConfirm() ? 'text' : 'password'" [attr.autocomplete]="mode() === 'register' ? 'new-password' : 'current-password'" placeholder="Nhập lại mật khẩu">
+            <button class="auth-password-toggle" type="button" (click)="showConfirm.set(!showConfirm())" [attr.aria-label]="(showConfirm() ? 'Ẩn' : 'Hiện') + ' mật khẩu xác nhận'">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/>
+                @if (showConfirm()) { <path d="M3 3L21 21"/> }
+              </svg>
+            </button>
+          </div>
+        </div>
+          @if (confirmation && confirmation !== password) { <small role="alert">Mật khẩu xác nhận chưa khớp.</small> }
+        } @else if (portal() === 'storefront') {
+          <label class="auth-remember">
+            <input type="checkbox" [checked]="remember()" [disabled]="busy()" (change)="toggleRemember()">
+            Nhớ mật khẩu
+          </label>
+        }
+        <button class="auth-submit" type="submit" [disabled]="busy() || form.invalid || (mode() === 'register' && (!displayName.trim() || confirmation !== password))">
+          @if (busy()) { <span class="auth-spinner" aria-hidden="true"></span>Đang xử lý… }
+          @else { {{ mode() === 'register' ? 'Hoàn tất đăng ký & Vào cửa hàng' : portal() === 'admin' ? 'Đăng nhập quản trị' : 'Đăng nhập' }} }
+        </button>
+      </form>
+      }
+
+      @if (portal() === 'storefront' && mode() === 'login') {
+        <div class="auth-google" #googleButton [attr.inert]="busy() ? '' : null" aria-label="Đăng nhập với Google"></div>
+        @if (googleError()) {
+          <button type="button" class="change-email" (click)="loadGoogle()">Không tải được Đăng nhập với Google. Thử lại</button>
+        }
+      }
+
+      @if (portal() === 'storefront') {
+        <p class="auth-form-switch">
+          @if (mode() === 'register') { Đã có tài khoản? <a routerLink="/login">Đăng nhập</a> }
+          @else { Chưa có tài khoản? <a routerLink="/register">Tạo tài khoản khách hàng</a> }
+        </p>
+      }
+      @if (portal() === 'admin') { <p class="auth-admin-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 20 6v5c0 5-3.4 8.2-8 10-4.6-1.8-8-5-8-10V6l8-3Z"/><path d="m9 12 2 2 4-4"/></svg> Tài khoản được quản lý bởi quản trị viên hệ thống.</p> }
+      </div>
+    </div>

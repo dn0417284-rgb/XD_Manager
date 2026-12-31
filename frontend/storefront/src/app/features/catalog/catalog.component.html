@@ -1,0 +1,154 @@
+<section class="storefront-feature" aria-label="Khám phá vật liệu">
+  <div class="store-hero-copy">
+    <p class="store-hero-label">VẬT LIỆU CHO CÔNG TRÌNH CỦA BẠN</p>
+    <h1 id="store-title">Chọn vật liệu tốt.<br />Xây công trình bền.</h1>
+    <p>
+      Thông tin sản phẩm và đơn giá được tải trực tiếp từ danh mục của cửa hàng.
+      Chọn đúng vật liệu, đặt hàng trong vài bước.
+    </p>
+    <a class="button" routerLink="/" fragment="featured-products"
+      >Chọn mua vật liệu <span aria-hidden="true">→</span></a
+    >
+    <div class="store-value-points" aria-label="Điểm nổi bật">
+      <span><b>01</b> Giá từ danh mục</span
+      ><span><b>02</b> Xác nhận đơn rõ ràng</span
+      ><span><b>03</b> Hỗ trợ trực tiếp</span>
+    </div>
+    <div class="store-hero-illustration" aria-hidden="true">
+      <app-material-artwork
+        class="hero-cement-art"
+        kind="cement"
+        [hero]="true"
+        [decorative]="true"
+      />
+      <app-material-artwork
+        class="hero-brick-art"
+        kind="brick"
+        [hero]="true"
+        [decorative]="true"
+      />
+    </div>
+  </div>
+</section>
+
+<section class="store-home-section" id="materials-categories">
+  <div class="store-section-heading">
+    <div>
+      <p class="catalog-eyebrow">TÌM ĐÚNG THỨ BẠN CẦN</p>
+      <h2>Danh mục vật liệu</h2>
+    </div>
+    <span>Từ kết cấu đến xây thô</span>
+  </div>
+  <div class="store-category-cards">
+    @for (category of categories(); track category.name) {
+      <button
+        class="store-category-card"
+        type="button"
+        (click)="selectCategory(category.name)"
+      >
+        <span class="store-category-art"
+          ><app-material-artwork [kind]="category.kind" [decorative]="true"
+        /></span>
+        <span class="store-category-name">{{ category.name }}</span>
+        <small>{{ category.products.length }} sản phẩm</small>
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M4 12h16m-6-6 6 6-6 6" />
+        </svg>
+      </button>
+    }
+    @if (!categories().length) {
+      <p class="storefront-category-empty">
+        Chưa có nhóm danh mục từ dữ liệu sản phẩm.
+      </p>
+    }
+  </div>
+</section>
+
+<section
+  class="store-home-section store-featured-section"
+  id="featured-products"
+>
+  <div class="store-section-heading">
+    <div>
+      <p class="catalog-eyebrow">LỰA CHỌN CHO BẠN</p>
+      <h2>Vật liệu nổi bật</h2>
+    </div>
+    <a
+      class="button button-secondary"
+      routerLink="/"
+      fragment="materials-categories"
+      >Xem tất cả <span aria-hidden="true">→</span></a
+    >
+  </div>
+  @if (selectedCategory() || query()) {
+    <div class="store-filter-status">
+      <span>
+        @if (selectedCategory()) {
+          Danh mục: <strong>{{ selectedCategory() }}</strong>
+        }
+        @if (selectedCategory() && query()) {
+          <i aria-hidden="true">·</i>
+        }
+        @if (query()) {
+          Từ khóa: <strong>“{{ query() }}”</strong>
+        }
+      </span>
+      <button type="button" (click)="clearFilters()">Xóa tất cả bộ lọc</button>
+    </div>
+  }
+  @if (error()) {
+    <div class="store-api-error" role="alert">
+      <div>
+        <strong>Danh mục chưa tải được</strong>
+        <p>{{ error() }}</p>
+      </div>
+      <button
+        class="button button-secondary"
+        type="button"
+        (click)="loadProducts()"
+      >
+        Thử lại
+      </button>
+    </div>
+  } @else if (!products()) {
+    <div
+      class="store-product-grid store-product-grid-loading"
+      role="status"
+      aria-label="Đang tải danh mục"
+    >
+      @for (placeholder of [1, 2, 3]; track placeholder) {
+        <article class="store-product-skeleton" aria-hidden="true">
+          <span></span><i></i><i></i><b></b>
+        </article>
+      }
+    </div>
+  } @else if (!visibleProducts().length) {
+    <div class="empty-state">
+      <h2>Chưa có sản phẩm phù hợp</h2>
+      <p>Thử chọn danh mục khác hoặc xóa bộ lọc.</p>
+      <button
+        type="button"
+        class="button button-secondary"
+        (click)="clearFilters()"
+      >
+        Xóa bộ lọc
+      </button>
+    </div>
+  } @else {
+    <p class="store-result-count">
+      {{ visibleProducts().length }} sản phẩm từ danh mục cửa hàng
+    </p>
+    <div class="store-product-grid">
+      @for (product of visibleProducts(); track product.id) {
+        <app-store-product-card [product]="product" />
+      }
+    </div>
+  }
+</section>

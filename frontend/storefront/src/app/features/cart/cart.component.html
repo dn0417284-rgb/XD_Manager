@@ -1,0 +1,29 @@
+<div class="order-flow-head"><a routerLink="/">&#8592; Ti&#7871;p t&#7909;c mua h&#224;ng</a><p>&#272;&#416;N H&#192;NG C&#7910;A B&#7840;N</p><h1>Gi&#7887; h&#224;ng</h1><span>Ki&#7875;m tra v&#7853;t li&#7879;u v&#224; s&#7889; l&#432;&#7907;ng tr&#432;&#7899;c khi x&#225;c nh&#7853;n.</span><div class="order-flow-steps"><span class="is-current"><i>1</i>Gi&#7887; h&#224;ng</span><b></b><span><i>2</i>X&#225;c nh&#7853;n</span><b></b><span><i>3</i>Ho&#224;n t&#7845;t</span></div></div>
+@if (cart.syncing()) { <p class="cart-sync-notice" role="status">&#272;ang t&#7843;i gi&#7887; h&#224;ng...</p> }
+@if (cart.syncError()) { <p class="cart-sync-warning" role="status">{{ cart.syncError() }}</p> }
+@if (!cart.syncing() && cart.count()) {
+  <section class="cart-layout">
+    <div class="surface cart-surface"><div class="cart-lines">
+      @for (item of cart.items(); track item.product.id) {
+        <article class="cart-line">
+          <div class="cart-line-art"><app-material-artwork [kind]="item.product.kind ?? 'cement'" [decorative]="true" /></div>
+          <div class="cart-line-product"><strong>{{ item.product.name }}</strong><small>SKU {{ item.product.id }} &middot; {{ item.product.price | currency:'VND' }} / {{ item.product.unit }}</small></div>
+          <div class="cart-quantity" [attr.aria-label]="'So luong ' + item.product.name"><button type="button" [disabled]="item.quantity <= 1" (click)="cart.setQuantity(item.product.id, item.quantity - 1)" aria-label="Giam so luong">&#8722;</button><span>{{ item.quantity }}</span><button type="button" [disabled]="item.quantity >= 1000" (click)="cart.setQuantity(item.product.id, item.quantity + 1)" aria-label="Tang so luong">+</button></div>
+          <div class="cart-line-subtotal"><small>Th&#224;nh ti&#7873;n</small><strong>{{ item.product.price * item.quantity | currency:'VND' }}</strong></div>
+          <button class="button-quiet" type="button" (click)="cart.remove(item.product.id)" [attr.aria-label]="'Xoa ' + item.product.name">X&#243;a</button>
+        </article>
+      }
+    </div></div>
+    <aside class="cart-summary" aria-labelledby="summary-title">
+      <h2 id="summary-title">TÓM TẮT ĐƠN HÀNG</h2>
+      <div class="summary-row">
+        <span>Tạm tính ({{ cart.count() }} sản phẩm)</span>
+        <strong>{{ cart.total() | currency:'VND' }}</strong>
+      </div>
+      <small>Phí vận chuyển được tính ở bước thanh toán</small>
+      <a class="button" routerLink="/checkout">Tiến hành đặt hàng <span aria-hidden="true">→</span></a>
+    </aside>
+  </section>
+} @else if (!cart.syncing()) {
+  <section class="empty-state store-cart-empty"><span class="order-empty-icon" aria-hidden="true">&#43;</span><h2>Gi&#7887; h&#224;ng &#273;ang tr&#7889;ng</h2><p>Ch&#7885;n v&#7853;t li&#7879;u c&#7847;n d&#249;ng cho c&#244;ng tr&#236;nh, s&#7843;n ph&#7849;m s&#7869; xu&#7845;t hi&#7879;n t&#7841;i &#273;&#226;y.</p><a class="button" routerLink="/">Kh&#225;m ph&#225; v&#7853;t li&#7879;u</a></section>
+}

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="1050" viewBox="0 0 1300 1050">
+<defs><marker id="a" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#52657a"/></marker></defs><rect width="1300" height="1050" fill="white"/><text x="650" y="44" text-anchor="middle" font-family="Arial" font-size="26" font-weight="bold" fill="#17365d">LUỒNG ĐẶT HÀNG, THANH TOÁN VÀ GIAO HÀNG</text>
+<g font-family="Arial" text-anchor="middle" fill="#17365d" stroke="#3d658c" stroke-width="2">
+<rect x="435" y="80" width="430" height="62" rx="14" fill="#e8f1fb"/><text x="650" y="118" stroke="none" font-size="19" font-weight="bold">Khách đăng ký / đăng nhập</text>
+<rect x="435" y="175" width="430" height="62" rx="14" fill="#f3f8fc"/><text x="650" y="213" stroke="none" font-size="19">Tìm sản phẩm và thêm vào giỏ hàng</text>
+<rect x="435" y="270" width="430" height="62" rx="14" fill="#f3f8fc"/><text x="650" y="308" stroke="none" font-size="19">Chọn địa chỉ, xác nhận đơn hàng</text>
+<polygon points="650,365 790,425 650,485 510,425" fill="#fff4e5"/><text x="650" y="432" stroke="none" font-size="18" font-weight="bold">Cửa hàng kiểm tra tồn?</text>
+<rect x="940" y="395" width="300" height="65" rx="12" fill="#fdecec"/><text x="1090" y="435" stroke="none" font-size="18">Báo khách điều chỉnh / hủy</text>
+<rect x="435" y="530" width="430" height="62" rx="14" fill="#f3f8fc"/><text x="650" y="568" stroke="none" font-size="19">Tạo đơn hàng</text>
+<polygon points="650,620 790,680 650,740 510,680" fill="#fff4e5"/><text x="650" y="687" stroke="none" font-size="18" font-weight="bold">Chọn thanh toán</text>
+<rect x="70" y="790" width="300" height="65" rx="12" fill="#eaf6ef"/><text x="220" y="830" stroke="none" font-size="18">MoMo: ghi nhận kết quả</text>
+<rect x="500" y="790" width="300" height="65" rx="12" fill="#eaf6ef"/><text x="650" y="830" stroke="none" font-size="18">COD: thu tiền khi nhận</text>
+<rect x="435" y="900" width="430" height="62" rx="14" fill="#f3f8fc"/><text x="650" y="938" stroke="none" font-size="19">Chuẩn bị hàng, cập nhật vận chuyển</text>
+<rect x="435" y="980" width="430" height="55" rx="14" fill="#e8f1fb"/><text x="650" y="1015" stroke="none" font-size="18" font-weight="bold">Giao hàng, cập nhật trạng thái, khách theo dõi</text>
+</g>
+<g fill="none" stroke="#52657a" stroke-width="2.5" marker-end="url(#a)">
+<path d="M650 142 L650 175"/><path d="M650 237 L650 270"/><path d="M650 332 L650 365"/><path d="M650 485 L650 530"/><path d="M790 425 L940 425"/><path d="M650 592 L650 620"/><path d="M560 715 C480 755 360 770 290 790"/><path d="M740 715 C820 755 910 770 800 810"/><path d="M220 855 C270 890 360 920 435 930"/><path d="M650 855 L650 900"/><path d="M650 962 L650 980"/>
+</g>
+<g font-family="Arial" font-size="15" fill="#334155"><text x="815" y="410">Có hàng</text><text x="872" y="412">Không</text><text x="398" y="755">MoMo</text><text x="827" y="755">COD</text></g>
+</svg>

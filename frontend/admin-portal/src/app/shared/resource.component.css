@@ -1,0 +1,64 @@
+.admin-resource-page .resource-table {
+  overflow-x: auto;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.admin-resource-page .resource-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.admin-resource-page .resource-table th {
+  background: #f8fafb;
+  color: #708088;
+  font-size: .67rem;
+  font-weight: 720;
+  letter-spacing: .035em;
+}
+
+.admin-resource-page .resource-table th, .admin-resource-page .resource-table td {
+  border-bottom: 1px solid #edf1f3;
+  padding: .86rem 1.2rem;
+  text-align: left;
+}
+
+.admin-resource-page .resource-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.admin-resource-page .resource-table td {
+  color: #314852;
+  font-size: .79rem;
+}
+
+.admin-resource-page .resource-table tbody tr:hover {
+  background: #fafcfc;
+}
+
+.admin-loading-line {
+  display: block;
+  height: .8rem;
+  border-radius: .3rem;
+  background: linear-gradient(90deg, #eff3f4 20%, #f8f9fa 45%, #eff3f4 70%);
+  background-size: 200% 100%;
+  animation: dashboard-shimmer 1.3s linear infinite;
+}
+
+.admin-loading-line {
+  width: 8rem;
+}
+
+.admin-loading-line.short {
+  width: 4rem;
+}
+
+@media (max-width: 760px) {
+
+  .admin-resource-page .resource-table th, .admin-resource-page .resource-table td {
+    padding-inline: .75rem;
+  }
+}
+
+:host { display: block; }

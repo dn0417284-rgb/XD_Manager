@@ -1,4 +1,8 @@
-import { bootstrap } from '../../../shared/bootstrap';
+import { bootstrap as startApp, type BootstrapOptions } from '../../../shared/bootstrap';
 import { AppModule } from './app.module';
 
-void bootstrap(AppModule, 'sales-service', 3004);
+export function bootstrap(options?: BootstrapOptions) {
+  return startApp(AppModule, 'sales-service', 3004, options);
+}
+
+if (require.main === module) void bootstrap();

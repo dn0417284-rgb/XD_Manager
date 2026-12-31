@@ -2,7 +2,7 @@ CREATE DATABASE IF NOT EXISTS xd_reporting
     CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_cs;
 USE xd_reporting;
 
--- Each row is a copy of the fields needed from one Sales order.
+
 CREATE TABLE IF NOT EXISTS sales_order_facts (
     order_id CHAR(36) PRIMARY KEY,
     created_at DATETIME(3) NOT NULL,

@@ -1,0 +1,136 @@
+.notif-bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.notif-bell-button {
+  position: relative;
+  display: inline-grid;
+  width: 2.3rem;
+  height: 2.3rem;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--brand);
+  cursor: pointer;
+}
+
+.notif-bell-button:hover {
+  border-color: var(--brand);
+}
+
+.notif-bell-button svg {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
+.notif-bell-badge {
+  position: absolute;
+  top: -0.3rem;
+  right: -0.3rem;
+  display: inline-grid;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  place-items: center;
+  padding: 0 0.25rem;
+  border-radius: 0.55rem;
+  background: var(--action);
+  color: #fff;
+  font-size: 0.66rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.notif-panel {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 40;
+  width: min(22rem, 88vw);
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  box-shadow: 0 18px 40px rgb(22 45 59 / 16%);
+  overflow: hidden;
+}
+
+.notif-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.notif-panel-head strong {
+  color: var(--brand);
+  font-size: 0.9rem;
+}
+
+.notif-mark-all {
+  border: 0;
+  background: transparent;
+  color: var(--action);
+  font-size: 0.74rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.notif-empty {
+  margin: 0;
+  padding: 1.5rem 0.9rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.notif-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 22rem;
+  overflow-y: auto;
+}
+
+.notif-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.notif-item {
+  display: grid;
+  gap: 0.2rem;
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.notif-item:hover {
+  background: var(--brand-soft);
+}
+
+.notif-item.unread {
+  background: var(--action-soft);
+}
+
+.notif-item-title {
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.notif-item-message {
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.notif-item-time {
+  color: var(--muted);
+  font-size: 0.68rem;
+}

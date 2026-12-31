@@ -1,0 +1,298 @@
+<div class="page-head">
+  <div>
+    <h1>Tồn kho</h1>
+    <p class="subtitle">
+      Theo dõi tồn thực tế, hàng đang giữ, tồn khả dụng và ngưỡng cảnh báo tồn
+      thấp.
+    </p>
+  </div>
+</div>
+
+@if (isAdmin()) {
+  <p class="notice" role="alert">{{ notice }}</p>
+}
+
+<div class="stats">
+  <div class="stat">
+    <span class="stat-label">Tổng mặt hàng đang quản lý</span>
+    <span class="stat-value">{{ stats().total }}</span>
+  </div>
+  <div class="stat">
+    <span class="stat-label">Mặt hàng đang giữ chờ xuất</span>
+    <span class="stat-value">{{ stats().reserved }}</span>
+  </div>
+  <div class="stat" [class.stat-warn]="stats().lowStock > 0">
+    <span class="stat-label">Cảnh báo tồn kho thấp</span>
+    <span class="stat-value">{{ stats().lowStock }}</span>
+  </div>
+</div>
+
+<div class="filters">
+  <input
+    type="text"
+    placeholder="Tìm theo mã sản phẩm..."
+    [value]="productFilter()"
+    (input)="onProductInput($event)"
+    (keydown.enter)="onSearchNow()"
+    aria-label="Tìm theo mã sản phẩm"
+  />
+  <label class="checkbox">
+    <input
+      type="checkbox"
+      [checked]="lowStockOnly()"
+      (change)="onLowStockToggle($event)"
+    />
+    Chỉ hiện tồn thấp
+  </label>
+  @if (canOperate()) {
+    <button type="button" class="push-right" (click)="openOpening()">
+      <span aria-hidden="true">＋</span> Nhập tồn đầu kỳ
+    </button>
+  }
+</div>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+@if (loading()) {
+  <p class="muted">Đang tải tồn kho…</p>
+} @else {
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Mã sản phẩm</th>
+          <th scope="col" class="num">Tồn thực tế</th>
+          <th scope="col" class="num">Đang giữ</th>
+          <th scope="col" class="num">Tồn khả dụng</th>
+          <th scope="col" class="num">Ngưỡng tối thiểu</th>
+          <th scope="col">Trạng thái</th>
+          <th scope="col">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (balance of rows(); track balance.productId) {
+          <tr [class.low]="balance.lowStock">
+            <td><app-uuid-cell [id]="balance.productId" /></td>
+            <td class="num">{{ balance.onHand }}</td>
+            <td class="num">{{ balance.reserved }}</td>
+            <td class="num">
+              <span class="available">{{ balance.available }}</span>
+            </td>
+            <td class="num">{{ balance.minStock }}</td>
+            <td>
+              @if (balance.lowStock) {
+                <span class="badge badge-danger">Tồn thấp</span>
+              } @else {
+                <span class="badge badge-ok">Đủ hàng</span>
+              }
+            </td>
+            <td>
+              <div class="btn-group">
+                @if (canOperate()) {
+                  <button
+                    type="button"
+                    class="secondary btn-sm"
+                    (click)="openMinStock(balance)"
+                  >
+                    Cấu hình ngưỡng
+                  </button>
+                } @else {
+                  <span class="muted">Chỉ xem</span>
+                }
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="7" class="empty">Chưa có dữ liệu tồn kho.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (meta(); as pageMeta) {
+    <div class="pagination">
+      <button
+        type="button"
+        class="secondary btn-sm"
+        (click)="goToPage(pageMeta.page - 1)"
+        [disabled]="pageMeta.page <= 1 || loading()"
+      >
+        ‹ Trang trước
+      </button>
+      <span>Trang {{ pageMeta.page }} · {{ pageMeta.total }} bản ghi</span>
+      <button
+        type="button"
+        class="secondary btn-sm"
+        (click)="goToPage(pageMeta.page + 1)"
+        [disabled]="
+          pageMeta.page * pageMeta.pageSize >= pageMeta.total || loading()
+        "
+      >
+        Trang sau ›
+      </button>
+    </div>
+  }
+}
+
+@if (minStockOpen()) {
+  <div class="modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <h2>Cấu hình ngưỡng tồn tối thiểu</h2>
+        <button
+          type="button"
+          class="modal-close"
+          (click)="closeMinStock()"
+          [disabled]="busy()"
+          aria-label="Đóng"
+        >
+          ✕
+        </button>
+      </div>
+      <p class="muted">Sản phẩm {{ minStockTarget()?.productId }}</p>
+      @if (minStockError()) {
+        <p class="error" role="alert">{{ minStockError() }}</p>
+      }
+      <label class="field">
+        Ngưỡng tối thiểu
+        <input
+          type="number"
+          min="0"
+          step="0.001"
+          [value]="minStockValue()"
+          (input)="onMinStockInput($event)"
+        />
+      </label>
+      <div class="actions">
+        <button type="button" (click)="saveMinStock()" [disabled]="busy()">
+          {{ busy() ? "Đang lưu…" : "Lưu ngưỡng" }}
+        </button>
+        <button
+          type="button"
+          class="secondary"
+          (click)="closeMinStock()"
+          [disabled]="busy()"
+        >
+          Hủy
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (openingOpen()) {
+  <div class="modal-backdrop">
+    <div class="modal wide" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <h2>Nhập tồn đầu kỳ</h2>
+        <button
+          type="button"
+          class="modal-close"
+          (click)="closeOpening()"
+          [disabled]="busy()"
+          aria-label="Đóng"
+        >
+          ✕
+        </button>
+      </div>
+      <p class="muted">
+        Ghi biến động và cộng tồn thực tế cho các sản phẩm liệu kê.
+      </p>
+      @if (openingError()) {
+        <p class="error" role="alert">{{ openingError() }}</p>
+      }
+      @if (openingResult(); as result) {
+        <p class="success" role="status">
+          Đã ghi tồn đầu kỳ (operation {{ result.operationId }}),
+          {{ result.applied ? "áp dụng mới" : "trùng nội dung — bỏ qua" }}.
+        </p>
+      }
+      <label class="field">
+        Ghi chú
+        <input [value]="openingNote()" (input)="onOpeningNote($event)" />
+      </label>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Mã sản phẩm (UUID)</th>
+              <th scope="col" class="num">Số lượng</th>
+              <th scope="col" class="num">Ngưỡng tối thiểu (tùy chọn)</th>
+              <th scope="col"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of openingRows(); track $index) {
+              <tr>
+                <td>
+                  <input
+                    [value]="row.productId"
+                    (input)="patchOpeningRow($index, 'productId', $event)"
+                  />
+                </td>
+                <td class="num">
+                  <input
+                    type="number"
+                    min="0.001"
+                    step="0.001"
+                    [value]="row.quantity"
+                    (input)="patchOpeningRow($index, 'quantity', $event)"
+                  />
+                </td>
+                <td class="num">
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.001"
+                    [value]="row.minStock"
+                    (input)="patchOpeningRow($index, 'minStock', $event)"
+                  />
+                </td>
+                <td>
+                  <div class="btn-group">
+                    <button
+                      type="button"
+                      class="danger btn-sm"
+                      (click)="removeOpeningRow($index)"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="4" class="empty">Chưa có dòng tồn đầu kỳ.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <button
+        type="button"
+        class="secondary btn-sm"
+        (click)="addOpeningRow()"
+        [disabled]="busy()"
+      >
+        ＋ Thêm dòng
+      </button>
+      <div class="actions">
+        <button type="button" (click)="saveOpening()" [disabled]="busy()">
+          {{ busy() ? "Đang gửi…" : "Ghi tồn đầu kỳ" }}
+        </button>
+        <button
+          type="button"
+          class="secondary"
+          (click)="closeOpening()"
+          [disabled]="busy()"
+        >
+          Đóng
+        </button>
+      </div>
+    </div>
+  </div>
+}

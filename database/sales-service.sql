@@ -4,9 +4,14 @@ USE xd_sales;
 
 CREATE TABLE IF NOT EXISTS orders (
     id CHAR(36) PRIMARY KEY,
-    status ENUM('received') NOT NULL DEFAULT 'received',
+    user_id CHAR(36) NULL,
+    status ENUM('PREPARING', 'SHIPPING', 'COMPLETED', 'CANCELLED') NOT NULL DEFAULT 'PREPARING',
     created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     total DECIMAL(20, 0) NOT NULL,
+    delivery_recipient VARCHAR(120) NULL,
+    delivery_phone VARCHAR(32) NULL,
+    delivery_address_text TEXT NULL,
+    KEY idx_orders_user_id (user_id),
     KEY idx_orders_created_at (created_at),
     CONSTRAINT chk_orders_total CHECK (total >= 0)
 ) ENGINE=InnoDB;

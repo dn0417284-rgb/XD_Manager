@@ -13,6 +13,8 @@ CREATE TABLE IF NOT EXISTS products (
     category_id VARCHAR(32) NOT NULL,
     unit VARCHAR(32) NOT NULL,
     price DECIMAL(15, 0) NOT NULL,
+    brand VARCHAR(120) NULL,
+    specification VARCHAR(500) NULL,
     CONSTRAINT chk_products_price CHECK (price >= 0),
-    CONSTRAINT fk_products_category FOREIGN KEY (category_id) REFERENCES categories (id)
+    CONSTRAINT fk_products_category FOREIGN KEY (category_id) REFERENCES categories (id) ON DELETE RESTRICT
 ) ENGINE=InnoDB;

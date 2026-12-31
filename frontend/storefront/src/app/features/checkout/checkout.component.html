@@ -1,0 +1,51 @@
+
+    <div class="order-flow-head"><a routerLink="/cart">← Quay lại giỏ hàng</a><p>GẦN HOÀN TẤT</p><h1>Xác nhận đơn hàng</h1><span>Chọn địa chỉ nhận và phương thức thanh toán.</span><div class="order-flow-steps"><span class="is-complete"><i>✓</i>Giỏ hàng</span><b></b><span class="is-current"><i>2</i>Xác nhận</span><b></b><span><i>3</i>Hoàn tất</span></div></div>
+    @if (cart.count()) {
+      <section class="checkout-layout">
+        <div class="checkout-main-column">
+          <section class="surface checkout-panel">
+            <div class="checkout-panel-heading"><h2>Địa chỉ nhận hàng</h2>@if (!creatingAddress()) { <button type="button" class="button-secondary" (click)="startAddress()">+ Địa chỉ mới</button> }</div>
+            @if (loadingAddresses()) { <p class="notice">Đang tải địa chỉ…</p> }
+            @if (!loadingAddresses() && addresses().length) {
+              <div class="checkout-address-list">
+                @for (address of addresses(); track address.id) {
+                  <label class="checkout-address" [class.checkout-address-selected]="selectedAddressId() === address.id">
+                    <input type="radio" name="address" [value]="address.id" [checked]="selectedAddressId() === address.id" (change)="selectedAddressId.set(address.id)">
+                    <span><strong>{{ address.recipient }} · {{ address.phone }}</strong><small>{{ address.addressText }}</small></span>
+                    @if (address.isDefault) { <em>Mặc định</em> }
+                  </label>
+                }
+              </div>
+            } @else if (!loadingAddresses() && !creatingAddress()) { <p class="notice">Bạn chưa có địa chỉ. Hãy thêm địa chỉ nhận hàng để tiếp tục.</p> }
+            @if (creatingAddress()) {
+              <form class="checkout-new-address" (ngSubmit)="saveAddress()" #addressForm="ngForm">
+                <label>Người nhận<input name="recipient" [(ngModel)]="addressDraft.recipient" required maxlength="120" autocomplete="name"></label>
+                <label>Số điện thoại<input name="phone" [(ngModel)]="addressDraft.phone" required maxlength="32" type="tel" autocomplete="tel"></label>
+                <label>Địa chỉ đầy đủ<textarea name="addressText" [(ngModel)]="addressDraft.addressText" required rows="3" maxlength="65535" autocomplete="street-address"></textarea></label>
+                <label class="checkout-address"><input name="isDefault" type="checkbox" [(ngModel)]="addressDraft.isDefault"><span>Đặt làm địa chỉ mặc định</span></label>
+                <div class="checkout-address-buttons"><button type="submit" [disabled]="savingAddress() || addressForm.invalid">{{ savingAddress() ? 'Đang lưu…' : 'Lưu địa chỉ' }}</button><button class="button-quiet" type="button" (click)="creatingAddress.set(false)">Hủy</button></div>
+              </form>
+            }
+          </section>
+          <section class="surface checkout-panel">
+            <div class="checkout-panel-heading"><h2>Phương thức thanh toán</h2></div>
+            <div class="checkout-payment-options">
+              <label class="checkout-address"><input type="radio" name="paymentMethod" value="COD" [checked]="paymentMethod() === 'COD'" (change)="paymentMethod.set('COD')"><span><strong>Thanh toán khi nhận hàng (COD)</strong><small>Thanh toán cho đơn vị giao hàng khi nhận hàng.</small></span></label>
+              <label class="checkout-address"><input type="radio" name="paymentMethod" value="MOMO" [checked]="paymentMethod() === 'MOMO'" (change)="paymentMethod.set('MOMO')"><span><strong>Ví MoMo</strong><small>Thanh toán trực tuyến qua MoMo.</small></span></label>
+            </div>
+            @if (paymentMethod() === 'COD' && codWarning()) {
+              <div class="checkout-cod-warning" role="status">
+                <p>{{ codWarning() }}</p>
+                <button type="button" (click)="paymentMethod.set('MOMO')">Chuyển sang MoMo</button>
+              </div>
+            }
+          </section>
+          <section class="surface checkout-panel">
+            <div class="checkout-panel-heading"><h2>Vật liệu trong đơn</h2><a routerLink="/cart">Chỉnh sửa giỏ hàng</a></div>
+            <div class="checkout-items">@for (item of cart.items(); track item.product.id) { <div class="checkout-item"><div><strong>{{ item.product.name }}</strong><p>{{ item.quantity }} {{ item.product.unit }} × {{ item.product.price | currency:'VND' }}</p></div><strong>{{ item.product.price * item.quantity | currency:'VND' }}</strong></div> }</div>
+          </section>
+        </div>
+        <aside class="surface checkout-summary"><p>TÓM TẮT ĐƠN HÀNG</p><div><span>{{ cart.count() }} sản phẩm</span><strong>{{ cart.total() | currency:'VND' }}</strong></div><small>Đơn giá áp dụng theo danh mục tại thời điểm đặt hàng.</small><small>Phí vận chuyển chưa bao gồm trong tổng tiền.</small><button type="button" [disabled]="busy() || !selectedAddressId() || creatingAddress()" (click)="submit()">{{ busy() ? 'Đang xử lý…' : 'Đặt hàng' }} <span aria-hidden="true">→</span></button><a routerLink="/cart">Quay lại giỏ hàng</a></aside>
+      </section>
+    } @else { <section class="empty-state store-checkout-empty"><h2>Giỏ hàng đang trống</h2><p>Thêm sản phẩm trước khi xác nhận đơn.</p><a routerLink="/" class="button">Xem sản phẩm</a></section> }
+    @if (error()) { <p class="notice notice-error" role="alert">{{ error() }}</p> }

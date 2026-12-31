@@ -1,0 +1,16 @@
+.row-grid {
+  display: grid; grid-template-columns: 1.5fr 1fr 36px; gap: 10px; align-items: center;
+  margin-bottom: .5rem;
+}
+.row-grid input { width: 100%; min-width: 0; }
+.row-grid .icon-btn { justify-self: center; }
+.icon-actions { flex-wrap: nowrap; }
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; padding: 0; flex: 0 0 auto;
+}
+.icon-btn svg { display: block; }
+.icon-btn.danger { color: #dc2626; }
+.badge.badge-muted { background: var(--neutral-bg); color: var(--neutral-fg); }
+
+:host { display: block; }

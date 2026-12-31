@@ -1,0 +1,13 @@
+
+    <span class="uuid">
+      <span class="uuid-code" [title]="id()">{{ display() }}</span>
+      <button
+        type="button"
+        class="copy-btn"
+        (click)="copy()"
+        [attr.title]="copied() ? 'Đã sao chép' : 'Sao chép mã đầy đủ'"
+        aria-label="Sao chép mã đầy đủ"
+      >
+        {{ copied() ? '✓' : '⧉' }}
+      </button>
+    </span>

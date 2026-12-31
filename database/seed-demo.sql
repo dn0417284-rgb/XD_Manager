@@ -1,4 +1,4 @@
--- Run after the service schemas. Existing rows retain their current values.
+
 USE xd_identity;
 INSERT INTO roles (id, name) VALUES
     ('admin', 'Quản trị viên'),

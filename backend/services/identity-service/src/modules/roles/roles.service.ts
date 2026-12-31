@@ -1,18 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import type { Role } from './roles.entity';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { RoleEntity } from './role.entity';
 
 @Injectable()
 export class RolesService {
-  list(): Role[] {
-    return [
-      {
-        "id": "admin",
-        "name": "Quản trị viên"
-      },
-      {
-        "id": "staff",
-        "name": "Nhân viên"
-      }
-    ];
+  constructor(@InjectRepository(RoleEntity) private readonly roles: Repository<RoleEntity>) {}
+
+  list(): Promise<RoleEntity[]> {
+    return this.roles.find({ order: { id: 'ASC' } });
   }
 }

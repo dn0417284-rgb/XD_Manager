@@ -1,0 +1,52 @@
+
+    <div class="account-page">
+      <nav class="account-tabs" aria-label="Tài khoản của tôi">
+        <a routerLink="/profile" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Hồ sơ</a>
+        <a routerLink="/addresses" routerLinkActive="active">Địa chỉ nhận hàng</a>
+        <a routerLink="/chat" routerLinkActive="active">Trao đổi với cửa hàng</a>
+      </nav>
+      <div class="account-content">
+        <section class="page-heading"><h1>Hồ sơ của tôi</h1><p>Thông tin dùng cho tài khoản và liên hệ với cửa hàng.</p></section>
+        @if (loading()) { <div class="skeleton-form" aria-label="Đang tải hồ sơ"><i></i><i></i><i></i></div> }
+        @if (error()) { <p class="notice notice-error" role="alert">{{ error() }}</p> }
+        @if (saved()) { <p class="notice notice-success" role="status">Hồ sơ đã được cập nhật.</p> }
+        @if (!loading() && profile()) {
+          <section class="profile-account-card" aria-label="Tài khoản đang đăng nhập">
+            <input #picker type="file" accept="image/*" hidden (change)="selectAvatar(picker)">
+            <button type="button" class="profile-account-avatar" (click)="picker.click()"
+                    aria-label="Chọn ảnh đại diện" [disabled]="saving() || readingImage()">
+              @if (avatar.image(); as image) {
+                <img [src]="image" alt="">
+              } @else {
+                {{ auth.user()?.displayName?.slice(0, 1) ?? 'K' }}
+              }
+            </button>
+            <div>
+              <small>Email tài khoản</small>
+              <strong>{{ auth.user()?.email }}</strong>
+              <button type="button" class="change-avatar" (click)="picker.click()" [disabled]="saving() || readingImage()">
+                {{ readingImage() ? 'Đang xử lý ảnh…' : 'Đổi ảnh đại diện' }}
+              </button>
+              <small>Ảnh được lưu trên trình duyệt này.</small>
+            </div>
+            <a routerLink="/addresses">Quản lý địa chỉ <span aria-hidden="true">→</span></a>
+          </section>
+          <form class="surface form-stack profile-form" (ngSubmit)="save()" #form="ngForm" novalidate>
+            <label for="profileName">Tên hiển thị <span aria-hidden="true">*</span></label>
+            <input id="profileName" name="name" [(ngModel)]="name" (ngModelChange)="saved.set(false)"
+                   [disabled]="saving()" required maxlength="120" autocomplete="name">
+            <label for="profilePhone">Số điện thoại</label>
+            <input id="profilePhone" name="phone" [(ngModel)]="phone" (ngModelChange)="saved.set(false)"
+                   [disabled]="saving()" maxlength="32" type="tel" autocomplete="tel">
+            @if (hasChanges) {
+              <div class="form-actions">
+                <button type="submit" [disabled]="saving() || readingImage() || form.invalid || !name.trim()">
+                  {{ saving() ? 'Đang lưu…' : 'Lưu thay đổi' }}
+                </button>
+              </div>
+            }
+          </form>
+        }
+      </div>
+    </div>
+

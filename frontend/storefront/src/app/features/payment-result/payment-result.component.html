@@ -1,0 +1,25 @@
+
+    <section class="surface payment-result-page" aria-live="polite">
+      <div class="payment-result-mark" [class.is-paid]="payment()?.status === 'PAID' || payment()?.status === 'REFUNDED'" [class.is-failed]="payment()?.status === 'EXPIRED' || payment()?.status === 'CANCELLED'" aria-hidden="true">
+        @if (payment()?.status === 'PAID' || payment()?.status === 'REFUNDED') { ✓ }
+        @else if (payment()?.status === 'EXPIRED' || payment()?.status === 'CANCELLED') { ! }
+        @else { … }
+      </div>
+      <p class="product-code">KẾT QUẢ THANH TOÁN</p>
+      <h1>{{ heading() }}</h1>
+      @if (loading() && !payment()) { <p class="payment-result-copy">Đang kiểm tra trạng thái thanh toán…</p> }
+      @if (error()) { <p class="notice notice-error" role="alert">{{ error() }}</p> }
+      @if (payment(); as result) {
+        <p class="payment-result-copy">{{ description(result) }}</p>
+        <div class="payment-order-code"><span>Mã đơn hàng</span><strong>{{ salesOrderId }}</strong></div>
+      }
+      @if (!salesOrderId) { <p class="notice notice-error">Không tìm thấy mã đơn trong liên kết trả về. Hãy mở trang tra cứu đơn để xem đơn hàng.</p> }
+      <div class="payment-result-actions">
+        @if (payment()?.status === 'PENDING') {
+          <button class="button" type="button" [disabled]="loading()" (click)="refresh()">{{ loading() ? 'Đang kiểm tra…' : 'Kiểm tra lại trạng thái' }}</button>
+        }
+        @if (salesOrderId) { <a class="button button-secondary" [routerLink]="['/tracking', salesOrderId]">Tra cứu đơn hàng <span aria-hidden="true">→</span></a> }
+        <a class="payment-return-link" routerLink="/">Về cửa hàng</a>
+      </div>
+    </section>
+
